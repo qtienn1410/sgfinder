@@ -1,0 +1,27 @@
+name: Cập nhật Kho GIF nhà làm
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "gifs/**"
+      - "!gifs/index.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/build_gif_index.py
+      - name: Commit nếu có thay đổi
+        run: |
+          if git diff --quiet -- gifs/index.json; then echo "Không có gì mới"; exit 0; fi
+          git config user.name "sgfinder-bot"
+          git config user.email "sgfinder-bot@users.noreply.github.com"
+          git add gifs/index.json
+          git commit -m "Cập nhật danh sách Kho GIF"
+          git push

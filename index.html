@@ -763,20 +763,24 @@ function useGiphy(kind, q, enabled) {
 
 function GifCard({ g, fav, onFav, notify, kind }) {
   const dl = async (ext) => {
+    if (g.home) { try { await saveFile(g.file, await fetchBlob(g.preview), notify); } catch (e) { notify('Tải không thành công'); } return; }
     const url = ext === 'mp4' ? g.mp4 : g.gif;
     if (!url) { notify('GIF này không có bản ' + ext.toUpperCase()); return; }
     try { await saveFile(slug(g.title) + '.' + ext, await fetchBlob(url), notify); } catch (e) { window.open(url, '_blank', 'noopener'); }
   };
   return (
     <figure className="gif-card">
-      <div className={`rounded-2xl overflow-hidden ${kind === 'stickers' ? 'checker' : 'bg-zinc-100 dark:bg-white/5'}`} style={{ aspectRatio: g.w + ' / ' + g.h }}>
-        <img src={g.preview} alt={g.title} loading="lazy" width={g.w} height={g.h} className="w-full h-full object-cover" />
+      <div className={`relative rounded-2xl overflow-hidden ${kind === 'stickers' ? 'checker' : 'bg-zinc-100 dark:bg-white/5'}`} style={{ aspectRatio: g.w + ' / ' + g.h }}>
+        {g.green && <span className="absolute left-2 top-2 z-10 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-emerald-700">Phông xanh</span>}
+        {g.video
+          ? <video src={g.preview} muted loop autoPlay playsInline preload="metadata" className="w-full h-full object-cover" aria-label={g.title} />
+          : <img src={g.preview} alt={g.title} loading="lazy" width={g.w} height={g.h} className="w-full h-full object-cover" />}
       </div>
       <figcaption className="flex items-center gap-1 mt-2">
         <span className="text-[13px] text-zinc-500 dark:text-zinc-400 truncate flex-1 pl-1">{g.title}</span>
         <IconBtn label={fav ? 'Bỏ lưu' : 'Lưu'} onClick={() => onFav(g)} active={fav}><Heart size={16} fill={fav ? 'currentColor' : 'none'} /></IconBtn>
-        {kind !== 'stickers' && <IconBtn label="Tải MP4 (dễ chèn vào CapCut, Premiere)" onClick={() => dl('mp4')}><Film size={16} /></IconBtn>}
-        <IconBtn label="Tải GIF" onClick={() => dl('gif')}><Download size={16} /></IconBtn>
+        {!g.home && kind !== 'stickers' && <IconBtn label="Tải MP4 (dễ chèn vào CapCut, Premiere)" onClick={() => dl('mp4')}><Film size={16} /></IconBtn>}
+        <IconBtn label={g.home ? 'Tải về' : 'Tải GIF'} onClick={() => dl('gif')}><Download size={16} /></IconBtn>
       </figcaption>
     </figure>
   );
@@ -790,31 +794,54 @@ function GifGrid({ items, favs, onFav, notify, kind }) {
   );
 }
 
+function useHomeGifs() {
+  const [st, set] = useState({ items: [], ready: false });
+  useEffect(() => {
+    getJSON('gifs/index.json').then(list => set({ ready: true, items: (list || []).filter(x => x && x.file).map(x => ({
+      id: 'h-' + x.file, title: x.name || x.file, file: x.file, preview: 'gifs/' + encodeURIComponent(x.file),
+      w: x.w || 16, h: x.h || 9, tags: x.tags || [], green: !!x.green, home: true, video: /\.(mp4|webm)$/i.test(x.file),
+      _h: norm([x.name, x.file, ...(x.tags || [])].join(' ')) })) })).catch(() => set({ items: [], ready: true }));
+  }, []);
+  return st;
+}
+
 function GifView({ q, favs, onFav, notify, openSettings, keysVer }) {
-  const [kind, setKind] = useState(() => store.get('sg-gifkind', 'gifs'));
-  useEffect(() => { store.set('sg-gifkind', kind); }, [kind]);
+  const [src, setSrc] = useState(() => { const v = store.get('sg-gifsrc', 'home'); return ['home', 'gifs', 'stickers'].includes(v) ? v : 'home'; });
+  useEffect(() => { store.set('sg-gifsrc', src); }, [src]);
   const [dq, setDq] = useState(q.trim());
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 400); return () => clearTimeout(t); }, [q]);
-  const enabled = !!giphyUrl('gifs/trending', {}) && keysVer >= 0;
-  const gp = useGiphy(kind, dq, enabled);
-  const tagged = gp.items.map(g => ({ ...g, kind }));
+  const home = useHomeGifs();
+  const isGiphy = src !== 'home';
+  const enabled = isGiphy && !!giphyUrl('gifs/trending', {}) && keysVer >= 0;
+  const gp = useGiphy(isGiphy ? src : 'gifs', dq, enabled);
+  const tagged = gp.items.map(g => ({ ...g, kind: src }));
+  const words = norm(dq).split(/\s+/).filter(Boolean);
+  const homeList = home.items.filter(g => words.every(w => g._h.includes(w)));
+  const chips = <div className="mb-8"><Chips items={[['home', 'Kho nhà làm'], ['gifs', 'GIF GIPHY'], ['stickers', 'Sticker GIPHY']]} value={src} onChange={setSrc} /></div>;
+  if (!isGiphy) return (
+    <div>
+      <PageTitle title={dq ? `GIF cho “${dq}”` : 'Kho GIF nhà làm'} sub="GIF và clip phông xanh của kênh, tải về chèn thẳng vào video. Phông xanh thì dùng Chroma Key trong CapCut để xoá nền." />
+      {chips}
+      {!home.ready ? <Loading /> : !homeList.length
+        ? <Empty title={home.items.length ? 'Không có GIF nào khớp' : 'Kho còn trống'} sub={home.items.length ? 'Thử từ khoá khác hoặc tìm bên GIPHY.' : 'Bỏ file .gif hoặc .mp4 vào thư mục gifs/ trên GitHub là tự hiện ở đây.'} />
+        : <GifGrid items={homeList} favs={favs} onFav={(g) => onFav(g)} notify={notify} />}
+    </div>
+  );
   return (
     <div>
-      <PageTitle title={dq ? `GIF cho “${dq}”` : 'GIF thịnh hành'} sub="Tải MP4 để kéo thẳng vào CapCut hay Premiere. Sticker có nền trong suốt."
+      <PageTitle title={dq ? `GIPHY cho “${dq}”` : src === 'stickers' ? 'Sticker thịnh hành' : 'GIF thịnh hành'} sub="Tải MP4 để kéo thẳng vào CapCut hay Premiere. Sticker có nền trong suốt."
         right={<span className="hidden sm:block text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">Powered by GIPHY</span>} />
+      {chips}
       {!enabled ? (
         <Empty title="Cần key GIPHY" sub="Tạo key miễn phí ở developers.giphy.com rồi dán vào Cài đặt." action={<button type="button" onClick={openSettings} className="btn-primary"><Settings size={18} />Mở cài đặt</button>} />
-      ) : (<>
-        <div className="mb-8"><Chips items={[['gifs', 'GIF'], ['stickers', 'Sticker nền trong suốt']]} value={kind} onChange={setKind} /></div>
-        {gp.error ? <Empty title={gp.error} action={<button type="button" onClick={openSettings} className="btn-soft">Kiểm tra cài đặt</button>} />
-          : gp.loading && !gp.items.length ? <Loading />
-          : !gp.items.length ? <Empty title="Không có GIF nào" sub="Thử từ khoá khác, tiếng Anh thường ra nhiều hơn." />
-          : (<>
-            <GifGrid items={tagged} favs={favs} onFav={(g) => onFav(g)} notify={notify} kind={kind} />
-            {gp.offset < gp.total && <div className="flex justify-center pt-6"><button type="button" onClick={gp.more} disabled={gp.loading} className="btn-soft">{gp.loading ? 'Đang tải…' : 'Xem thêm'}</button></div>}
-          </>)}
-        <p className="sm:hidden text-center text-[11px] font-semibold tracking-wide text-zinc-400 uppercase mt-8">Powered by GIPHY</p>
-      </>)}
+      ) : gp.error ? <Empty title={gp.error} action={<button type="button" onClick={openSettings} className="btn-soft">Kiểm tra cài đặt</button>} />
+        : gp.loading && !gp.items.length ? <Loading />
+        : !gp.items.length ? <Empty title="Không có GIF nào" sub="Thử từ khoá khác, tiếng Anh thường ra nhiều hơn." />
+        : (<>
+          <GifGrid items={tagged} favs={favs} onFav={(g) => onFav(g)} notify={notify} kind={src} />
+          {gp.offset < gp.total && <div className="flex justify-center pt-6"><button type="button" onClick={gp.more} disabled={gp.loading} className="btn-soft">{gp.loading ? 'Đang tải…' : 'Xem thêm'}</button></div>}
+        </>)}
+      <p className="sm:hidden text-center text-[11px] font-semibold tracking-wide text-zinc-400 uppercase mt-8">Powered by GIPHY</p>
     </div>
   );
 }
@@ -949,7 +976,7 @@ function App() {
       else { n.add(k); notify('Đã lưu "' + (it.name || it.title) + '"'); }
       return n;
     });
-    if (kind === 'g' || it.src === 'fs') setFavData(d => { const n = { ...d }; if (n[k]) delete n[k]; else n[k] = kind === 'g' ? { id: it.id, title: it.title, preview: it.preview, w: it.w, h: it.h, gif: it.gif, mp4: it.mp4, kind: it.kind } : { ...it, blob: undefined }; return n; });
+    if (kind === 'g' || it.src === 'fs') setFavData(d => { const n = { ...d }; if (n[k]) delete n[k]; else n[k] = kind === 'g' ? { id: it.id, title: it.title, preview: it.preview, w: it.w, h: it.h, gif: it.gif, mp4: it.mp4, kind: it.kind, home: it.home, file: it.file, video: it.video, green: it.green } : { ...it, blob: undefined }; return n; });
   };
 
   const importFiles = async (list) => {
@@ -1089,7 +1116,7 @@ function App() {
       </main>
 
       <footer className="max-w-[1080px] mx-auto px-4 pt-16 pb-4 text-xs text-zinc-400 leading-relaxed">
-        Sound meme lấy từ MyInstants, hiệu ứng từ Freesound, GIF từ GIPHY. Bản quyền thuộc về người đăng gốc.
+        Sound meme lấy từ MyInstants, hiệu ứng từ Freesound, GIF từ GIPHY và kho nhà làm. Bản quyền thuộc về người đăng gốc.
       </footer>
 
       {anyPlaying && (

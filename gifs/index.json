@@ -1,0 +1,38 @@
+[
+ {
+  "file": "bam-chuong.gif",
+  "name": "Bấm chuông thông báo",
+  "tags": [
+   "bell",
+   "thông báo",
+   "phông xanh"
+  ],
+  "w": 480,
+  "h": 270,
+  "green": true
+ },
+ {
+  "file": "con-tiep.gif",
+  "name": "Còn tiếp…",
+  "tags": [
+   "to be continued",
+   "kết video",
+   "phông xanh"
+  ],
+  "w": 480,
+  "h": 270,
+  "green": true
+ },
+ {
+  "file": "dang-ky-kenh.gif",
+  "name": "Đăng ký kênh",
+  "tags": [
+   "subscribe",
+   "nút bấm",
+   "phông xanh"
+  ],
+  "w": 480,
+  "h": 270,
+  "green": true
+ }
+]

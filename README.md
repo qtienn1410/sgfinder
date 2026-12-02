@@ -11,7 +11,9 @@ Chỉ một file `index.html` (React + Tailwind qua CDN), chạy trên GitHub Pa
 - **Việt Nam:** hơn 1.800 sound meme tiếng Việt từ MyInstants, xếp theo độ hot.
 - **Thịnh hành:** khoảng 4.000 sound quốc tế, lọc theo Meme, Gaming, Anime, Hiệu ứng…
 - **Hiệu ứng:** tìm SFX dựng phim trên Freesound (whoosh, pop, chuyển cảnh…), chỉ lấy loại CC0 hoặc CC BY nên dùng được cho video kiếm tiền. Loại CC BY có nút copy dòng ghi nguồn.
-- **GIF:** GIF và sticker nền trong suốt từ GIPHY, tải được MP4 để kéo thẳng vào CapCut, Premiere.
+- **GIF:** hai nguồn tách riêng:
+  - **Kho nhà làm:** GIF/clip lưu ngay trong repo (thư mục `gifs/`), không cần key. Có sẵn 3 GIF phông xanh: Đăng ký kênh, Bấm chuông, Còn tiếp.
+  - **GIPHY:** GIF và sticker nền trong suốt, tải được MP4 để kéo thẳng vào CapCut, Premiere. GIPHY không cho tải về lưu lại trên repo, nên chỉ tìm và tải lẻ từng cái.
 - **Nhạc nền:** nhạc tự soạn bằng Web Audio, tải ra WAV.
 - **Đã lưu:** sound và GIF đã thả tim, cùng mp3 tự thêm từ máy (lưu trong trình duyệt).
 
@@ -36,6 +38,14 @@ Không bao giờ commit key thật vào repo nếu không muốn người khác 
 
 - `data/myinstants.json`: danh sách sound MyInstants (tên, file mp3, màu nút). Tạo bằng `python3 scripts/crawl_myinstants.py`; GitHub Action `crawl-myinstants.yml` tự chạy mỗi tuần. File mp3 vẫn nằm trên MyInstants.
 - `sounds/`: một số mp3 lưu sẵn trong repo (tải nhanh, tải về được ngay). Thêm sound: bỏ mp3 vào `sounds/` và thêm một dòng vào `sounds/index.json`.
+
+## Thêm GIF vào Kho nhà làm
+
+1. Trên GitHub, mở thư mục `gifs/` → **Add file → Upload files**, kéo file `.gif`, `.mp4`, `.webm` vào rồi Commit.
+2. Đặt tên file không dấu, gạch ngang, ví dụ `cuoi-xiu.gif`. Muốn tên có dấu, tag hoặc nhãn "Phông xanh" thì thêm một dòng vào `gifs/meta.json`.
+3. GitHub Action `gif-index.yml` tự cập nhật `gifs/index.json`, khoảng 1–2 phút sau GIF hiện trên web.
+
+Chỉ bỏ vào đây GIF tự làm hoặc có giấy phép cho phép chia sẻ lại; mỗi file nên dưới 10 MB cho trang tải nhanh.
 
 ## Chạy thử trên máy
 
