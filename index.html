@@ -547,7 +547,7 @@ function makeLocalSfx(rec) {
 }
 function makeRemoteSfx(rec, i) {
   const it = { id: 'r-' + rec.file.replace(/\.[^.]+$/, ''), name: rec.name, cat: rec.cat || 'Meme', tags: rec.tags || [], fileName: rec.file,
-    url: 'sounds/' + encodeURIComponent(rec.file), color: PALETTE[(i * 3 + 1) % PALETTE.length], type: 'sfx', user: true, local: true, remote: true, dur: 1,
+    url: 'sounds/' + encodeURIComponent(rec.file), _h: norm([rec.name, rec.cat, ...(rec.tags || [])].join(' ')), color: PALETTE[(i * 3 + 1) % PALETTE.length], type: 'sfx', user: true, local: true, remote: true, dur: 1,
     play: (c, o, t) => { if (!it.buffer) return; const s = c.createBufferSource(); s.buffer = it.buffer; s.connect(o); s.start(t); } };
   return it;
 }
@@ -883,6 +883,7 @@ function App() {
   const [sessionItems, setSessionItems] = useState({ sfx: [], gif: [], bgm: [] });
   const [localSfx, setLocalSfx] = useState([]);
   const [repoSfx, setRepoSfx] = useState([]);
+  const [limit, setLimit] = useState(60);
   const [dragOver, setDragOver] = useState(false);
   const fileInRef = useRef(null);
   const dirInRef = useRef(null);
@@ -1068,7 +1069,7 @@ function App() {
     const go = () => {
       const m = /^#(sfx|gif|bgm)-(.+)$/.exec(location.hash);
       if (!m) return;
-      setTab(m[1]); setFlashId(m[1] + '-' + m[2]);
+      setTab(m[1]); setFlashId(m[1] + '-' + m[2]); setLimit(100000);
       setTimeout(() => { const el = document.getElementById(m[1] + '-' + m[2]); el && el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120);
       setTimeout(() => setFlashId(null), 3400);
     };
@@ -1079,7 +1080,7 @@ function App() {
   const match = useCallback((it) => {
     if (cat !== 'Tất cả' && it.cat !== cat) return false;
     if (!q.trim()) return true;
-    const hay = norm([it.name, it.artist, it.cat, ...(it.tags || [])].join(' '));
+    const hay = it._h || norm([it.name, it.artist, it.cat, ...(it.tags || [])].join(' '));
     return norm(q).split(/\s+/).every(w => hay.includes(w));
   }, [q, cat]);
 
@@ -1116,8 +1117,20 @@ function App() {
     </section>
   );
 
+  useEffect(() => { setLimit(60); }, [q, cat, tab]);
   let content;
-  if (tab === 'sfx') content = f.sfx.length ? sfxGrid(f.sfx) : <Empty text="Không tìm thấy sound nào" sub="Thử từ khoá khác hoặc chọn Tất cả" />;
+  if (tab === 'sfx') content = f.sfx.length ? (<>
+    {sfxGrid(f.sfx.slice(0, limit))}
+    {f.sfx.length > limit && (
+      <div className="flex flex-col items-center gap-2 py-6">
+        <div className="text-sm text-zinc-500 dark:text-zinc-400">Đang hiện {limit} / {f.sfx.length} sound</div>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setLimit(l => l + 60)} className="h-11 px-6 rounded-full bg-brand text-white font-bold shadow">Xem thêm 60</button>
+          <button type="button" onClick={() => setLimit(100000)} className="h-11 px-5 rounded-full border border-zinc-300 dark:border-white/20 font-semibold">Hiện tất cả</button>
+        </div>
+      </div>
+    )}
+  </>) : <Empty text="Không tìm thấy sound nào" sub="Thử từ khoá khác hoặc chọn Tất cả" />;
   else if (tab === 'gif') content = f.gif.length ? gifGrid(f.gif) : <Empty text="Không tìm thấy GIF nào" sub="Thử từ khoá khác hoặc chọn Tất cả" />;
   else if (tab === 'bgm') content = f.bgm.length ? bgmListView(f.bgm) : <Empty text="Không có bài nhạc nào khớp" sub="Thử từ khoá khác hoặc chọn Tất cả" />;
   else {
@@ -1204,7 +1217,7 @@ function App() {
             onDrop={(e) => { e.preventDefault(); setDragOver(false); importFiles(e.dataTransfer.files); }}
             className={`mb-4 rounded-2xl border-2 border-dashed px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 transition ${dragOver ? 'border-brand bg-brand/10' : 'border-zinc-200 dark:border-white/15'}`}>
             <p className="text-sm text-zinc-500 dark:text-zinc-400 flex-1">
-              Bấm nút để phát ngay, bấm liên tục để chồng tiếng. {repoSfx.length ? <>Có <b className="text-zinc-800 dark:text-zinc-100">{repoSfx.length}</b> sound mp3 trong kho, bấm tải là ra file gốc. </> : ''}Kéo thả file mp3 vào đây hoặc chọn cả thư mục để biến thành nút bấm{localSfx.length ? <> — đang có <b className="text-zinc-800 dark:text-zinc-100">{localSfx.length}</b> sound từ máy anh</> : ''}.
+              Bấm nút để phát ngay, bấm liên tục để chồng tiếng. {repoSfx.length ? <>Có <b className="text-zinc-800 dark:text-zinc-100">{repoSfx.length}</b> sound mp3 lấy từ MyInstants trong kho, gõ tìm ở ô trên, bấm tải là ra file gốc. </> : ''}Kéo thả file mp3 vào đây hoặc chọn cả thư mục để biến thành nút bấm{localSfx.length ? <> — đang có <b className="text-zinc-800 dark:text-zinc-100">{localSfx.length}</b> sound từ máy anh</> : ''}.
             </p>
             <div className="flex gap-2 shrink-0">
               <input ref={fileInRef} type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" multiple className="hidden" onChange={(e) => { importFiles(e.target.files); e.target.value = ''; }} />
