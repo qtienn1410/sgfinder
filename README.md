@@ -7,6 +7,7 @@ Chỉ một file `index.html` (React + Tailwind + lucide-react qua CDN), mở b�
 ## Tính năng
 
 - **Sound Effects:** 28 nút bấm tròn 3D, âm thanh tạo bằng Web Audio API (không phụ thuộc link mp3), bấm liên tục được, có nút **Stop All**.
+- **Kho mp3 trong repo:** 36 sound ở thư mục `sounds/`, danh sách trong `sounds/index.json` (tên, thể loại, tag). Thêm sound mới: bỏ file mp3 vào `sounds/` và thêm một dòng vào `index.json`. Các sound này chỉ hiện khi web chạy qua HTTP (GitHub Pages hoặc server cục bộ), không hiện khi mở `index.html` trực tiếp.
 - **Nhập mp3 từ máy:** kéo thả file hoặc chọn cả thư mục, sound được lưu trong trình duyệt (IndexedDB).
 - **GIFs:** 13 ảnh động vẽ bằng SVG, tải về dạng `.svg` động.
 - **Nhạc nền:** 8 bài tự soạn (Lo-fi, Gaming, Cinematic, Anime…), player ghim dưới đáy với tua, âm lượng, chuyển bài.

@@ -534,6 +534,7 @@ function toWav(buf) {
 async function localBuffer(item) {
   if (item.buffer) return item.buffer;
   const ctx = AE.init(); if (!ctx) throw new Error('no audio');
+  if (!item.blob && item.url) { const r = await fetch(item.url); if (!r.ok) throw new Error('fetch'); item.blob = await r.blob(); }
   const ab = await item.blob.arrayBuffer();
   const b = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
   item.buffer = b; item.dur = b.duration;
@@ -541,6 +542,12 @@ async function localBuffer(item) {
 }
 function makeLocalSfx(rec) {
   const it = { ...rec, type: 'sfx', user: true, local: true, dur: 1,
+    play: (c, o, t) => { if (!it.buffer) return; const s = c.createBufferSource(); s.buffer = it.buffer; s.connect(o); s.start(t); } };
+  return it;
+}
+function makeRemoteSfx(rec, i) {
+  const it = { id: 'r-' + rec.file.replace(/\.[^.]+$/, ''), name: rec.name, cat: rec.cat || 'Meme', tags: rec.tags || [], fileName: rec.file,
+    url: 'sounds/' + encodeURIComponent(rec.file), color: PALETTE[(i * 3 + 1) % PALETTE.length], type: 'sfx', user: true, local: true, remote: true, dur: 1,
     play: (c, o, t) => { if (!it.buffer) return; const s = c.createBufferSource(); s.buffer = it.buffer; s.connect(o); s.start(t); } };
   return it;
 }
@@ -663,11 +670,11 @@ function SfxCard({ item, fav, onFav, onPlay, onDownload, onCopy, onDelete, flash
         </button>
         <div className="btnbase" />
       </div>
-      <div className="mt-2 text-[13px] sm:text-sm font-semibold leading-snug line-clamp-2 min-h-[2.5em] px-1">{item.name}{item.user && <span className="ml-1 text-[10px] text-brand">{item.local ? '• máy anh' : '• mới'}</span>}</div>
+      <div className="mt-2 text-[13px] sm:text-sm font-semibold leading-snug line-clamp-2 min-h-[2.5em] px-1">{item.name}{item.user && <span className="ml-1 text-[10px] text-brand">{item.remote ? '• kho' : item.local ? '• máy anh' : '• mới'}</span>}</div>
       <div className="flex items-center -mt-0.5">
         <IconBtn label={fav ? 'Bỏ lưu' : 'Lưu'} onClick={() => onFav(item)} active={fav}><Heart size={17} fill={fav ? 'currentColor' : 'none'} /></IconBtn>
         <IconBtn label="Tải xuống" onClick={() => onDownload(item)}><Download size={17} /></IconBtn>
-        {item.local
+        {item.local && !item.remote
           ? <IconBtn label="Xoá khỏi kho" onClick={() => onDelete(item)}><Trash2 size={17} /></IconBtn>
           : <IconBtn label="Copy link" onClick={() => onCopy(item)}><LinkIcon size={17} /></IconBtn>}
       </div>
@@ -875,6 +882,7 @@ function App() {
   const [userMeta, setUserMeta] = useState(() => store.get('sg-user', []));
   const [sessionItems, setSessionItems] = useState({ sfx: [], gif: [], bgm: [] });
   const [localSfx, setLocalSfx] = useState([]);
+  const [repoSfx, setRepoSfx] = useState([]);
   const [dragOver, setDragOver] = useState(false);
   const fileInRef = useRef(null);
   const dirInRef = useRef(null);
@@ -908,6 +916,9 @@ function App() {
   useEffect(() => {
     IDB.all().then(recs => setLocalSfx((recs || []).filter(r => r && r.blob).sort((a, b) => b.added - a.added).map(makeLocalSfx)));
   }, []);
+  useEffect(() => {
+    fetch('sounds/index.json').then(r => r.ok ? r.json() : []).then(list => setRepoSfx((list || []).filter(x => x && x.file).map(makeRemoteSfx))).catch(() => {});
+  }, []);
   useEffect(() => { if (dirInRef.current) dirInRef.current.setAttribute('webkitdirectory', ''); });
 
   const importFiles = async (fileList, c = 'Meme', forcedName = '', tags = null) => {
@@ -937,11 +948,11 @@ function App() {
   const lists = useMemo(() => {
     const u = hydrateUser(userMeta);
     return {
-      sfx: [...localSfx, ...sessionItems.sfx, ...u.sfx, ...SFX],
+      sfx: [...localSfx, ...sessionItems.sfx, ...u.sfx, ...repoSfx, ...SFX],
       gif: [...sessionItems.gif, ...u.gif, ...GIFS],
       bgm: [...BGM, ...u.bgm, ...sessionItems.bgm],
     };
-  }, [userMeta, sessionItems, localSfx]);
+  }, [userMeta, sessionItems, localSfx, repoSfx]);
 
   const bgmList = lists.bgm;
   const curIdx = Math.max(0, bgmList.findIndex(t => t.id === curId));
@@ -1006,6 +1017,12 @@ function App() {
   const download = async (it) => {
     if (busyId) { notify('Đang xuất file khác, đợi xíu nhé'); return; }
     try {
+      if (it.remote && !(await getDownloads())) {
+        const a = document.createElement('a'); a.href = it.url; a.download = it.fileName;
+        document.body.appendChild(a); a.click(); a.remove();
+        notify('Đang tải ' + it.fileName); return;
+      }
+      if (it.remote && !it.blob) { const r = await fetch(it.url); if (!r.ok) throw new Error('fetch'); it.blob = await r.blob(); }
       if (it.local) {
         const ext = ((it.fileName || '').match(/\.([a-z0-9]+)$/i) || [, 'mp3'])[1].toLowerCase();
         const dl = await getDownloads();
@@ -1187,7 +1204,7 @@ function App() {
             onDrop={(e) => { e.preventDefault(); setDragOver(false); importFiles(e.dataTransfer.files); }}
             className={`mb-4 rounded-2xl border-2 border-dashed px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 transition ${dragOver ? 'border-brand bg-brand/10' : 'border-zinc-200 dark:border-white/15'}`}>
             <p className="text-sm text-zinc-500 dark:text-zinc-400 flex-1">
-              Bấm nút để phát ngay, bấm liên tục để chồng tiếng. Kéo thả file mp3 vào đây hoặc chọn cả thư mục để biến thành nút bấm{localSfx.length ? <> — đang có <b className="text-zinc-800 dark:text-zinc-100">{localSfx.length}</b> sound từ máy anh</> : ''}.
+              Bấm nút để phát ngay, bấm liên tục để chồng tiếng. {repoSfx.length ? <>Có <b className="text-zinc-800 dark:text-zinc-100">{repoSfx.length}</b> sound mp3 trong kho, bấm tải là ra file gốc. </> : ''}Kéo thả file mp3 vào đây hoặc chọn cả thư mục để biến thành nút bấm{localSfx.length ? <> — đang có <b className="text-zinc-800 dark:text-zinc-100">{localSfx.length}</b> sound từ máy anh</> : ''}.
             </p>
             <div className="flex gap-2 shrink-0">
               <input ref={fileInRef} type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" multiple className="hidden" onChange={(e) => { importFiles(e.target.files); e.target.value = ''; }} />
