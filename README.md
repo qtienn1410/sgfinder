@@ -1,5 +1,7 @@
 # SGFinder
 
+**👉 Mở web: [qtienn1410.github.io/sgfinder](https://qtienn1410.github.io/sgfinder/)**
+
 Bảng nút bấm sound meme, hiệu ứng dựng phim và GIF cho người làm video. Bố cục lấy cảm hứng từ MyInstants: bấm nút là nghe, bấm lần nữa là dừng.
 
 Chỉ một file `index.html` (React + Tailwind qua CDN), chạy trên GitHub Pages, không cần build.
