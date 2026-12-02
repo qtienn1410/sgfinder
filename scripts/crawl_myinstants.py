@@ -116,13 +116,13 @@ def main():
         walk("/en/categories/%s/" % urllib.parse.quote(slug), "Thể loại " + slug, CAT_PAGES, cat=cat)
 
     data = [items[k] for k in order]
+    if len(data) < 50:
+        sys.exit("Ít bất thường (%d), có thể MyInstants đổi giao diện; giữ nguyên file cũ" % len(data))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump({"updated": time.strftime("%Y-%m-%d"), "base": BASE + "/media/sounds/", "page": BASE + "/en/instant/", "items": data},
                   fh, ensure_ascii=False, separators=(",", ":"))
     print("Tổng: %d sound (%d Việt Nam)" % (len(data), sum(1 for d in data if d.get("vn"))), file=sys.stderr)
-    if len(data) < 50:
-        sys.exit("Ít bất thường, có thể MyInstants đổi giao diện")
 
 
 if __name__ == "__main__":

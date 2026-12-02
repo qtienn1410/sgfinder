@@ -1,0 +1,5 @@
+{
+ "dang-ky-kenh.gif": { "name": "Đăng ký kênh", "tags": ["subscribe", "nút bấm", "phông xanh"], "greenscreen": true },
+ "bam-chuong.gif": { "name": "Bấm chuông thông báo", "tags": ["bell", "thông báo", "phông xanh"], "greenscreen": true },
+ "con-tiep.gif": { "name": "Còn tiếp…", "tags": ["to be continued", "kết video", "phông xanh"], "greenscreen": true }
+}

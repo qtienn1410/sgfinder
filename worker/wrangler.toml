@@ -1,0 +1,10 @@
+# Dựng bằng dòng lệnh (không bắt buộc, có thể dán worker.js thẳng trên dash.cloudflare.com):
+#   npx wrangler login
+#   npx wrangler deploy
+#   npx wrangler secret put FREESOUND_KEY
+name = "sgfinder"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOW_ORIGIN = "https://qtienn1410.github.io"

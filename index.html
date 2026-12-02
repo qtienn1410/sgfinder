@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SGFinder – Sound meme, hiệu ứng và GIF cho người làm video</title>
 <meta name="description" content="Bấm là nghe: sound meme Việt Nam, hiệu ứng dựng phim và GIF để chèn vào video.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#ef3b3b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SGFinder">
+<meta property="og:title" content="SGFinder – Sound meme, hiệu ứng và GIF cho người làm video">
+<meta property="og:description" content="Hơn 6.000 sound meme bấm là nghe, hiệu ứng dựng phim và GIF phông xanh. Tải về chèn thẳng vào video.">
+<meta property="og:url" content="https://qtienn1410.github.io/sgfinder/">
+<meta property="og:image" content="https://qtienn1410.github.io/sgfinder/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -47,21 +60,64 @@ body{color:#18181b;font-size:15px}
 .boot{display:flex;align-items:center;justify-content:center;min-height:70vh;font:500 15px "Be Vietnam Pro",system-ui,sans-serif;color:#a1a1aa}
 .text-balance{text-wrap:balance}
 
-/* Nút sound: tròn, màu riêng từng sound, bóng nhẹ */
-.sbtn{--s:76px;position:relative;width:var(--s);height:var(--s);border:0;padding:0;border-radius:50%;cursor:pointer;background:transparent;-webkit-tap-highlight-color:transparent}
-.sbtn::after{content:"";position:absolute;left:12%;right:12%;bottom:-7px;height:10px;border-radius:50%;background:rgba(0,0,0,.14);filter:blur(4px);transition:transform .12s ease,opacity .12s ease}
-.sbtn-face{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.95);
-  background:radial-gradient(circle at 34% 26%,color-mix(in srgb,var(--c) 30%,#fff) 0%,var(--c) 46%,color-mix(in srgb,var(--c) 80%,#000) 100%);
-  box-shadow:inset 0 -5px 10px rgba(0,0,0,.18),inset 0 4px 8px rgba(255,255,255,.35),0 5px 0 color-mix(in srgb,var(--c) 62%,#000);
+/* Nút kiểu MyInstants (nút arcade: vành ngoài, hốc tối, nắp nổi), có chuyển động */
+.mbtn{--s:84px;--c:#e02424;position:relative;width:var(--s);height:var(--s);border:0;padding:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;isolation:isolate}
+.mbtn::after{content:"";position:absolute;left:10%;right:10%;bottom:-6px;height:12px;border-radius:50%;background:rgba(0,0,0,.18);filter:blur(4px);z-index:-2}
+.mbtn-base{position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--c) 80%,#fff) 0%,var(--c) 45%,color-mix(in srgb,var(--c) 55%,#000) 100%);
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.45),inset 0 -3px 4px rgba(0,0,0,.35)}
+.mbtn-base::before{content:"";position:absolute;inset:11%;border-radius:50%;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c) 35%,#000),color-mix(in srgb,var(--c) 15%,#000));box-shadow:inset 0 3px 6px rgba(0,0,0,.6)}
+.mbtn-face{position:absolute;left:15%;right:15%;top:9%;height:70%;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;overflow:hidden;
+  background:radial-gradient(circle at 50% 22%,color-mix(in srgb,var(--c) 70%,#fff) 0%,var(--c) 48%,color-mix(in srgb,var(--c) 70%,#000) 100%);
+  box-shadow:0 5px 0 color-mix(in srgb,var(--c) 45%,#000),0 7px 6px rgba(0,0,0,.35),inset 0 -4px 6px rgba(0,0,0,.25);
   transition:transform .08s ease,box-shadow .08s ease}
-.sbtn:hover .sbtn-face{filter:brightness(1.05)}
-.sbtn:active .sbtn-face,.sbtn.is-on .sbtn-face{transform:translateY(4px);box-shadow:inset 0 -3px 8px rgba(0,0,0,.22),inset 0 3px 6px rgba(255,255,255,.3),0 1px 0 color-mix(in srgb,var(--c) 62%,#000)}
-.sbtn:active::after,.sbtn.is-on::after{transform:scale(.85);opacity:.6}
-.sbtn.is-on .sbtn-face{animation:pulse 1.2s ease-in-out infinite}
-.sbtn:focus-visible{outline:3px solid #ef3b3b;outline-offset:6px}
-.sbtn-lg{--s:148px}
-@media (min-width:640px){.sbtn{--s:84px}.sbtn-lg{--s:168px}}
-@keyframes pulse{0%,100%{box-shadow:inset 0 -3px 8px rgba(0,0,0,.22),inset 0 3px 6px rgba(255,255,255,.3),0 1px 0 color-mix(in srgb,var(--c) 62%,#000),0 0 0 0 color-mix(in srgb,var(--c) 45%,transparent)}50%{box-shadow:inset 0 -3px 8px rgba(0,0,0,.22),inset 0 3px 6px rgba(255,255,255,.3),0 1px 0 color-mix(in srgb,var(--c) 62%,#000),0 0 0 8px color-mix(in srgb,var(--c) 0%,transparent)}}
+.mbtn-shine{position:absolute;left:20%;top:6%;width:60%;height:30%;border-radius:50%;background:linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,.05));pointer-events:none}
+.mbtn-icon{position:relative;opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.mbtn:hover .mbtn-face{filter:brightness(1.06)}
+.mbtn:hover .mbtn-icon,.mbtn:focus-visible .mbtn-icon{opacity:.85;transform:scale(1)}
+.mbtn:active .mbtn-face,.mbtn.is-on .mbtn-face{transform:translateY(5px);box-shadow:0 1px 0 color-mix(in srgb,var(--c) 45%,#000),0 2px 3px rgba(0,0,0,.3),inset 0 -3px 5px rgba(0,0,0,.25)}
+.mbtn-face.pop{animation:mpop .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes mpop{0%{scale:1}40%{scale:.92 .86}75%{scale:1.04}100%{scale:1}}
+.mbtn-eq{position:relative;display:flex;gap:3px;align-items:flex-end;height:20px}
+.mbtn-eq i{width:4px;border-radius:2px;background:#fff;animation:meq .7s ease-in-out infinite;box-shadow:0 1px 1px rgba(0,0,0,.2)}
+.mbtn-eq i:nth-child(2){animation-delay:-.45s}.mbtn-eq i:nth-child(3){animation-delay:-.2s}.mbtn-eq i:nth-child(4){animation-delay:-.6s}
+@keyframes meq{0%,100%{height:5px}50%{height:20px}}
+.mbtn-wave{position:absolute;inset:0;border-radius:50%;border:2px solid var(--c);z-index:-1;animation:mwave 1.4s ease-out infinite;pointer-events:none}
+.mbtn-wave.w2{animation-delay:.7s}
+@keyframes mwave{from{opacity:.55;transform:scale(1)}to{opacity:0;transform:scale(1.45)}}
+.mbtn-ring{position:absolute;left:-7px;top:-7px;width:calc(var(--s) + 14px);height:calc(var(--s) + 14px);transform:rotate(-90deg);z-index:2;pointer-events:none;overflow:visible}
+.mbtn-ring circle{fill:none;stroke-width:1.6;stroke-linecap:round}
+.mbtn-ring-bg{stroke:color-mix(in srgb,var(--c) 18%,transparent)}
+.mbtn-ring-fg{stroke:var(--c);stroke-dasharray:100;stroke-dashoffset:100}
+.mbtn:focus-visible{outline:none}.mbtn:focus-visible .mbtn-face{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c)}
+.mbtn-lg{--s:140px}
+@media (min-width:640px){.mbtn{--s:92px}.mbtn-lg{--s:164px}.mbtn-lg .mbtn-eq{height:34px}}
+.mbtn-lg .mbtn-icon{opacity:.9;transform:scale(1)}
+.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:6px;border:1px solid #e4e4e7;border-bottom-width:2px;background:var(--surface);font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:#52525b}
+.dark .kbd{border-color:#2e323b;color:#a1a1aa}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:#f0f0ee;flex-shrink:0}
+.dark .seg{background:#1c1f26}
+.seg button{height:34px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#71717a}
+.seg button[aria-pressed=true]{background:var(--surface);color:#18181b;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.dark .seg button[aria-pressed=true]{color:#f4f4f5}
+
+/* Danh sách sound */
+.slist{display:grid;grid-template-columns:1fr;column-gap:40px}
+@media (min-width:768px){.slist{grid-template-columns:1fr 1fr}}
+.srow{position:relative;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 4px;border-bottom:1px solid #ececea;transition:background-color .15s}
+.dark .srow{border-color:#22252c}
+.srow:hover{background:rgba(0,0,0,.015)}.dark .srow:hover{background:rgba(255,255,255,.02)}
+.srow-name{display:block;font-size:15px;font-weight:600;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow.is-on .srow-name{color:var(--c)}
+.row-progress{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--c);transform-origin:left;transform:scaleX(0)}
+.play{flex-shrink:0;width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #d4d4d8;color:#18181b;background:transparent;transition:background-color .15s,border-color .15s,color .15s,transform .08s;-webkit-tap-highlight-color:transparent}
+.play:hover{border-color:#18181b}
+.play:active{transform:scale(.94)}
+.play.is-on{background:var(--c);border-color:var(--c);color:#fff}
+.dark .play{border-color:#3f3f46;color:#f4f4f5}.dark .play:hover{border-color:#f4f4f5}.dark .play.is-on{border-color:var(--c)}
+.play:focus-visible{outline:2px solid #ef3b3b;outline-offset:3px}
+.play-lg{width:104px;height:104px;border-width:2px}
+@media (min-width:640px){.play-lg{width:120px;height:120px}}
 
 .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:999px;transition:color .15s,background-color .15s}
 .icon-btn:hover{background:rgba(0,0,0,.04)}.dark .icon-btn:hover{background:rgba(255,255,255,.06)}
@@ -421,9 +477,9 @@ const FallbackIcon = ({ size = 18, className = '' }) => (
 );
 const ic = (n) => LUC[n] || FallbackIcon;
 const [Volume2, ImageIcon, Music, Heart, Search, Moon, Sun, Download, LinkIcon, Play, Pause, SkipForward, SkipBack,
-  Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film] =
+  Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw] =
   ['Volume2', 'Image', 'Music', 'Heart', 'Search', 'Moon', 'Sun', 'Download', 'Link', 'Play', 'Pause', 'SkipForward', 'SkipBack',
-    'Square', 'Upload', 'X', 'Check', 'Trash2', 'Settings', 'Share2', 'ArrowLeft', 'ExternalLink', 'Flame', 'Globe', 'Wand2', 'Copy', 'Film'].map(ic);
+    'Square', 'Upload', 'X', 'Check', 'Trash2', 'Settings', 'Share2', 'ArrowLeft', 'ExternalLink', 'Flame', 'Globe', 'Wand2', 'Copy', 'Film', 'LayoutGrid', 'List', 'VolumeX', 'Keyboard', 'Shield', 'LogOut', 'Pencil', 'RefreshCw'].map(ic);
 
 /* ============ Cấu hình: key GIPHY / Freesound / proxy ============ */
 const cfg = () => ({ proxy: '', giphyKey: '', freesoundKey: '', ...(window.SG_CONFIG || {}), ...pick(store.get('sg-keys', {})) });
@@ -436,8 +492,8 @@ async function getJSON(url) {
   return r.json();
 }
 function giphyUrl(path, params) {
-  const c = cfg(), p = proxyBase(), qs = new URLSearchParams(params);
-  if (p) return p + '/giphy/' + path + '?' + qs;
+  // GIPHY yêu cầu gọi thẳng từ trình duyệt, không qua proxy, không lưu cache
+  const c = cfg(), qs = new URLSearchParams(params);
   if (!c.giphyKey) return null;
   qs.set('api_key', c.giphyKey);
   return 'https://api.giphy.com/v1/' + path + '?' + qs;
@@ -457,16 +513,24 @@ const SP = {
   isOn(id) { return this.map.has(id); },
   stop(id) { const a = this.map.get(id); if (a) { try { a.pause(); a.currentTime = 0; } catch (e) {} this.map.delete(id); this.emit(); } },
   stopAll() { [...this.map.keys()].forEach(k => this.stop(k)); },
+  vol: (() => { const v = store.get('sg-sfxvol', 0.8); return typeof v === 'number' ? v : 0.8; })(),
+  setVol(v) { this.vol = v; store.set('sg-sfxvol', v); this.map.forEach(a => { a.volume = v; }); this.emit(); },
   toggle(item, onErr) {
     if (this.map.has(item.id)) { this.stop(item.id); return; }
     const a = new Audio(item.local || item.url);
     a.preload = 'auto';
+    a.volume = this.vol;
+    a.onloadedmetadata = () => { if (isFinite(a.duration)) { DUR.set(item.id, a.duration); } };
     a.onended = () => { this.map.delete(item.id); this.emit(); };
     a.onerror = () => { this.map.delete(item.id); this.emit(); onErr && onErr(); };
     this.map.set(item.id, a); this.emit();
     const p = a.play(); if (p && p.catch) p.catch(() => { this.map.delete(item.id); this.emit(); onErr && onErr(); });
   },
 };
+const DUR = new Map();
+const ACCENTS = ['#ef4444', '#f59e0b', '#10b981', '#0ea5e9', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+const btnColor = (it) => (it.src === 'mi' && it.color) ? it.color : accentOf(it.id);
+const accentOf = (id) => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) | 0; return ACCENTS[Math.abs(h) % ACCENTS.length]; };
 function useSP() { const [, f] = useState(0); useEffect(() => { const g = () => f(x => x + 1); SP.subs.add(g); return () => SP.subs.delete(g); }, []); return SP; }
 
 /* ============ Dữ liệu ============ */
@@ -518,6 +582,7 @@ function parseRoute() {
   const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
   const [a, ...rest] = h.split('/');
   if (a === 's' && rest.length) return { view: 'sound', id: rest.join('/') };
+  if (a === 'admin') return { view: 'admin' };
   if (NAV.some(n => n.id === a)) return { view: a };
   return { view: 'vn' };
 }
@@ -570,35 +635,129 @@ function IconBtn({ label, onClick, active, children, className = '' }) {
   );
 }
 
-function SoundButton({ item, size = 'md', onError }) {
+function PlayButton({ item, big = false, onError }) {
   const sp = useSP(), on = sp.isOn(item.id);
   return (
     <button type="button" onClick={() => SP.toggle(item, onError)} aria-label={(on ? 'Dừng ' : 'Phát ') + item.name} aria-pressed={on}
-      className={`sbtn ${size === 'lg' ? 'sbtn-lg' : ''} ${on ? 'is-on' : ''}`} style={{ '--c': item.color }}>
-      <span className="sbtn-face">{on && <Square size={size === 'lg' ? 34 : 20} fill="currentColor" strokeWidth={0} />}</span>
+      className={`play ${big ? 'play-lg' : ''} ${on ? 'is-on' : ''}`} style={{ '--c': btnColor(item) }}>
+      {on ? <Square size={big ? 26 : 14} fill="currentColor" strokeWidth={0} /> : <Play size={big ? 30 : 16} fill="currentColor" strokeWidth={0} className={big ? 'ml-1.5' : 'ml-0.5'} />}
     </button>
   );
 }
 
-function SoundCard({ item, fav, onFav, notify }) {
+function Progress({ id }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    let raf;
+    const tick = () => { const a = SP.map.get(id); if (a && ref.current) ref.current.style.transform = 'scaleX(' + (a.duration ? a.currentTime / a.duration : 0) + ')'; raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
+  }, [id]);
+  return <span className="row-progress" ref={ref} />;
+}
+
+function SoundRow({ item, fav, onFav, notify, onDelete }) {
+  const sp = useSP(), on = sp.isOn(item.id);
+  const err = () => notify('Không phát được "' + item.name + '"');
+  const d = item.dur || DUR.get(item.id);
+  const meta = [item.cat, item.vn ? 'Việt Nam' : null, d ? fmt(Math.max(1, d)) : null].filter(Boolean).join(' · ');
+  return (
+    <div className={`srow ${on ? 'is-on' : ''}`} style={{ '--c': btnColor(item) }}>
+      <PlayButton item={item} onError={err} />
+      <div className="min-w-0 flex-1">
+        {item.src === 'mine'
+          ? <div className="srow-name">{item.name}</div>
+          : <a href={'#/s/' + encodeURIComponent(item.id)} className="srow-name hover:underline underline-offset-2">{item.name}</a>}
+        {meta && <div className="text-[12.5px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">{meta}</div>}
+      </div>
+      <div className="flex items-center shrink-0 -mr-2">
+        {onFav && <IconBtn label={fav ? 'Bỏ lưu' : 'Lưu'} onClick={() => onFav(item)} active={fav}><Heart size={17} fill={fav ? 'currentColor' : 'none'} /></IconBtn>}
+        <IconBtn label="Tải mp3" onClick={() => downloadSound(item, notify)}><Download size={17} /></IconBtn>
+        {onDelete
+          ? <IconBtn label="Xoá" onClick={() => onDelete(item)}><Trash2 size={17} /></IconBtn>
+          : <IconBtn label="Chia sẻ" onClick={() => shareSound(item, notify)} className="hidden sm:inline-flex"><Share2 size={17} /></IconBtn>}
+      </div>
+      {on && <Progress id={item.id} />}
+    </div>
+  );
+}
+
+function RingProgress({ id }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    let raf;
+    const tick = () => { const a = SP.map.get(id); if (a && ref.current) ref.current.style.strokeDashoffset = String(100 - (a.duration ? a.currentTime / a.duration : 0) * 100); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
+  }, [id]);
+  return (
+    <svg className="mbtn-ring" viewBox="0 0 36 36" aria-hidden="true">
+      <circle cx="18" cy="18" r="16" pathLength="100" className="mbtn-ring-bg" />
+      <circle cx="18" cy="18" r="16" pathLength="100" ref={ref} className="mbtn-ring-fg" />
+    </svg>
+  );
+}
+
+function MButton({ item, big = false, onError }) {
+  const sp = useSP(), on = sp.isOn(item.id);
+  const [pop, setPop] = useState(0);
+  return (
+    <button type="button" aria-label={(on ? 'Dừng ' : 'Phát ') + item.name} aria-pressed={on}
+      onClick={() => { SP.toggle(item, onError); setPop(k => k + 1); }}
+      className={`mbtn ${big ? 'mbtn-lg' : ''} ${on ? 'is-on' : ''}`} style={{ '--c': btnColor(item) }}>
+      {on && <RingProgress id={item.id} />}
+      {on && <><span className="mbtn-wave" /><span className="mbtn-wave w2" /></>}
+      <span className="mbtn-base" />
+      <span key={pop} className={`mbtn-face ${pop ? 'pop' : ''}`}>
+        <span className="mbtn-shine" />
+        {on
+          ? <span className="mbtn-eq"><i /><i /><i /><i /></span>
+          : <Play size={big ? 30 : 18} fill="currentColor" strokeWidth={0} className="mbtn-icon" />}
+      </span>
+    </button>
+  );
+}
+
+function SoundCard({ item, fav, onFav, notify, onDelete, hotkey }) {
+  const sp = useSP(), on = sp.isOn(item.id);
   const err = () => notify('Không phát được "' + item.name + '"');
   return (
-    <div className="flex flex-col items-center text-center">
-      <SoundButton item={item} onError={err} />
-      <a href={'#/s/' + encodeURIComponent(item.id)} className="block w-full mt-3 text-[14px] font-medium leading-snug line-clamp-2 min-h-[2.6em] px-1 hover:text-brand transition-colors">{item.name}</a>
-      <div className="flex items-center gap-2 sm:gap-1 mt-1">
-        <IconBtn label={fav ? 'Bỏ lưu' : 'Lưu'} onClick={() => onFav(item)} active={fav}><Heart size={17} fill={fav ? 'currentColor' : 'none'} /></IconBtn>
+    <div className="relative flex flex-col items-center text-center">
+      {hotkey ? <kbd className="kbd absolute right-1 top-0 hidden sm:inline-flex" title={'Phím tắt ' + hotkey}>{hotkey}</kbd> : null}
+      <MButton item={item} onError={err} />
+      {item.src === 'mine'
+        ? <div className={`block w-full mt-3 text-[14px] font-semibold leading-snug line-clamp-2 min-h-[2.6em] px-1 ${on ? 'text-[color:var(--c)]' : ''}`} style={{ '--c': btnColor(item) }}>{item.name}</div>
+        : <a href={'#/s/' + encodeURIComponent(item.id)} style={{ '--c': btnColor(item) }}
+            className={`block w-full mt-3 text-[14px] font-semibold leading-snug line-clamp-2 min-h-[2.6em] px-1 transition-colors hover:underline underline-offset-2 ${on ? 'text-[color:var(--c)]' : ''}`}>{item.name}</a>}
+      <div className="flex items-center gap-1 mt-0.5">
+        {onFav && <IconBtn label={fav ? 'Bỏ lưu' : 'Lưu'} onClick={() => onFav(item)} active={fav}><Heart size={17} fill={fav ? 'currentColor' : 'none'} /></IconBtn>}
         <IconBtn label="Tải mp3" onClick={() => downloadSound(item, notify)}><Download size={17} /></IconBtn>
-        <IconBtn label="Chia sẻ" onClick={() => shareSound(item, notify)} className="hidden sm:inline-flex"><Share2 size={17} /></IconBtn>
+        {onDelete
+          ? <IconBtn label="Xoá" onClick={() => onDelete(item)}><Trash2 size={17} /></IconBtn>
+          : <IconBtn label="Chia sẻ" onClick={() => shareSound(item, notify)} className="hidden sm:inline-flex"><Share2 size={17} /></IconBtn>}
       </div>
     </div>
   );
 }
 
-function SoundGrid({ items, favs, onFav, notify }) {
+const LayoutCtx = React.createContext('grid');
+function SoundGrid({ items, favs, onFav, notify, onDelete, hotkeys }) {
+  const layout = React.useContext(LayoutCtx);
+  if (layout === 'list') return (
+    <div className="slist">
+      {items.map(it => <SoundRow key={it.id} item={it} fav={favs && favs.has('s:' + it.id)} onFav={onFav} notify={notify} onDelete={onDelete} />)}
+    </div>
+  );
   return (
     <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-8">
-      {items.map(it => <SoundCard key={it.id} item={it} fav={favs.has('s:' + it.id)} onFav={onFav} notify={notify} />)}
+      {items.map((it, i) => <SoundCard key={it.id} item={it} fav={favs && favs.has('s:' + it.id)} onFav={onFav} notify={notify} onDelete={onDelete} hotkey={hotkeys && i < 9 ? i + 1 : 0} />)}
+    </div>
+  );
+}
+
+function LayoutToggle({ value, onChange }) {
+  return (
+    <div className="seg" role="group" aria-label="Kiểu hiển thị">
+      <button type="button" aria-pressed={value === 'grid'} onClick={() => onChange('grid')} title="Nút bấm"><LayoutGrid size={16} /><span className="hidden sm:inline">Nút</span></button>
+      <button type="button" aria-pressed={value === 'list'} onClick={() => onChange('list')} title="Danh sách"><List size={16} /><span className="hidden sm:inline">Danh sách</span></button>
     </div>
   );
 }
@@ -659,7 +818,7 @@ function SoundPage({ item, related, favs, onFav, notify }) {
       <a href="#/vn" onClick={(e) => { if (history.length > 1) { e.preventDefault(); history.back(); } }}
         className="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-white mb-6"><ArrowLeft size={16} />Quay lại</a>
       <div className="flex flex-col items-center text-center pb-12 border-b border-zinc-200/70 dark:border-white/10">
-        <SoundButton item={item} size="lg" onError={() => notify('Không phát được "' + item.name + '"')} />
+        <MButton item={item} big onError={() => notify('Không phát được "' + item.name + '"')} />
         <h1 className="mt-6 text-2xl sm:text-3xl font-bold tracking-tight text-balance max-w-xl">{item.name}</h1>
         <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
           {[item.cat, item.vn ? 'Việt Nam' : null, item.dur ? fmt(item.dur) : null].filter(Boolean).join(' · ') || 'Sound'}
@@ -711,14 +870,14 @@ function useFreesound(query, enabled) {
 }
 const FS_CACHE = new Map();
 
-function SfxView({ q, favs, onFav, notify, openSettings, keysVer }) {
+function SfxView({ q, favs, onFav, notify, openSettings, keysVer, layout, setLayout }) {
   const [pick, setPick] = useState(FS_SUGGEST[0][1]);
   const enabled = !!freesoundUrl({});
   const query = q.trim() || pick;
   const fs = useFreesound(query, enabled && keysVer >= 0);
   return (
     <div>
-      <PageTitle title={q.trim() ? `Hiệu ứng cho “${q.trim()}”` : 'Hiệu ứng dựng phim'} sub="Âm thanh từ Freesound, chỉ lấy loại được dùng cho video kiếm tiền (CC0 hoặc ghi nguồn)." />
+      <PageTitle right={<LayoutToggle value={layout} onChange={setLayout} />} title={q.trim() ? `Hiệu ứng cho “${q.trim()}”` : 'Hiệu ứng dựng phim'} sub="Âm thanh từ Freesound, chỉ lấy loại được dùng cho video kiếm tiền (CC0 hoặc ghi nguồn)." />
       {!enabled ? (
         <Empty title="Cần key Freesound" sub="Tạo key miễn phí ở freesound.org/apiv2/apply rồi dán vào Cài đặt." action={<button type="button" onClick={openSettings} className="btn-primary"><Settings size={18} />Mở cài đặt</button>} />
       ) : (<>
@@ -763,20 +922,24 @@ function useGiphy(kind, q, enabled) {
 
 function GifCard({ g, fav, onFav, notify, kind }) {
   const dl = async (ext) => {
+    if (g.home) { try { await saveFile(g.file, await fetchBlob(g.preview), notify); } catch (e) { notify('Tải không thành công'); } return; }
     const url = ext === 'mp4' ? g.mp4 : g.gif;
     if (!url) { notify('GIF này không có bản ' + ext.toUpperCase()); return; }
     try { await saveFile(slug(g.title) + '.' + ext, await fetchBlob(url), notify); } catch (e) { window.open(url, '_blank', 'noopener'); }
   };
   return (
     <figure className="gif-card">
-      <div className={`rounded-2xl overflow-hidden ${kind === 'stickers' ? 'checker' : 'bg-zinc-100 dark:bg-white/5'}`} style={{ aspectRatio: g.w + ' / ' + g.h }}>
-        <img src={g.preview} alt={g.title} loading="lazy" width={g.w} height={g.h} className="w-full h-full object-cover" />
+      <div className={`relative rounded-2xl overflow-hidden ${kind === 'stickers' ? 'checker' : 'bg-zinc-100 dark:bg-white/5'}`} style={{ aspectRatio: g.w + ' / ' + g.h }}>
+        {g.green && <span className="absolute left-2 top-2 z-10 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-emerald-700">Phông xanh</span>}
+        {g.video
+          ? <video src={g.preview} muted loop autoPlay playsInline preload="metadata" className="w-full h-full object-cover" aria-label={g.title} />
+          : <img src={g.preview} alt={g.title} loading="lazy" width={g.w} height={g.h} className="w-full h-full object-cover" />}
       </div>
       <figcaption className="flex items-center gap-1 mt-2">
         <span className="text-[13px] text-zinc-500 dark:text-zinc-400 truncate flex-1 pl-1">{g.title}</span>
         <IconBtn label={fav ? 'Bỏ lưu' : 'Lưu'} onClick={() => onFav(g)} active={fav}><Heart size={16} fill={fav ? 'currentColor' : 'none'} /></IconBtn>
-        {kind !== 'stickers' && <IconBtn label="Tải MP4 (dễ chèn vào CapCut, Premiere)" onClick={() => dl('mp4')}><Film size={16} /></IconBtn>}
-        <IconBtn label="Tải GIF" onClick={() => dl('gif')}><Download size={16} /></IconBtn>
+        {!g.home && kind !== 'stickers' && <IconBtn label="Tải MP4 (dễ chèn vào CapCut, Premiere)" onClick={() => dl('mp4')}><Film size={16} /></IconBtn>}
+        <IconBtn label={g.home ? 'Tải về' : 'Tải GIF'} onClick={() => dl('gif')}><Download size={16} /></IconBtn>
       </figcaption>
     </figure>
   );
@@ -790,40 +953,110 @@ function GifGrid({ items, favs, onFav, notify, kind }) {
   );
 }
 
+function useHomeGifs() {
+  const [st, set] = useState({ items: [], ready: false });
+  useEffect(() => {
+    getJSON('gifs/index.json').then(list => set({ ready: true, items: (list || []).filter(x => x && x.file).map(x => ({
+      id: 'h-' + x.file, title: x.name || x.file, file: x.file, preview: 'gifs/' + encodeURIComponent(x.file),
+      w: x.w || 16, h: x.h || 9, tags: x.tags || [], green: !!x.green, home: true, video: /\.(mp4|webm)$/i.test(x.file),
+      _h: norm([x.name, x.file, ...(x.tags || [])].join(' ')) })) })).catch(() => set({ items: [], ready: true }));
+  }, []);
+  return st;
+}
+
 function GifView({ q, favs, onFav, notify, openSettings, keysVer }) {
-  const [kind, setKind] = useState(() => store.get('sg-gifkind', 'gifs'));
-  useEffect(() => { store.set('sg-gifkind', kind); }, [kind]);
+  const [src, setSrc] = useState(() => { const v = store.get('sg-gifsrc', 'home'); return ['home', 'gifs', 'stickers'].includes(v) ? v : 'home'; });
+  useEffect(() => { store.set('sg-gifsrc', src); }, [src]);
   const [dq, setDq] = useState(q.trim());
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 400); return () => clearTimeout(t); }, [q]);
-  const enabled = !!giphyUrl('gifs/trending', {}) && keysVer >= 0;
-  const gp = useGiphy(kind, dq, enabled);
-  const tagged = gp.items.map(g => ({ ...g, kind }));
+  const home = useHomeGifs();
+  const isGiphy = src !== 'home';
+  const enabled = isGiphy && !!giphyUrl('gifs/trending', {}) && keysVer >= 0;
+  const gp = useGiphy(isGiphy ? src : 'gifs', dq, enabled);
+  const tagged = gp.items.map(g => ({ ...g, kind: src }));
+  const words = norm(dq).split(/\s+/).filter(Boolean);
+  const homeList = home.items.filter(g => words.every(w => g._h.includes(w)));
+  const chips = <div className="mb-8"><Chips items={[['home', 'Kho nhà làm'], ['gifs', 'GIF GIPHY'], ['stickers', 'Sticker GIPHY']]} value={src} onChange={setSrc} /></div>;
+  if (!isGiphy) return (
+    <div>
+      <PageTitle title={dq ? `GIF cho “${dq}”` : 'Kho GIF nhà làm'} sub="GIF và clip phông xanh của kênh, tải về chèn thẳng vào video. Phông xanh thì dùng Chroma Key trong CapCut để xoá nền." />
+      {chips}
+      {!home.ready ? <Loading /> : !homeList.length
+        ? <Empty title={home.items.length ? 'Không có GIF nào khớp' : 'Kho còn trống'} sub={home.items.length ? 'Thử từ khoá khác hoặc tìm bên GIPHY.' : 'Bỏ file .gif hoặc .mp4 vào thư mục gifs/ trên GitHub là tự hiện ở đây.'} />
+        : <GifGrid items={homeList} favs={favs} onFav={(g) => onFav(g)} notify={notify} />}
+    </div>
+  );
   return (
     <div>
-      <PageTitle title={dq ? `GIF cho “${dq}”` : 'GIF thịnh hành'} sub="Tải MP4 để kéo thẳng vào CapCut hay Premiere. Sticker có nền trong suốt."
+      <PageTitle title={dq ? `GIPHY cho “${dq}”` : src === 'stickers' ? 'Sticker thịnh hành' : 'GIF thịnh hành'} sub="Tải MP4 để kéo thẳng vào CapCut hay Premiere. Sticker có nền trong suốt."
         right={<span className="hidden sm:block text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">Powered by GIPHY</span>} />
+      {chips}
       {!enabled ? (
         <Empty title="Cần key GIPHY" sub="Tạo key miễn phí ở developers.giphy.com rồi dán vào Cài đặt." action={<button type="button" onClick={openSettings} className="btn-primary"><Settings size={18} />Mở cài đặt</button>} />
-      ) : (<>
-        <div className="mb-8"><Chips items={[['gifs', 'GIF'], ['stickers', 'Sticker nền trong suốt']]} value={kind} onChange={setKind} /></div>
-        {gp.error ? <Empty title={gp.error} action={<button type="button" onClick={openSettings} className="btn-soft">Kiểm tra cài đặt</button>} />
-          : gp.loading && !gp.items.length ? <Loading />
-          : !gp.items.length ? <Empty title="Không có GIF nào" sub="Thử từ khoá khác, tiếng Anh thường ra nhiều hơn." />
-          : (<>
-            <GifGrid items={tagged} favs={favs} onFav={(g) => onFav(g)} notify={notify} kind={kind} />
-            {gp.offset < gp.total && <div className="flex justify-center pt-6"><button type="button" onClick={gp.more} disabled={gp.loading} className="btn-soft">{gp.loading ? 'Đang tải…' : 'Xem thêm'}</button></div>}
-          </>)}
-        <p className="sm:hidden text-center text-[11px] font-semibold tracking-wide text-zinc-400 uppercase mt-8">Powered by GIPHY</p>
-      </>)}
+      ) : gp.error ? <Empty title={gp.error} action={<button type="button" onClick={openSettings} className="btn-soft">Kiểm tra cài đặt</button>} />
+        : gp.loading && !gp.items.length ? <Loading />
+        : !gp.items.length ? <Empty title="Không có GIF nào" sub="Thử từ khoá khác, tiếng Anh thường ra nhiều hơn." />
+        : (<>
+          <GifGrid items={tagged} favs={favs} onFav={(g) => onFav(g)} notify={notify} kind={src} />
+          {gp.offset < gp.total && <div className="flex justify-center pt-6"><button type="button" onClick={gp.more} disabled={gp.loading} className="btn-soft">{gp.loading ? 'Đang tải…' : 'Xem thêm'}</button></div>}
+        </>)}
+      <p className="sm:hidden text-center text-[11px] font-semibold tracking-wide text-zinc-400 uppercase mt-8">Powered by GIPHY</p>
     </div>
   );
 }
 
 /* ---------- Nhạc nền ---------- */
-function BgmView({ items, curId, playing, onPlay, onDownload, busyId }) {
+function useBgmCatalog() {
+  const [st, set] = useState({ items: [], ready: false });
+  useEffect(() => { getJSON('data/bgm.json').then(d => set({ ready: true, items: (d.items || []).map(x => ({ ...x, name: x.n, artist: x.a, url: x.u, dur: x.d, src: 'cc' })) })).catch(() => set({ items: [], ready: true })); }, []);
+  return st;
+}
+
+function TrackRow({ it, notify }) {
+  const sp = useSP(), on = sp.isOn(it.id);
+  const credit = `"${it.name}" by ${it.artist} (${it.page}) – ${it.lic.replace('Attribution', 'CC BY')}`;
+  const dl = () => {
+    const p = proxyBase();
+    if (p) return fetchBlob(p + '/file?u=' + encodeURIComponent(it.url)).then(b => saveFile(slug(it.name) + '.mp3', b, notify)).catch(() => window.open(it.page, '_blank', 'noopener'));
+    window.open(it.page, '_blank', 'noopener'); notify('Đã mở trang bài nhạc, bấm Download ở đó nhé');
+  };
+  return (
+    <div className={`srow ${on ? 'is-on' : ''}`} style={{ '--c': btnColor(it) }}>
+      <PlayButton item={it} onError={() => notify('Không phát được bài này, thử mở trang gốc nhé')} />
+      <div className="min-w-0 flex-1">
+        <div className="srow-name">{it.name}</div>
+        <div className="text-[12.5px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">{it.artist} · {it.cat} · {fmt(it.dur)}</div>
+      </div>
+      <span className="hidden sm:inline-flex shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/40 text-emerald-700 dark:text-emerald-300">CC BY</span>
+      <div className="flex items-center shrink-0 -mr-2">
+        <IconBtn label="Copy dòng ghi nguồn" onClick={() => copyText(credit, notify, 'Đã copy dòng ghi nguồn, dán vào mô tả video nhé')}><Copy size={17} /></IconBtn>
+        <IconBtn label="Tải về" onClick={dl}><Download size={17} /></IconBtn>
+      </div>
+      {on && <Progress id={it.id} />}
+    </div>
+  );
+}
+
+function BgmView({ items, curId, playing, onPlay, onDownload, busyId, notify }) {
+  const [tab, setTab] = useState(() => store.get('sg-bgmtab', 'cc'));
+  useEffect(() => { store.set('sg-bgmtab', tab); }, [tab]);
+  const cc = useBgmCatalog();
+  const [cat, setCat] = useState('all');
+  const cats = [...new Set(cc.items.map(x => x.cat))];
+  const list = cc.items.filter(x => cat === 'all' || x.cat === cat);
+  const chips = <div className="mb-8"><Chips items={[['cc', 'Nhạc có giấy phép'], ['synth', 'Nhạc tự soạn']]} value={tab} onChange={setTab} /></div>;
+  if (tab === 'cc') return (
+    <div>
+      <PageTitle title="Nhạc nền" sub="Nhạc do người thật sáng tác, giấy phép CC BY: dùng được cho video kiếm tiền, chỉ cần ghi nguồn (bấm nút copy để lấy dòng ghi nguồn)." />
+      {chips}
+      {cats.length > 1 && <div className="-mt-4 mb-6"><Chips items={[['all', 'Tất cả thể loại'], ...cats.map(c => [c, c])]} value={cat} onChange={setCat} /></div>}
+      {!cc.ready ? <Loading /> : !list.length ? <Empty title="Chưa có bài nào" sub="Danh sách nhạc đang được cập nhật." /> : <div className="slist">{list.map(it => <TrackRow key={it.id} it={it} notify={notify} />)}</div>}
+    </div>
+  );
   return (
     <div>
-      <PageTitle title="Nhạc nền" sub="Nhạc tự soạn, dùng thoải mái không lo bản quyền. Nhạc vẫn chạy khi anh chuyển trang." />
+      <PageTitle title="Nhạc nền" sub="Nhạc tự soạn bằng máy, dùng thoải mái không lo bản quyền. Nhạc vẫn chạy khi chuyển trang." />
+      {chips}
       <div className="divide-y divide-zinc-200/70 dark:divide-white/10">
         {items.map(it => {
           const active = it.id === curId, on = active && playing;
@@ -870,6 +1103,217 @@ function PlayerBar({ eng, track, playing, onToggle, onNext, onPrev, onClose }) {
   );
 }
 
+function VolumeControl() {
+  const sp = useSP(); const [open, setOpen] = useState(false); const ref = useRef(null);
+  useEffect(() => { if (!open) return; const f = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); }; document.addEventListener('pointerdown', f); return () => document.removeEventListener('pointerdown', f); }, [open]);
+  const v = sp.vol;
+  return (
+    <div className="relative" ref={ref}>
+      <IconBtn label={'Âm lượng sound: ' + Math.round(v * 100) + '%'} onClick={() => setOpen(o => !o)} active={open}>{v === 0 ? <VolumeX size={19} /> : <Volume2 size={19} />}</IconBtn>
+      {open && (
+        <div className="absolute right-0 top-12 z-40 w-64 rounded-2xl p-4 bg-[color:var(--surface)] border border-zinc-200 dark:border-white/10 shadow-xl">
+          <div className="flex items-center justify-between text-sm font-semibold mb-3"><span>Âm lượng sound</span><span className="tabular-nums text-zinc-400">{Math.round(v * 100)}%</span></div>
+          <input type="range" min="0" max="100" value={Math.round(v * 100)} onChange={(e) => SP.setVol(+e.target.value / 100)} aria-label="Âm lượng sound" className="w-full accent-[#ef3b3b]" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Trang quản trị (sửa thẳng repo GitHub) ---------- */
+const detectRepo = () => {
+  const c = cfg(); if (c.repo) return c.repo;
+  const h = location.hostname;
+  if (h.endsWith('.github.io')) { const seg = location.pathname.split('/').filter(Boolean)[0]; return h.split('.')[0] + '/' + (seg || h); }
+  return 'qtienn1410/sgfinder';
+};
+const b64utf8 = (str) => btoa(unescape(encodeURIComponent(str)));
+const unb64utf8 = (b) => decodeURIComponent(escape(atob(String(b).replace(/\n/g, ''))));
+const fileB64 = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+const safeName = (name, ext) => slug(name).slice(0, 60) + '.' + ext;
+
+function makeGH(token, repo) {
+  const call = async (path, opts = {}) => {
+    const r = await fetch('https://api.github.com' + path, { ...opts, headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
+    if (r.status === 404 && opts.allow404) return null;
+    if (!r.ok) { const e = new Error('GitHub ' + r.status); e.status = r.status; try { e.detail = (await r.json()).message; } catch (x) {} throw e; }
+    return r.status === 204 ? null : r.json();
+  };
+  const enc = (path) => path.split('/').map(encodeURIComponent).join('/');
+  return {
+    repo,
+    me: () => call('/user'),
+    info: () => call('/repos/' + repo),
+    getJSON: async (path, fallback) => { const f = await call('/repos/' + repo + '/contents/' + enc(path), { allow404: true }); return f ? { sha: f.sha, data: JSON.parse(unb64utf8(f.content)) } : { sha: null, data: fallback }; },
+    sha: async (path) => { const f = await call('/repos/' + repo + '/contents/' + enc(path), { allow404: true }); return f ? f.sha : null; },
+    put: (path, b64, message, sha) => call('/repos/' + repo + '/contents/' + enc(path), { method: 'PUT', body: JSON.stringify({ message, content: b64, ...(sha ? { sha } : {}) }) }),
+    del: (path, sha, message) => call('/repos/' + repo + '/contents/' + enc(path), { method: 'DELETE', body: JSON.stringify({ message, sha }) }),
+  };
+}
+
+function AdminView({ notify }) {
+  const [token, setToken] = useState(() => store.get('sg-gh', ''));
+  const [input, setInput] = useState('');
+  const [who, setWho] = useState(null);
+  const [err, setErr] = useState('');
+  const [checking, setChecking] = useState(false);
+  const repo = detectRepo();
+  const gh = useMemo(() => token ? makeGH(token, repo) : null, [token, repo]);
+  useEffect(() => {
+    if (!gh) { setWho(null); return; }
+    setChecking(true); setErr('');
+    Promise.all([gh.me(), gh.info()]).then(([u, r]) => {
+      if (!r.permissions || !r.permissions.push) { setErr(`Tài khoản @${u.login} chưa có quyền sửa repo ${repo}. Nhờ chủ repo vào Settings → Collaborators để thêm.`); setWho(null); }
+      else setWho(u);
+    }).catch(e => { setErr(e.status === 401 ? 'Token không đúng hoặc đã hết hạn.' : e.status === 404 ? `Token chưa được cấp quyền vào repo ${repo}.` : 'Không kết nối được GitHub, thử lại nhé.'); setWho(null); })
+      .finally(() => setChecking(false));
+  }, [gh]);
+  const logout = () => { store.set('sg-gh', ''); setToken(''); setWho(null); };
+  if (!token || (!who && !checking)) return (
+    <div className="max-w-lg">
+      <PageTitle title="Trang quản trị" sub={`Thêm, đổi tên, xoá sound và GIF trong kho. Chỉ người có quyền sửa repo ${repo} trên GitHub mới vào được.`} />
+      {err && <p className="mb-5 text-sm font-medium text-brand">{err}</p>}
+      <ol className="text-sm text-zinc-600 dark:text-zinc-300 space-y-2 mb-6 list-decimal pl-5 leading-relaxed">
+        <li>Mở <a className="text-brand underline" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">trang tạo token của GitHub</a>.</li>
+        <li>Repository access: chọn <b>Only select repositories</b> → <b>{repo}</b>.</li>
+        <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. Bấm Generate token.</li>
+        <li>Dán token vào ô dưới. Token chỉ lưu trong trình duyệt này, không gửi cho ai ngoài GitHub.</li>
+      </ol>
+      <form onSubmit={(e) => { e.preventDefault(); if (!input.trim()) return; store.set('sg-gh', input.trim()); setToken(input.trim()); setInput(''); }} className="flex gap-2">
+        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="github_pat_…" autoComplete="off" spellCheck="false" className="input flex-1" aria-label="Token GitHub" />
+        <button type="submit" className="btn-primary">Đăng nhập</button>
+      </form>
+    </div>
+  );
+  if (!who) return <Loading />;
+  return <AdminPanel gh={gh} who={who} onLogout={logout} notify={notify} />;
+}
+
+function AdminPanel({ gh, who, onLogout, notify }) {
+  const [tab, setTab] = useState('sound');
+  const [busy, setBusy] = useState('');
+  const [sounds, setSounds] = useState(null);
+  const [gifs, setGifs] = useState(null);
+  const load = useCallback(async () => {
+    const [a, b, c] = await Promise.all([gh.getJSON('sounds/index.json', []), gh.getJSON('gifs/index.json', []), gh.getJSON('gifs/meta.json', {})]);
+    setSounds(a); setGifs({ index: b, meta: c });
+  }, [gh]);
+  useEffect(() => { load().catch(() => notify('Không tải được danh sách từ GitHub')); }, [load]);
+  const run = async (label, fn) => {
+    if (busy) return; setBusy(label);
+    try { await fn(); await load(); notify('Xong! Khoảng 1–2 phút nữa web cập nhật'); }
+    catch (e) { notify(e.status === 409 ? 'Có người vừa sửa cùng lúc, thử lại nhé' : 'Lỗi: ' + (e.detail || e.message)); }
+    finally { setBusy(''); }
+  };
+  const [up, setUp] = useState({ files: [], name: '', cat: 'Hài hước', vn: true, green: false, tags: '' });
+  const pickRef = useRef(null);
+  const isSound = tab === 'sound';
+
+  const addSounds = () => run('Đang thêm sound…', async () => {
+    const list = sounds.data.slice(); const used = new Set(list.map(x => x.file));
+    for (const f of up.files) {
+      const ext = (f.name.split('.').pop() || 'mp3').toLowerCase();
+      const name = up.files.length === 1 && up.name.trim() ? up.name.trim() : prettyName(f.name);
+      let fn = safeName(name, ext), i = 2; while (used.has(fn)) fn = safeName(name + '-' + i++, ext);
+      used.add(fn);
+      await gh.put('sounds/' + fn, await fileB64(f), 'Thêm sound: ' + name);
+      list.unshift({ file: fn, name, cat: up.cat, tags: up.vn ? ['tiếng việt'] : [] });
+    }
+    await gh.put('sounds/index.json', b64utf8(JSON.stringify(list, null, 1)), 'Cập nhật danh sách sound', sounds.sha);
+    setUp(u => ({ ...u, files: [], name: '' }));
+  });
+  const addGifs = () => run('Đang thêm GIF…', async () => {
+    const meta = { ...gifs.meta.data }; const index = gifs.index.data.slice(); const used = new Set(index.map(x => x.file));
+    for (const f of up.files) {
+      const ext = (f.name.split('.').pop() || 'gif').toLowerCase();
+      const name = up.files.length === 1 && up.name.trim() ? up.name.trim() : prettyName(f.name);
+      let fn = safeName(name, ext), i = 2; while (used.has(fn)) fn = safeName(name + '-' + i++, ext);
+      used.add(fn);
+      const dim = await new Promise(res => { if (/^video\//.test(f.type)) { const v = document.createElement('video'); v.onloadedmetadata = () => res([v.videoWidth, v.videoHeight]); v.onerror = () => res(null); v.src = URL.createObjectURL(f); } else { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = () => res(null); im.src = URL.createObjectURL(f); } });
+      await gh.put('gifs/' + fn, await fileB64(f), 'Thêm GIF: ' + name);
+      const tags = up.tags.split(',').map(x => x.trim()).filter(Boolean);
+      meta[fn] = { name, tags, ...(up.green ? { greenscreen: true } : {}), ...(dim ? { w: dim[0], h: dim[1] } : {}) };
+      index.unshift({ file: fn, name, tags, ...(dim ? { w: dim[0], h: dim[1] } : {}), ...(up.green ? { green: true } : {}) });
+    }
+    await gh.put('gifs/meta.json', b64utf8(JSON.stringify(meta, null, 1)), 'Cập nhật thông tin GIF', gifs.meta.sha);
+    await gh.put('gifs/index.json', b64utf8(JSON.stringify(index, null, 1)), 'Cập nhật danh sách GIF', gifs.index.sha);
+    setUp(u => ({ ...u, files: [], name: '', tags: '' }));
+  });
+  const removeSound = (x) => { if (!confirm(`Xoá hẳn "${x.name}" khỏi kho? Không hoàn tác được.`)) return; run('Đang xoá…', async () => {
+    const sha = await gh.sha('sounds/' + x.file); if (sha) await gh.del('sounds/' + x.file, sha, 'Xoá sound: ' + x.name);
+    await gh.put('sounds/index.json', b64utf8(JSON.stringify(sounds.data.filter(y => y.file !== x.file), null, 1)), 'Cập nhật danh sách sound', sounds.sha);
+  }); };
+  const renameSound = (x) => { const n = prompt('Tên mới cho sound:', x.name); if (!n || n.trim() === x.name) return; run('Đang đổi tên…', async () => {
+    await gh.put('sounds/index.json', b64utf8(JSON.stringify(sounds.data.map(y => y.file === x.file ? { ...y, name: n.trim() } : y), null, 1)), 'Đổi tên sound: ' + n.trim(), sounds.sha);
+  }); };
+  const removeGif = (x) => { if (!confirm(`Xoá hẳn "${x.name}" khỏi kho? Không hoàn tác được.`)) return; run('Đang xoá…', async () => {
+    const sha = await gh.sha('gifs/' + x.file); if (sha) await gh.del('gifs/' + x.file, sha, 'Xoá GIF: ' + x.name);
+    const meta = { ...gifs.meta.data }; delete meta[x.file];
+    await gh.put('gifs/meta.json', b64utf8(JSON.stringify(meta, null, 1)), 'Cập nhật thông tin GIF', gifs.meta.sha);
+    await gh.put('gifs/index.json', b64utf8(JSON.stringify(gifs.index.data.filter(y => y.file !== x.file), null, 1)), 'Cập nhật danh sách GIF', gifs.index.sha);
+  }); };
+  const renameGif = (x) => { const n = prompt('Tên mới cho GIF:', x.name); if (!n || n.trim() === x.name) return; run('Đang đổi tên…', async () => {
+    const meta = { ...gifs.meta.data, [x.file]: { ...(gifs.meta.data[x.file] || {}), name: n.trim() } };
+    await gh.put('gifs/meta.json', b64utf8(JSON.stringify(meta, null, 1)), 'Đổi tên GIF: ' + n.trim(), gifs.meta.sha);
+    await gh.put('gifs/index.json', b64utf8(JSON.stringify(gifs.index.data.map(y => y.file === x.file ? { ...y, name: n.trim() } : y), null, 1)), 'Cập nhật danh sách GIF', gifs.index.sha);
+  }); };
+
+  const [f, setF] = useState(''); const [lim, setLim] = useState(100);
+  const allRows = isSound ? (sounds ? sounds.data : null) : (gifs ? gifs.index.data : null);
+  const fw = norm(f).split(/\s+/).filter(Boolean);
+  const rows = allRows && allRows.filter(x => fw.every(w => norm(x.name + ' ' + x.file).includes(w)));
+  return (
+    <div>
+      <PageTitle title="Trang quản trị" sub={`Đăng nhập: @${who.login} · repo ${gh.repo}`}
+        right={<button type="button" onClick={onLogout} className="btn-soft"><LogOut size={17} />Đăng xuất</button>} />
+      <div className="mb-8"><Chips items={[['sound', 'Sound trong kho'], ['gif', 'Kho GIF']]} value={tab} onChange={(v) => { setTab(v); setUp(u => ({ ...u, files: [] })); }} /></div>
+
+      <section className="rounded-2xl border border-zinc-200 dark:border-white/10 p-5 mb-10 max-w-2xl">
+        <h2 className="font-bold mb-4">{isSound ? 'Thêm sound' : 'Thêm GIF'}</h2>
+        <input ref={pickRef} type="file" multiple className="hidden" accept={isSound ? 'audio/*,.mp3,.wav,.ogg,.m4a' : 'image/gif,image/webp,image/png,video/mp4,video/webm'}
+          onChange={(e) => { setUp(u => ({ ...u, files: [...e.target.files] })); e.target.value = ''; }} />
+        <button type="button" onClick={() => pickRef.current && pickRef.current.click()} className="btn-soft mb-4"><Upload size={17} />{up.files.length ? `Đã chọn ${up.files.length} file` : 'Chọn file'}</button>
+        {up.files.length === 1 && <input value={up.name} onChange={(e) => setUp({ ...up, name: e.target.value })} placeholder={'Tên hiển thị (mặc định: ' + prettyName(up.files[0].name) + ')'} className="input mb-3" />}
+        {isSound ? (
+          <div className="flex flex-wrap items-center gap-4 mb-4">
+            <select value={up.cat} onChange={(e) => setUp({ ...up, cat: e.target.value })} className="input w-auto" aria-label="Thể loại">{SOUND_CATS.map(c => <option key={c}>{c}</option>)}</select>
+            <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={up.vn} onChange={(e) => setUp({ ...up, vn: e.target.checked })} className="w-4 h-4 accent-[#ef3b3b]" />Hiện ở mục Việt Nam</label>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-4 mb-4">
+            <input value={up.tags} onChange={(e) => setUp({ ...up, tags: e.target.value })} placeholder="Tag, cách nhau bằng dấu phẩy" className="input flex-1 min-w-[200px]" />
+            <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={up.green} onChange={(e) => setUp({ ...up, green: e.target.checked })} className="w-4 h-4 accent-[#ef3b3b]" />Phông xanh</label>
+          </div>
+        )}
+        <button type="button" disabled={!up.files.length || !!busy || !rows} onClick={isSound ? addSounds : addGifs} className="btn-primary disabled:opacity-50">{busy || 'Thêm vào kho'}</button>
+        {up.files.some(f => f.size > 10 * 1024 * 1024) && <p className="text-sm text-brand mt-3">Có file lớn hơn 10 MB, nên nén nhỏ lại để web tải nhanh.</p>}
+      </section>
+
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-lg font-bold">{isSound ? 'Sound trong kho' : 'GIF trong kho'} {allRows && <span className="text-zinc-400 font-semibold">{allRows.length}</span>}</h2>
+        <IconBtn label="Tải lại danh sách" onClick={() => load()}><RefreshCw size={17} /></IconBtn>
+      </div>
+      <input value={f} onChange={(e) => { setF(e.target.value); setLim(100); }} placeholder="Lọc theo tên…" className="input mb-2 max-w-md" aria-label="Lọc danh sách" />
+      {!rows ? <Loading /> : !rows.length ? <p className="text-sm text-zinc-500">Chưa có gì.</p> : (
+        <div className="divide-y divide-zinc-200/70 dark:divide-white/10">
+          {rows.slice(0, lim).map(x => (
+            <div key={x.file} className="flex items-center gap-3 py-3">
+              <div className="min-w-0 flex-1">
+                <div className="font-semibold truncate">{x.name}</div>
+                <div className="text-[12.5px] text-zinc-400 truncate">{x.file}{x.cat ? ' · ' + x.cat : ''}</div>
+              </div>
+              <IconBtn label="Đổi tên" onClick={() => isSound ? renameSound(x) : renameGif(x)}><Pencil size={16} /></IconBtn>
+              <IconBtn label="Xoá" onClick={() => isSound ? removeSound(x) : removeGif(x)}><Trash2 size={16} /></IconBtn>
+            </div>
+          ))}
+        </div>
+      )}
+      {rows && rows.length > lim && <div className="flex justify-center pt-6"><button type="button" onClick={() => setLim(l => l + 200)} className="btn-soft">Xem thêm ({rows.length - lim})</button></div>}
+      <p className="text-xs text-zinc-400 mt-8 leading-relaxed">Mỗi thay đổi là một commit trên GitHub, xem lại hoặc khôi phục được ở tab Commits của repo.</p>
+    </div>
+  );
+}
+
 /* ---------- Cài đặt ---------- */
 function SettingsModal({ onClose, onSave }) {
   const cur = store.get('sg-keys', {}), site = window.SG_CONFIG || {};
@@ -894,7 +1338,8 @@ function SettingsModal({ onClose, onSave }) {
         <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6 leading-relaxed">Key chỉ lưu trong trình duyệt này, không gửi đi đâu ngoài GIPHY và Freesound.</p>
         {field('giphyKey', 'Key GIPHY', 'Dùng cho trang GIF. Tạo ở developers.giphy.com (chọn API).', 'Dán key vào đây')}
         {field('freesoundKey', 'Key Freesound', 'Dùng cho trang Hiệu ứng. Tạo ở freesound.org/apiv2/apply.', 'Dán key vào đây')}
-        {field('proxy', 'Địa chỉ proxy (không bắt buộc)', 'Nếu đã dựng Cloudflare Worker trong thư mục worker/ thì dán link vào đây: mọi người dùng chung key của anh, và tải mp3 MyInstants được trực tiếp.', 'https://sgfinder.ten-anh.workers.dev')}
+        {field('proxy', 'Địa chỉ proxy (không bắt buộc)', 'Nếu đã dựng Cloudflare Worker trong thư mục worker/ thì dán link vào đây: tải mp3 MyInstants thẳng về máy, và mọi người dùng chung key Freesound. GIPHY luôn dùng key riêng ở trên.', 'https://sgfinder.ten-anh.workers.dev')}
+        <a href="#/admin" onClick={onClose} className="flex items-center gap-2 text-sm font-semibold text-zinc-600 dark:text-zinc-300 hover:text-brand mb-5"><Shield size={16} />Trang quản trị (cho admin)</a>
         <div className="flex gap-2 mt-2">
           <button type="button" onClick={onClose} className="btn-soft flex-1 justify-center">Huỷ</button>
           <button type="submit" className="btn-primary flex-[2] justify-center">Lưu cài đặt</button>
@@ -907,6 +1352,8 @@ function SettingsModal({ onClose, onSave }) {
 /* ============ App ============ */
 function App() {
   const [route, setRoute] = useState(parseRoute);
+  const [layout, setLayout] = useState(() => store.get('sg-layout', 'grid'));
+  useEffect(() => { store.set('sg-layout', layout); }, [layout]);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('all');
   const [limit, setLimit] = useState(PAGE);
@@ -949,7 +1396,7 @@ function App() {
       else { n.add(k); notify('Đã lưu "' + (it.name || it.title) + '"'); }
       return n;
     });
-    if (kind === 'g' || it.src === 'fs') setFavData(d => { const n = { ...d }; if (n[k]) delete n[k]; else n[k] = kind === 'g' ? { id: it.id, title: it.title, preview: it.preview, w: it.w, h: it.h, gif: it.gif, mp4: it.mp4, kind: it.kind } : { ...it, blob: undefined }; return n; });
+    if (kind === 'g' || it.src === 'fs') setFavData(d => { const n = { ...d }; if (n[k]) delete n[k]; else n[k] = kind === 'g' ? { id: it.id, title: it.title, preview: it.preview, w: it.w, h: it.h, gif: it.gif, mp4: it.mp4, kind: it.kind, home: it.home, file: it.file, video: it.video, green: it.green } : { ...it, blob: undefined }; return n; });
   };
 
   const importFiles = async (list) => {
@@ -993,8 +1440,22 @@ function App() {
   };
 
   const anyPlaying = sp.map.size > 0;
+  const savedAll = useMemo(() => [...favs].filter(k => k.startsWith('s:')).map(k => byId.get(k.slice(2)) || favData[k]).filter(Boolean), [favs, byId, favData]);
+  const hotRef = useRef([]); hotRef.current = savedAll.slice(0, 9);
+  useEffect(() => {
+    const f = (e) => {
+      const t = e.target; if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      if (e.key === 'Escape') { SP.stopAll(); return; }
+      const n = /^[1-9]$/.test(e.key) ? +e.key : 0;
+      const it = n && hotRef.current[n - 1];
+      if (it) { e.preventDefault(); SP.toggle(it, () => notify('Không phát được "' + it.name + '"')); }
+    };
+    window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
+  }, [notify]);
   const view = route.view;
-  const searchPh = view === 'gif' ? 'Tìm GIF: cười, wow, mèo…' : view === 'sfx' ? 'Tìm hiệu ứng: whoosh, pop, laugh…' : 'Tìm sound: trời ơi, bruh, vine boom…';
+  const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
+  const searchPh = narrow ? (view === 'gif' ? 'Tìm GIF…' : view === 'sfx' ? 'Tìm hiệu ứng…' : 'Tìm sound…') : view === 'gif' ? 'Tìm GIF: cười, wow, mèo…' : view === 'sfx' ? 'Tìm hiệu ứng: whoosh, pop, laugh…' : 'Tìm sound: trời ơi, bruh, vine boom…';
 
   let content;
   if (view === 'sound') {
@@ -1003,26 +1464,28 @@ function App() {
     content = <SoundPage item={it} related={related} favs={favs} onFav={toggleFav} notify={notify} />;
   } else if (view === 'vn' || view === 'world') {
     const title = words.length ? `Kết quả cho “${q.trim()}”` : view === 'vn' ? 'Đang hot ở Việt Nam' : 'Thịnh hành thế giới';
-    const sub = words.length ? `${list.length} sound` : view === 'vn' ? 'Meme tiếng Việt, bấm để nghe, bấm lần nữa để dừng.' : 'Meme và hiệu ứng nổi tiếng khắp nơi.';
+    const sub = words.length ? `${list.length} sound` : view === 'vn' ? 'Meme tiếng Việt. Bấm để nghe, bấm lần nữa để dừng.' : 'Meme và hiệu ứng nổi tiếng khắp nơi.';
     content = (<>
-      <PageTitle title={title} sub={sub} />
+      <PageTitle title={title} sub={sub} right={<LayoutToggle value={layout} onChange={setLayout} />} />
       {view === 'world' && <div className="mb-8"><Chips items={[['all', 'Tất cả'], ...SOUND_CATS.map(c => [c, c])]} value={cat} onChange={setCat} /></div>}
       {!cat_.ready ? <Loading /> : !list.length ? <Empty title="Không tìm thấy sound nào" sub={view === 'vn' ? 'Thử tìm ở mục Thịnh hành hoặc Hiệu ứng.' : 'Thử từ khoá khác nhé.'} /> : (<>
         <SoundGrid items={list.slice(0, limit)} favs={favs} onFav={toggleFav} notify={notify} />
         <MoreButton shown={Math.min(limit, list.length)} total={list.length} onMore={() => setLimit(l => l + PAGE)} />
       </>)}
     </>);
-  } else if (view === 'sfx') content = <SfxView q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'s' + keysVer} />;
+  } else if (view === 'sfx') content = <SfxView layout={layout} setLayout={setLayout} q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'s' + keysVer} />;
   else if (view === 'gif') content = <GifView q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'g' + keysVer} />;
-  else if (view === 'bgm') content = <BgmView items={BGM} curId={curId} playing={playing} onPlay={toggleTrack} onDownload={downloadBgm} busyId={busyId} />;
+  else if (view === 'admin') content = <AdminView notify={notify} />;
+  else if (view === 'bgm') content = <BgmView notify={notify} items={BGM} curId={curId} playing={playing} onPlay={toggleTrack} onDownload={downloadBgm} busyId={busyId} />;
   else {
-    const savedSounds = [...favs].filter(k => k.startsWith('s:')).map(k => byId.get(k.slice(2)) || favData[k]).filter(Boolean).filter(i => !words.length || hit(i));
+    const savedSounds = savedAll.filter(i => !words.length || hit(i));
     const savedGifs = [...favs].filter(k => k.startsWith('g:')).map(k => favData[k]).filter(Boolean);
     const mineF = mine.filter(i => !words.length || hit(i));
     content = (<>
-      <PageTitle title="Đã lưu" sub="Sound và GIF anh thả tim, cùng sound anh tự thêm. Chỉ lưu trên trình duyệt này." />
+      <PageTitle title="Đã lưu" sub="Sound và GIF đã thả tim, cùng sound tự thêm. Chỉ lưu trên trình duyệt này." right={<LayoutToggle value={layout} onChange={setLayout} />} />
+      {savedSounds.length > 0 && <p className="hidden sm:flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400 -mt-2 mb-8"><Keyboard size={16} />Phím <kbd className="kbd">1</kbd>–<kbd className="kbd">9</kbd> phát 9 sound đầu tiên ở bất kỳ trang nào, <kbd className="kbd">Esc</kbd> dừng tất cả.</p>}
       {!savedSounds.length && !savedGifs.length && !mine.length && <Empty title="Chưa lưu gì cả" sub="Bấm trái tim dưới mỗi sound hoặc GIF để gom về đây." />}
-      {savedSounds.length > 0 && <section className="mb-14"><h2 className="text-lg font-bold mb-6">Sound</h2><SoundGrid items={savedSounds} favs={favs} onFav={toggleFav} notify={notify} /></section>}
+      {savedSounds.length > 0 && <section className="mb-14"><h2 className="text-lg font-bold mb-6">Sound</h2><SoundGrid items={savedSounds} favs={favs} onFav={toggleFav} notify={notify} hotkeys={!words.length} /></section>}
       {savedGifs.length > 0 && <section className="mb-14"><h2 className="text-lg font-bold mb-6">GIF</h2><GifGrid items={savedGifs} favs={favs} onFav={(g) => toggleFav(g, 'g')} notify={notify} /></section>}
       <section className="mb-8">
         <div className="flex items-center justify-between gap-4 mb-6">
@@ -1031,19 +1494,8 @@ function App() {
           <button type="button" onClick={() => fileRef.current && fileRef.current.click()} className="btn-soft"><Upload size={17} />Thêm mp3</button>
         </div>
         {mineF.length ? (
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-8">
-            {mineF.map(it => (
-              <div key={it.id} className="flex flex-col items-center text-center">
-                <SoundButton item={it} onError={() => notify('Không phát được file này')} />
-                <div className="mt-3 text-[14px] font-medium leading-snug line-clamp-2 min-h-[2.6em] px-1">{it.name}</div>
-                <div className="flex gap-1 mt-1">
-                  <IconBtn label="Tải xuống" onClick={() => downloadSound(it, notify)}><Download size={17} /></IconBtn>
-                  <IconBtn label="Xoá" onClick={() => removeMine(it)}><Trash2 size={17} /></IconBtn>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : <p className="text-sm text-zinc-500 dark:text-zinc-400">Chọn file mp3 trên máy để biến thành nút bấm, hoặc kéo thả file vào trang này.</p>}
+          <SoundGrid items={mineF} notify={notify} onDelete={removeMine} />
+        ) : <p className="text-sm text-zinc-500 dark:text-zinc-400">Chọn file mp3 trên máy để thêm vào danh sách, hoặc kéo thả file vào trang này.</p>}
       </section>
     </>);
   }
@@ -1055,7 +1507,7 @@ function App() {
       <header className="sticky top-0 z-30 bg-[color:var(--bg)]/90 backdrop-blur border-b border-zinc-200/70 dark:border-white/10">
         <div className="max-w-[1080px] mx-auto px-4 h-16 flex items-center gap-3 sm:gap-6">
           <a href="#/vn" className="flex items-center gap-2 shrink-0" aria-label="SGFinder, về trang chính">
-            <span className="logo-dot" />
+            <img src="favicon.svg" alt="" width="32" height="32" className="w-8 h-8" />
             <span className="text-[19px] font-extrabold tracking-tight hidden sm:inline">SGFinder</span>
           </a>
           <div className="relative flex-1 max-w-xl">
@@ -1066,6 +1518,7 @@ function App() {
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
             <IconBtn label={dark ? 'Giao diện sáng' : 'Giao diện tối'} onClick={() => { const d = !dark; setDark(d); store.set('sg-theme', d ? 'dark' : 'light'); }}>{dark ? <Sun size={19} /> : <Moon size={19} />}</IconBtn>
+            <VolumeControl />
             <IconBtn label="Cài đặt" onClick={() => setShowSettings(true)}><Settings size={19} /></IconBtn>
           </div>
         </div>
@@ -1083,14 +1536,13 @@ function App() {
         </nav>
       </header>
 
+      <LayoutCtx.Provider value={layout}>
       <main className="max-w-[1080px] mx-auto px-4 pt-8 sm:pt-10">
         {cat_.error && (view === 'vn' || view === 'world') && <p className="text-sm text-zinc-500 mb-6">Chưa tải được danh sách MyInstants, đang hiện sound có sẵn trong kho.</p>}
         {content}
       </main>
+      </LayoutCtx.Provider>
 
-      <footer className="max-w-[1080px] mx-auto px-4 pt-16 pb-4 text-xs text-zinc-400 leading-relaxed">
-        Sound meme lấy từ MyInstants, hiệu ứng từ Freesound, GIF từ GIPHY. Bản quyền thuộc về người đăng gốc.
-      </footer>
 
       {anyPlaying && (
         <button type="button" onClick={() => SP.stopAll()} className="stop-all" style={{ bottom: (showPlayer ? 84 : 20) + 'px' }}>
