@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SGFinder – Kho tài nguyên sáng tạo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script>
+(function(){
+  var d = false;
+  try {
+    var s = localStorage.getItem('sg-theme');
+    if (s) d = JSON.parse(s) === 'dark';
+    else {
+      var t = document.documentElement.getAttribute('data-theme');
+      d = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+  } catch (e) {
+    d = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  if (d) document.documentElement.classList.add('dark');
+})();
+</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: { extend: {
+    fontFamily: { sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'] },
+    colors: { brand: '#ff3b3b', sun: '#ffc83d', ink: '#14161c' }
+  } }
+};
+</script>
+<style>
+/*
+VOICE: vui, nhanh tay, kiểu bảng nút arcade cho nhà sáng tạo
+IDEA: soundboard máy arcade — nút tròn 3D trên đế, bấm là kêu
+PICTURE: lưới nút bấm nhiều màu chiếm màn hình đầu, GIF là các thẻ động
+COLOUR and TYPE: đỏ arcade #ff3b3b chủ đạo, vàng #ffc83d phụ, nền trắng/than đêm; Be Vietnam Pro
+LAYOUT: header đỏ tràn viền, thanh tab + bộ lọc, nội dung tối đa 1240px, player ghim đáy
+*/
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;font-family:"Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.boot{display:flex;align-items:center;justify-content:center;min-height:60vh;font:600 18px "Be Vietnam Pro",system-ui,sans-serif;color:#ff3b3b}
+.gsvg *{transform-box:fill-box}
+.gifbox svg,.gifbox img{width:100%;height:100%;display:block;object-fit:cover}
+
+.btn3d{
+  position:relative;border-radius:50%;border:0;cursor:pointer;
+  background:radial-gradient(circle at 35% 28%, color-mix(in srgb,var(--c) 45%,#fff) 0%, var(--c) 42%, color-mix(in srgb,var(--c) 72%,#000) 100%);
+  box-shadow:0 9px 0 color-mix(in srgb,var(--c) 52%,#000),0 15px 18px rgba(0,0,0,.35),inset 0 -6px 12px rgba(0,0,0,.22),inset 0 6px 10px rgba(255,255,255,.35);
+  transition:transform .07s ease, box-shadow .07s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn3d:hover{filter:brightness(1.06)}
+.btn3d:active,.btn3d.pressed{
+  transform:translateY(7px);
+  box-shadow:0 2px 0 color-mix(in srgb,var(--c) 52%,#000),0 4px 8px rgba(0,0,0,.3),inset 0 -3px 8px rgba(0,0,0,.25),inset 0 4px 8px rgba(255,255,255,.3);
+}
+.btn3d:focus-visible{outline:3px solid #ffc83d;outline-offset:6px}
+.btn3d .shine{position:absolute;left:22%;top:14%;width:34%;height:20%;border-radius:50%;background:rgba(255,255,255,.55);filter:blur(2px);transform:rotate(-25deg)}
+.btnbase{width:118%;height:30px;margin-top:-20px;border-radius:50%;background:linear-gradient(#4a4d57,#24262d);box-shadow:0 6px 10px rgba(0,0,0,.25)}
+.dark .btnbase{background:linear-gradient(#3a3d47,#111217)}
+.ring{position:absolute;inset:-6px;border-radius:50%;border:3px solid var(--c);opacity:0;pointer-events:none}
+.ring.go{animation:ring .5s ease-out}
+@keyframes ring{from{opacity:.9;transform:scale(.9)}to{opacity:0;transform:scale(1.35)}}
+
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:14px}
+.eq i{width:3px;background:currentColor;border-radius:2px;animation:eq .8s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+.eq.off i{animation:none;height:5px}
+
+.scrollx{overflow-x:auto;scrollbar-width:none}.scrollx::-webkit-scrollbar{display:none}
+input[type=range]{accent-color:#ff3b3b;height:22px}
+.flash{animation:flash 1.6s ease-out 2}
+@keyframes flash{0%,100%{box-shadow:0 0 0 0 rgba(255,200,61,0)}30%{box-shadow:0 0 0 6px rgba(255,200,61,.9)}}
+.toast-in{animation:tin .25s ease-out}
+@keyframes tin{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}
+}
+</style>
+</head>
+<body class="bg-white text-zinc-900 dark:bg-[#111318] dark:text-zinc-100">
+<div id="root"><div class="boot">Đang mở kho SGFinder…</div></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/lucide-react@0.263.1/dist/umd/lucide-react.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+/* ============ Icons (lucide-react, có dự phòng) ============ */
+const LUC = window.LucideReact || window.lucideReact || {};
+const FallbackIcon = ({ size = 18, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <circle cx="12" cy="12" r="5" fill="currentColor" />
+  </svg>
+);
+const ic = (n) => LUC[n] || FallbackIcon;
+const Volume2 = ic('Volume2'), VolumeX = ic('VolumeX'), ImageIcon = ic('Image'), Music = ic('Music'),
+  Heart = ic('Heart'), Search = ic('Search'), Moon = ic('Moon'), Sun = ic('Sun'), Download = ic('Download'),
+  LinkIcon = ic('Link'), Play = ic('Play'), Pause = ic('Pause'), SkipForward = ic('SkipForward'),
+  SkipBack = ic('SkipBack'), Square = ic('Square'), Upload = ic('Upload'), X = ic('X'), Plus = ic('Plus'),
+  Bookmark = ic('Bookmark'), Sparkles = ic('Sparkles'), Check = ic('Check'), Trash2 = ic('Trash2'), FolderOpen = ic('FolderOpen');
+
+/* ============ IndexedDB: lưu sound nhập từ máy ============ */
+const IDB = {
+  db: null,
+  open() {
+    if (this.db) return this.db;
+    this.db = new Promise((res, rej) => {
+      try {
+        const r = indexedDB.open('sgfinder', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('sounds', { keyPath: 'id' });
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      } catch (e) { rej(e); }
+    });
+    return this.db;
+  },
+  async tx(mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const t = db.transaction('sounds', mode); const r = fn(t.objectStore('sounds'));
+      t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  },
+  all() { return this.tx('readonly', s => s.getAll()).catch(() => []); },
+  put(v) { return this.tx('readwrite', s => s.put(v)).then(() => true).catch(() => false); },
+  del(id) { return this.tx('readwrite', s => s.delete(id)).catch(() => null); },
+};
+const prettyName = (f) => f.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^./, ch => ch.toUpperCase()) || 'Sound';
+const isAudio = (f) => /^audio\//.test(f.type) || /\.(mp3|wav|ogg|oga|m4a|aac|flac|webm|opus)$/i.test(f.name);
+
+/* ============ LocalStorage an toàn ============ */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+const slug = (s) => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'sgfinder';
+const fmt = (sec) => { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+/* ============ Audio engine (Web Audio API) ============ */
+const AE = {
+  ctx: null, master: null, sfx: null, bgm: null, bgmVol: store.get('sg-vol', 0.7),
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      this.ctx = new AC();
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -12; comp.ratio.value = 4;
+      comp.connect(this.ctx.destination);
+      this.master = this.ctx.createGain(); this.master.gain.value = 0.9; this.master.connect(comp);
+      this.sfx = this.mk(1);
+      this.bgm = this.mk(this.bgmVol);
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  },
+  mk(v) { const g = this.ctx.createGain(); g.gain.value = v; g.connect(this.master); return g; },
+  fadeOut(node) {
+    try { node.gain.setTargetAtTime(0, this.ctx.currentTime, 0.015); setTimeout(() => { try { node.disconnect(); } catch (e) {} }, 150); } catch (e) {}
+  },
+  resetSfx() { if (!this.ctx) return; const o = this.sfx; this.sfx = this.mk(1); this.fadeOut(o); },
+  resetBgm() { if (!this.ctx) return; const o = this.bgm; this.bgm = this.mk(this.bgmVol); this.fadeOut(o); },
+  setBgmVol(v) { this.bgmVol = v; store.set('sg-vol', v); if (this.bgm) this.bgm.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02); }
+};
+
+const noiseCache = new WeakMap();
+function noiseBuf(c) {
+  let b = noiseCache.get(c);
+  if (!b) {
+    b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    noiseCache.set(c, b);
+  }
+  return b;
+}
+function envGain(c, out, t, a, h, d, peak) {
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + a);
+  g.gain.setValueAtTime(Math.max(peak, 0.0002), t + a + h);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + a + h + d);
+  g.connect(out);
+  return g;
+}
+function tone(c, out, t, { f = 440, f2 = null, glide = null, type = 'sine', a = 0.005, h = 0, d = 0.2, v = 0.3, filter = null, q = 1, vib = 0 }) {
+  const o = c.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + (glide || a + h + d));
+  const g = envGain(c, out, t, a, h, d, v);
+  if (filter) {
+    const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = filter; fl.Q.value = q;
+    o.connect(fl); fl.connect(g);
+  } else o.connect(g);
+  const end = t + a + h + d + 0.05;
+  if (vib) {
+    const l = c.createOscillator(); l.frequency.value = vib.rate || 6;
+    const lg = c.createGain(); lg.gain.value = vib.depth || 8;
+    l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(end);
+  }
+  o.start(t); o.stop(end);
+}
+function noise(c, out, t, { type = 'lowpass', f = 1000, f2 = null, glide = null, q = 1, a = 0.002, h = 0, d = 0.3, v = 0.4 }) {
+  const s = c.createBufferSource(); s.buffer = noiseBuf(c); s.loop = true;
+  const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
+  if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + (glide || a + h + d));
+  const g = envGain(c, out, t, a, h, d, v);
+  s.connect(fl); fl.connect(g);
+  s.start(t, Math.random()); s.stop(t + a + h + d + 0.05);
+}
+const kick = (c, o, t, v = 0.8) => tone(c, o, t, { f: 150, f2: 40, glide: 0.12, d: 0.3, v });
+const snare = (c, o, t, v = 0.3) => { noise(c, o, t, { type: 'highpass', f: 1200, d: 0.14, v }); tone(c, o, t, { f: 200, f2: 120, d: 0.08, v: v * 0.6, type: 'triangle' }); };
+const hat = (c, o, t, v = 0.08) => noise(c, o, t, { type: 'highpass', f: 7000, d: 0.04, v });
+
+/* ============ Sound Effects ============ */
+const PALETTE = ['#ff3b3b', '#ff8a00', '#ffc400', '#22c55e', '#00b8d9', '#3d7bff', '#ff4fa3', '#14b8a6', '#f43f5e', '#84cc16'];
+const SFX_RAW = [
+  { id: 'air-horn', name: 'Air Horn MLG', cat: 'Meme', tags: ['còi', 'mlg', 'hype'], dur: 1.7,
+    play: (c, o, t) => [[0, .14], [.24, .14], [.48, .9]].forEach(([s, h]) => [466, 470, 233, 698].forEach(f => tone(c, o, t + s, { f, type: 'sawtooth', a: .01, h, d: .06, v: .07, filter: 3200 }))) },
+  { id: 'vine-boom', name: 'Vine Boom', cat: 'Meme', tags: ['boom', 'bass', 'drama'], dur: 1.6,
+    play: (c, o, t) => { tone(c, o, t, { f: 110, f2: 38, glide: .5, d: 1.3, v: .9 }); tone(c, o, t, { f: 220, f2: 60, glide: .3, type: 'triangle', d: .6, v: .35 }); noise(c, o, t, { f: 400, d: .5, v: .45 }); } },
+  { id: 'bruh', name: 'Bruh', cat: 'Meme', tags: ['bruh', 'chán', 'cạn lời'], dur: .7,
+    play: (c, o, t) => { tone(c, o, t, { f: 118, f2: 92, glide: .45, type: 'sawtooth', a: .03, d: .45, v: .4, filter: 700, q: 6 }); tone(c, o, t, { f: 236, f2: 184, glide: .45, type: 'sawtooth', a: .03, d: .4, v: .12, filter: 1100, q: 8 }); } },
+  { id: 'censor-beep', name: 'Bíp kiểm duyệt', cat: 'Meme', tags: ['bíp', 'censor', 'beep'], dur: .7,
+    play: (c, o, t) => tone(c, o, t, { f: 1000, a: .005, h: .45, d: .05, v: .22 }) },
+  { id: 'ding', name: 'Ding! Chính xác', cat: 'Meme', tags: ['đúng', 'correct', 'ding'], dur: 1.4,
+    play: (c, o, t) => { tone(c, o, t, { f: 1318.5, d: 1, v: .22 }); tone(c, o, t + .12, { f: 1760, d: 1.1, v: .22 }); } },
+  { id: 'drumroll', name: 'Trống dồn + Xoảng', cat: 'Meme', tags: ['trống', 'drumroll', 'hồi hộp'], dur: 2.8,
+    play: (c, o, t) => { for (let i = 0; i < 28; i++) snare(c, o, t + i * .055, .06 + i * .008); noise(c, o, t + 1.6, { type: 'highpass', f: 4500, d: 1.1, v: .35 }); kick(c, o, t + 1.6, .8); } },
+  { id: 'laugh', name: 'Tiếng cười Ha ha', cat: 'Hài hước', tags: ['cười', 'laugh', 'haha'], dur: 1.5,
+    play: (c, o, t) => { for (let i = 0; i < 7; i++) { const s = t + i * .17, f = 330 - i * 14; tone(c, o, s, { f, f2: f * .85, glide: .12, type: 'sawtooth', a: .015, d: .12, v: .22, filter: 1400, q: 5 }); noise(c, o, s, { type: 'bandpass', f: 1800, q: 2, a: .01, d: .08, v: .12 }); } } },
+  { id: 'sad-trombone', name: 'Kèn buồn Wah wah', cat: 'Hài hước', tags: ['fail', 'thất bại', 'trombone'], dur: 2.6,
+    play: (c, o, t) => [[293.7, 0, .32], [277.2, .38, .32], [261.6, .76, .32], [246.9, 1.14, 1.1]].forEach(([f, s, d], i) => tone(c, o, t + s, { f, type: 'sawtooth', a: .04, h: d * .6, d: d * .4 + .1, v: .16, filter: 1100, q: 2, vib: i === 3 ? { rate: 6, depth: 7 } : 0 })) },
+  { id: 'ba-dum-tss', name: 'Ba Dum Tss', cat: 'Hài hước', tags: ['joke', 'trống', 'rimshot'], dur: 1.6,
+    play: (c, o, t) => { tone(c, o, t, { f: 200, f2: 150, d: .18, v: .5, type: 'triangle' }); tone(c, o, t + .17, { f: 150, f2: 110, d: .2, v: .5, type: 'triangle' }); kick(c, o, t + .36, .8); noise(c, o, t + .36, { type: 'highpass', f: 6000, d: 1, v: .35 }); } },
+  { id: 'boing', name: 'Boing lò xo', cat: 'Hài hước', tags: ['boing', 'nảy', 'cartoon'], dur: .8,
+    play: (c, o, t) => tone(c, o, t, { f: 180, f2: 420, glide: .5, d: .6, v: .4, vib: { rate: 22, depth: 70 } }) },
+  { id: 'crickets', name: 'Dế kêu (im lặng)', cat: 'Hài hước', tags: ['ngượng', 'im lặng', 'cricket'], dur: 2.2,
+    play: (c, o, t) => { for (let g = 0; g < 3; g++) for (let k = 0; k < 4; k++) tone(c, o, t + g * .6 + k * .05, { f: 4400, a: .003, d: .03, v: .12 }); } },
+  { id: 'click', name: 'Tạch (Click)', cat: 'Gaming', tags: ['click', 'tạch', 'ui'], dur: .15,
+    play: (c, o, t) => { noise(c, o, t, { type: 'highpass', f: 3000, a: .001, d: .025, v: .6 }); tone(c, o, t, { f: 1800, type: 'square', a: .001, d: .02, v: .1 }); } },
+  { id: 'laser', name: 'Pew Pew Laser', cat: 'Gaming', tags: ['laser', 'bắn', 'pew'], dur: .6,
+    play: (c, o, t) => [0, .18].forEach(s => tone(c, o, t + s, { f: 1800, f2: 180, glide: .16, type: 'square', d: .16, v: .1 })) },
+  { id: 'coin', name: 'Nhặt xu', cat: 'Gaming', tags: ['coin', 'xu', 'retro'], dur: .6,
+    play: (c, o, t) => { tone(c, o, t, { f: 987.8, type: 'square', h: .07, d: .02, v: .1 }); tone(c, o, t + .08, { f: 1318.5, type: 'square', h: .1, d: .3, v: .1 }); } },
+  { id: 'power-up', name: 'Power Up', cat: 'Gaming', tags: ['level up', 'buff', 'tăng sức mạnh'], dur: 1,
+    play: (c, o, t) => [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => tone(c, o, t + i * .07, { f: mtof(m), type: 'square', h: .05, d: .08, v: .08 })) },
+  { id: 'game-over', name: 'Game Over', cat: 'Gaming', tags: ['thua', 'die', 'game over'], dur: 2,
+    play: (c, o, t) => [72, 71, 70, 69].forEach((m, i) => tone(c, o, t + i * .3, { f: mtof(m), type: 'triangle', h: i === 3 ? .6 : .2, d: i === 3 ? .5 : .06, v: .25, vib: i === 3 ? { rate: 7, depth: 10 } : 0 })) },
+  { id: 'victory', name: 'Chiến thắng!', cat: 'Gaming', tags: ['thắng', 'victory', 'fanfare'], dur: 2.3,
+    play: (c, o, t) => [[72, 0, .09], [72, .13, .09], [72, .26, .09], [72, .39, .3], [68, .78, .3], [70, 1.17, .3], [72, 1.56, .5]].forEach(([m, s, h]) => { tone(c, o, t + s, { f: mtof(m), type: 'square', h, d: .08, v: .08 }); tone(c, o, t + s, { f: mtof(m - 12), type: 'triangle', h, d: .08, v: .12 }); }) },
+  { id: 'buzzer', name: 'Sai rồi! (Buzzer)', cat: 'Gaming', tags: ['sai', 'wrong', 'buzzer'], dur: .9,
+    play: (c, o, t) => [110, 116.5].forEach(f => tone(c, o, t, { f, type: 'square', a: .01, h: .6, d: .08, v: .12, filter: 1600 })) },
+  { id: 'kira', name: 'Kira~ Lấp lánh', cat: 'Anime', tags: ['sparkle', 'kawaii', 'lấp lánh'], dur: 1.2,
+    play: (c, o, t) => [84, 88, 91, 96, 93, 100].forEach((m, i) => tone(c, o, t + i * .06, { f: mtof(m), d: .5, v: .1 })) },
+  { id: 'teleport', name: 'Dịch chuyển tức thời', cat: 'Anime', tags: ['whoosh', 'dịch chuyển', 'ninja'], dur: .8,
+    play: (c, o, t) => { noise(c, o, t, { type: 'bandpass', f: 300, f2: 5000, glide: .3, q: 4, a: .02, d: .3, v: .6 }); tone(c, o, t + .28, { f: 2600, f2: 900, glide: .2, d: .25, v: .08 }); } },
+  { id: 'dun-dun', name: 'Dun Dun Dunnn', cat: 'Anime', tags: ['drama', 'sốc', 'plot twist'], dur: 2.4,
+    play: (c, o, t) => [[[50, 53, 57], 0, .25], [[49, 52, 56], .4, .25], [[47, 50, 53], .8, 1.2]].forEach(([ch, s, h]) => ch.forEach(m => { tone(c, o, t + s, { f: mtof(m), type: 'sawtooth', a: .01, h, d: .3, v: .08, filter: 1500 }); tone(c, o, t + s, { f: mtof(m - 12), type: 'square', a: .01, h, d: .3, v: .04, filter: 600 }); })) },
+  { id: 'explosion', name: 'Nổ lớn', cat: 'Cinematic', tags: ['boom', 'nổ', 'explosion'], dur: 2.4,
+    play: (c, o, t) => { noise(c, o, t, { f: 1800, f2: 60, glide: 1.8, a: .005, d: 2, v: .9 }); tone(c, o, t, { f: 90, f2: 28, glide: .8, d: 1.2, v: .9 }); } },
+  { id: 'braam', name: 'Braaam điện ảnh', cat: 'Cinematic', tags: ['trailer', 'braam', 'căng thẳng'], dur: 3.4,
+    play: (c, o, t) => { [31, 36, 43, 48].forEach(m => { tone(c, o, t, { f: mtof(m), type: 'sawtooth', a: .08, h: 1.4, d: 1.6, v: .12, filter: 700, q: 3 }); tone(c, o, t, { f: mtof(m) * 1.006, type: 'sawtooth', a: .08, h: 1.4, d: 1.6, v: .08, filter: 500 }); }); noise(c, o, t, { f: 250, a: .05, h: 1, d: 1.5, v: .25 }); } },
+  { id: 'riser', name: 'Riser tăng tốc', cat: 'Cinematic', tags: ['build up', 'riser', 'chuyển cảnh'], dur: 2.5,
+    play: (c, o, t) => { noise(c, o, t, { type: 'bandpass', f: 200, f2: 9000, glide: 2, q: 3, a: 2, d: .15, v: .5 }); tone(c, o, t, { f: 180, f2: 1800, glide: 2, type: 'sawtooth', a: 2, d: .1, v: .05, filter: 3000 }); } },
+  { id: 'whoosh', name: 'Whoosh chuyển cảnh', cat: 'Cinematic', tags: ['whoosh', 'transition', 'lướt'], dur: 1,
+    play: (c, o, t) => noise(c, o, t, { type: 'bandpass', f: 500, f2: 2500, glide: .35, q: 1.5, a: .3, d: .4, v: .6 }) },
+  { id: 'vinyl', name: 'Vinyl lách tách', cat: 'Lo-fi', tags: ['vinyl', 'crackle', 'đĩa than'], dur: 2.5,
+    play: (c, o, t) => { noise(c, o, t, { f: 900, a: .1, h: 2, d: .3, v: .05 }); for (let i = 0; i < 40; i++) noise(c, o, t + Math.random() * 2.3, { type: 'highpass', f: 2500, a: .001, d: .012, v: .15 + Math.random() * .2 }); } },
+  { id: 'chime', name: 'Chuông gió', cat: 'Lo-fi', tags: ['chuông', 'gió', 'chill'], dur: 3,
+    play: (c, o, t) => [84, 86, 88, 91, 93, 96].sort(() => Math.random() - .5).forEach((m, i) => tone(c, o, t + i * .22 + Math.random() * .08, { f: mtof(m), d: 1.6, v: .08 })) },
+  { id: 'rain', name: 'Mưa rơi', cat: 'Lo-fi', tags: ['mưa', 'rain', 'ambience'], dur: 4,
+    play: (c, o, t) => { noise(c, o, t, { f: 3000, a: .6, h: 2.6, d: .7, v: .22 }); for (let i = 0; i < 30; i++) noise(c, o, t + Math.random() * 3.6, { type: 'bandpass', f: 2500 + Math.random() * 3000, q: 6, a: .001, d: .03, v: .2 }); } },
+];
+const SFX = SFX_RAW.map((s, i) => ({ ...s, type: 'sfx', color: PALETTE[i % PALETTE.length] }));
+
+/* ============ GIF (SVG động, vẽ sẵn — không phụ thuộc link ngoài) ============ */
+function seeded(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+const svgWrap = (bg, style, inner, defs = '') =>
+  `<svg class="gsvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice"><style>.gsvg *{transform-box:fill-box}${style}</style>${defs ? '<defs>' + defs + '</defs>' : ''}<rect width="200" height="150" fill="${bg}"/>${inner}</svg>`;
+const STAR = 'M0 -10 L2.5 -2.5 L10 0 L2.5 2.5 L0 10 L-2.5 2.5 L-10 0 L-2.5 -2.5Z';
+
+const GIF_SVG = {
+  cat: () => svgWrap('#ffd6a5',
+    `.c1p{transform-origin:50% 92%;animation:c1w .55s ease-in-out infinite alternate}@keyframes c1w{from{transform:rotate(-28deg)}to{transform:rotate(22deg)}}.c1b{transform-origin:center;animation:c1e 3s infinite}@keyframes c1e{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}`,
+    `<rect x="58" y="112" width="84" height="40" rx="20" fill="#ff9f43"/>
+     <g fill="#ff9f43"><polygon points="62,54 70,20 92,46"/><polygon points="138,54 130,20 108,46"/><circle cx="100" cy="78" r="44"/></g>
+     <polygon points="68,46 72,30 84,44" fill="#ff6b81"/><polygon points="132,46 128,30 116,44" fill="#ff6b81"/>
+     <ellipse class="c1b" cx="84" cy="74" rx="5" ry="7" fill="#2d2d2d"/><ellipse class="c1b" cx="116" cy="74" rx="5" ry="7" fill="#2d2d2d"/>
+     <ellipse cx="74" cy="90" rx="7" ry="4" fill="#ff8fa3" opacity=".7"/><ellipse cx="126" cy="90" rx="7" ry="4" fill="#ff8fa3" opacity=".7"/>
+     <polygon points="96,84 104,84 100,89" fill="#ff6b81"/><path d="M93 92 q7 6 14 0" stroke="#2d2d2d" stroke-width="3" fill="none" stroke-linecap="round"/>
+     <g class="c1p"><rect x="146" y="58" width="18" height="50" rx="9" fill="#ff9f43"/><circle cx="155" cy="60" r="12" fill="#ffb26b"/></g>`),
+  lol: () => svgWrap('#ffe14d',
+    `.l2{animation:l2b .9s ease-in-out infinite}@keyframes l2b{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-24px) rotate(-7deg)}70%{transform:translateY(0) rotate(4deg)}}`,
+    ['L', 'O', 'L'].map((ch, i) => `<ellipse cx="${52 + i * 48}" cy="122" rx="20" ry="5" fill="#000" opacity=".12"/><text class="l2" style="animation-delay:${i * .13}s" x="${52 + i * 48}" y="110" text-anchor="middle" font-family="Arial Black,Impact,sans-serif" font-weight="900" font-size="66" fill="${['#ff3b3b', '#3d7bff', '#ff3b3b'][i]}" stroke="#1b1b1b" stroke-width="5" paint-order="stroke">${ch}</text>`).join('')),
+  gg: () => svgWrap('#0b0b14',
+    `.gg1{animation:ggj 1.1s steps(1) infinite}.gg2{animation:ggj 1.1s steps(1) infinite reverse}@keyframes ggj{0%{transform:translate(0,0)}15%{transform:translate(-5px,2px)}30%{transform:translate(4px,-2px)}45%{transform:translate(0,0)}60%{transform:translate(6px,1px)}75%{transform:translate(-3px,-1px)}90%{transform:translate(0,0)}}.ggs{animation:ggs 2.2s linear infinite}@keyframes ggs{from{transform:translateY(-40px)}to{transform:translateY(190px)}}`,
+    `<g font-family="Arial Black,Impact,sans-serif" font-size="80" font-weight="900" text-anchor="middle">
+       <text class="gg1" x="100" y="96" fill="#00e5ff" opacity=".85">GG</text>
+       <text class="gg2" x="100" y="96" fill="#ff2e63" opacity=".85">GG</text>
+       <text x="100" y="96" fill="#fff">GG</text></g>
+     <text x="100" y="124" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" fill="#9aa3b5">well played</text>
+     <rect class="ggs" x="0" y="0" width="200" height="16" fill="#fff" opacity=".08"/>`),
+  coin: () => svgWrap('#1d2b53',
+    `.coin{transform-origin:center;animation:cs 1s linear infinite}@keyframes cs{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.06)}}.tw{animation:tw 1s steps(2) infinite}@keyframes tw{50%{opacity:0}}.p1{animation:p1 1s ease-out infinite}@keyframes p1{from{transform:translateY(10px);opacity:1}to{transform:translateY(-22px);opacity:0}}`,
+    `<rect y="120" width="200" height="30" fill="#2f4a8a"/><g fill="#c84c0c"><rect x="0" y="120" width="200" height="6"/></g>
+     <g class="coin"><circle cx="100" cy="72" r="36" fill="#ffcc00" stroke="#b8860b" stroke-width="6"/><rect x="94" y="52" width="12" height="40" fill="#b8860b"/><rect x="80" y="52" width="6" height="14" fill="#fff6b0"/></g>
+     <g fill="#fff"><rect class="tw" x="40" y="30" width="6" height="6"/><rect class="tw" style="animation-delay:.5s" x="156" y="44" width="6" height="6"/><rect class="tw" style="animation-delay:.25s" x="52" y="98" width="5" height="5"/></g>
+     <text class="p1" x="150" y="40" font-family="Arial Black,sans-serif" font-size="18" fill="#fff">+1</text>`),
+  eyes: () => {
+    const eye = (cx) => `<g class="eye"><ellipse cx="${cx}" cy="72" rx="27" ry="33" fill="#fff" stroke="#1b1b2f" stroke-width="3"/><ellipse cx="${cx}" cy="76" rx="20" ry="27" fill="#2b4fd6"/><ellipse cx="${cx}" cy="86" rx="17" ry="15" fill="#5aa0ff"/><ellipse cx="${cx}" cy="78" rx="9" ry="13" fill="#10173a"/><circle cx="${cx - 7}" cy="64" r="7" fill="#fff"/><circle cx="${cx + 8}" cy="90" r="3.5" fill="#fff"/></g>`;
+    const sp = (x, y, dl, s) => `<g transform="translate(${x},${y}) scale(${s})"><path class="sp" style="animation-delay:${dl}s" d="${STAR}" fill="#fff"/></g>`;
+    return svgWrap('#ffc6e2',
+      `.eye{transform-origin:center;animation:blk 3.2s infinite}@keyframes blk{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}.sp{transform-origin:center;animation:sp 1.2s ease-in-out infinite}@keyframes sp{0%,100%{transform:scale(.3);opacity:.3}50%{transform:scale(1.1);opacity:1}}`,
+      eye(68) + eye(132) + `<ellipse cx="50" cy="112" rx="12" ry="5" fill="#ff7fb0" opacity=".6"/><ellipse cx="150" cy="112" rx="12" ry="5" fill="#ff7fb0" opacity=".6"/><path d="M92 116 q8 7 16 0" stroke="#1b1b2f" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+      sp(24, 30, 0, 1.2) + sp(176, 26, .4, 1) + sp(180, 120, .8, .8) + sp(20, 126, .6, .9) + sp(100, 22, .2, .7));
+  },
+  speed: () => {
+    let a = '', b = '';
+    for (let i = 0; i < 40; i++) {
+      const ang = i / 40 * Math.PI * 2, r1 = 42 + (i % 3) * 8, r2 = 150;
+      const l = `<line x1="${(100 + Math.cos(ang) * r1).toFixed(1)}" y1="${(75 + Math.sin(ang) * r1).toFixed(1)}" x2="${(100 + Math.cos(ang) * r2).toFixed(1)}" y2="${(75 + Math.sin(ang) * r2).toFixed(1)}" stroke="#111" stroke-width="${1 + (i % 4)}"/>`;
+      if (i % 2) a += l; else b += l;
+    }
+    return svgWrap('#ffffff',
+      `.sa{animation:fl .24s steps(1) infinite}.sb{animation:fl .24s steps(1) infinite .12s}@keyframes fl{50%{opacity:0}}.pu{transform-origin:center;animation:pu .6s ease-in-out infinite}@keyframes pu{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}`,
+      `<g class="sa">${a}</g><g class="sb">${b}</g><text class="pu" x="100" y="96" text-anchor="middle" font-family="Arial Black,Impact,sans-serif" font-size="62" font-weight="900" fill="#ff3b3b" stroke="#111" stroke-width="4" paint-order="stroke">!?</text>`);
+  },
+  mind: () => {
+    const pts = (r1, r2, n) => Array.from({ length: n * 2 }, (_, i) => { const r = i % 2 ? r2 : r1, an = i / (n * 2) * Math.PI * 2; return (100 + Math.cos(an) * r).toFixed(1) + ',' + (52 + Math.sin(an) * r).toFixed(1); }).join(' ');
+    return svgWrap('#20203a',
+      `.bu{transform-origin:center;animation:bu 1.4s ease-out infinite}.bu2{animation-delay:.15s}@keyframes bu{0%,15%{transform:scale(.05);opacity:0}25%{opacity:1}75%{transform:scale(1.15);opacity:1}100%{transform:scale(1.35);opacity:0}}.cap{transform-origin:20% 100%;animation:cap 1.4s ease-out infinite}@keyframes cap{0%,15%{transform:translateY(0) rotate(0)}55%,100%{transform:translate(-6px,-34px) rotate(-24deg)}}`,
+      `<polygon class="bu" points="${pts(48, 22, 10)}" fill="#ffcc00"/><polygon class="bu bu2" points="${pts(30, 14, 10)}" fill="#ff6a00"/>
+       <circle cx="100" cy="118" r="40" fill="#ffcc99"/><ellipse cx="100" cy="86" rx="32" ry="9" fill="#c4553f"/>
+       <circle cx="86" cy="112" r="8" fill="#fff"/><circle cx="114" cy="112" r="8" fill="#fff"/><circle cx="86" cy="112" r="3.5" fill="#222"/><circle cx="114" cy="112" r="3.5" fill="#222"/><ellipse cx="100" cy="134" rx="6" ry="8" fill="#5a2a1a"/>
+       <ellipse class="cap" cx="100" cy="82" rx="38" ry="12" fill="#ffcc99" stroke="#e0a878" stroke-width="2"/>`);
+  },
+  loading: () => svgWrap('#e8f7ff',
+    `.dt{animation:dt .9s ease-in-out infinite}@keyframes dt{0%,100%{transform:translateY(0)}40%{transform:translateY(-18px)}}`,
+    [0, 1, 2].map(i => `<circle class="dt" style="animation-delay:${i * .15}s" cx="${70 + i * 30}" cy="70" r="11" fill="${['#ff3b3b', '#ffc400', '#3d7bff'][i]}"/>`).join('') +
+    `<text x="100" y="118" text-anchor="middle" font-family="Be Vietnam Pro,Arial,sans-serif" font-size="17" font-weight="700" fill="#24324a">Đợi tí nha…</text>`),
+  rain: () => {
+    const r = seeded(7); let lines = '';
+    for (let i = 0; i < 22; i++) { const x = 34 + r() * 132; lines += `<line class="rn" style="animation-delay:${(r() * 1.2).toFixed(2)}s;animation-duration:${(0.7 + r() * .5).toFixed(2)}s" x1="${x.toFixed(1)}" y1="0" x2="${(x - 3).toFixed(1)}" y2="14" stroke="#9fc3ff" stroke-width="1.6" opacity=".7"/>`; }
+    return svgWrap('#1b2440',
+      `.rn{animation:rn 1s linear infinite}@keyframes rn{from{transform:translateY(-10px)}to{transform:translateY(130px)}}.lp{animation:lp 3s ease-in-out infinite}@keyframes lp{50%{opacity:.18}}.st{animation:st 2.4s ease-out infinite}@keyframes st{from{transform:translateY(0);opacity:.8}to{transform:translateY(-18px);opacity:0}}`,
+      `<rect x="30" y="16" width="140" height="102" fill="#2c3e70"/><g clip-path="url(#rclip)">${lines}</g>
+       <rect x="30" y="16" width="140" height="102" fill="none" stroke="#0f1630" stroke-width="7"/><line x1="100" y1="16" x2="100" y2="118" stroke="#0f1630" stroke-width="5"/><line x1="30" y1="66" x2="170" y2="66" stroke="#0f1630" stroke-width="5"/>
+       <rect x="18" y="118" width="164" height="10" fill="#3b2a24"/>
+       <circle class="lp" cx="176" cy="138" r="34" fill="#ffb347" opacity=".35"/>
+       <rect x="44" y="100" width="22" height="18" rx="3" fill="#e07a5f"/><path d="M66 104 q8 0 0 9" stroke="#e07a5f" stroke-width="3" fill="none"/>
+       <path class="st" d="M50 96 q-4 -6 0 -12" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/><path class="st" style="animation-delay:1.2s" d="M58 96 q-4 -6 0 -12" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/>`,
+      `<clipPath id="rclip"><rect x="30" y="16" width="140" height="102"/></clipPath>`);
+  },
+  sunrise: () => svgWrap('#1a1f4d',
+    `.su{animation:su 4s ease-in-out infinite alternate}@keyframes su{from{transform:translateY(28px)}to{transform:translateY(-4px)}}.ry{transform-origin:center;animation:ry 18s linear infinite}@keyframes ry{to{transform:rotate(360deg)}}`,
+    `<rect width="200" height="150" fill="url(#skyg)"/>
+     <g class="su"><g class="ry" opacity=".22">${Array.from({ length: 10 }, (_, i) => `<polygon points="100,92 ${(100 + Math.cos(i * .628) * 120).toFixed(0)},${(92 + Math.sin(i * .628) * 120).toFixed(0)} ${(100 + Math.cos(i * .628 + .14) * 120).toFixed(0)},${(92 + Math.sin(i * .628 + .14) * 120).toFixed(0)}" fill="#fff3c4"/>`).join('')}</g><circle cx="100" cy="92" r="24" fill="#ffe08a"/></g>
+     <polygon points="0,150 0,104 40,82 78,108 112,86 150,110 200,90 200,150" fill="#3d2c55"/>
+     <polygon points="0,150 0,122 50,104 96,124 140,106 200,122 200,150" fill="#211a33"/>
+     <rect width="200" height="16" fill="#000"/><rect y="134" width="200" height="16" fill="#000"/>`,
+    `<linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1f4d"/><stop offset=".55" stop-color="#ff7e5f"/><stop offset="1" stop-color="#feb47b"/></linearGradient>`),
+  heart: () => svgWrap('#ffe3ea',
+    `.hb{transform-origin:center;animation:hb 1s ease-in-out infinite}@keyframes hb{0%,100%{transform:scale(1)}15%{transform:scale(1.16)}30%{transform:scale(1)}45%{transform:scale(1.1)}}.ecg{stroke-dasharray:280;animation:ecg 1.6s linear infinite}@keyframes ecg{from{stroke-dashoffset:280}to{stroke-dashoffset:0}}`,
+    `<path class="hb" d="M100 108 C 50 78, 48 26, 100 48 C 152 26, 150 78, 100 108Z" fill="#ff3b6b"/><ellipse cx="82" cy="52" rx="8" ry="5" fill="#fff" opacity=".6" transform="rotate(-30 82 52)"/>
+     <polyline class="ecg" points="0,132 60,132 70,118 80,144 92,124 102,132 200,132" stroke="#ff3b6b" stroke-width="3" fill="none" stroke-linejoin="round"/>`),
+  confetti: () => {
+    const r = seeded(11), cols = ['#ff3b3b', '#ffc400', '#3d7bff', '#22c55e', '#ff4fa3', '#00b8d9'];
+    let p = '';
+    for (let i = 0; i < 28; i++) p += `<rect class="cf" style="animation-delay:${(r() * 2).toFixed(2)}s;animation-duration:${(1.6 + r()).toFixed(2)}s" x="${(r() * 196).toFixed(0)}" y="-14" width="6" height="11" rx="1.5" fill="${cols[i % 6]}"/>`;
+    return svgWrap('#fff4d6',
+      `.cf{animation:cf 2s linear infinite}@keyframes cf{from{transform:translateY(0) rotate(0)}to{transform:translateY(175px) rotate(540deg)}}.yy{transform-origin:center;animation:yy .7s ease-in-out infinite alternate}@keyframes yy{from{transform:rotate(-5deg) scale(1)}to{transform:rotate(5deg) scale(1.08)}}`,
+      p + `<text class="yy" x="100" y="92" text-anchor="middle" font-family="Arial Black,Impact,sans-serif" font-size="50" font-weight="900" fill="#ff3b3b" stroke="#fff" stroke-width="6" paint-order="stroke">YAY!</text>`);
+  },
+  ko: () => {
+    let rays = '';
+    for (let i = 0; i < 16; i++) { const an = i / 16 * Math.PI * 2; rays += `<polygon points="100,75 ${(100 + Math.cos(an) * 160).toFixed(0)},${(75 + Math.sin(an) * 160).toFixed(0)} ${(100 + Math.cos(an + .2) * 160).toFixed(0)},${(75 + Math.sin(an + .2) * 160).toFixed(0)}" fill="#ff6b3b"/>`; }
+    return svgWrap('#e0242b',
+      `.ko{transform-origin:center;animation:ko 1.6s ease-out infinite}@keyframes ko{0%{transform:scale(3);opacity:0}18%{transform:scale(.92);opacity:1}26%{transform:scale(1)}80%{transform:scale(1);opacity:1}100%{transform:scale(1.1);opacity:0}}`,
+      rays + `<text class="ko" x="100" y="98" text-anchor="middle" font-family="Arial Black,Impact,sans-serif" font-size="64" font-weight="900" fill="#ffe14d" stroke="#1b1b1b" stroke-width="7" paint-order="stroke">K.O.</text>`);
+  },
+};
+const GIFS = [
+  { id: 'cat', name: 'Mèo vẫy tay', cat: 'Hài hước', tags: ['mèo', 'xin chào', 'cute'] },
+  { id: 'lol', name: 'LOL nhảy nhót', cat: 'Meme', tags: ['lol', 'cười', 'text'] },
+  { id: 'gg', name: 'GG Glitch', cat: 'Gaming', tags: ['gg', 'esports', 'glitch'] },
+  { id: 'coin', name: 'Đồng xu pixel', cat: 'Gaming', tags: ['coin', 'retro', '8-bit'] },
+  { id: 'eyes', name: 'Mắt long lanh', cat: 'Anime', tags: ['kawaii', 'sparkle', 'mắt'] },
+  { id: 'speed', name: 'Speed lines sốc', cat: 'Anime', tags: ['manga', 'shock', 'nani'] },
+  { id: 'mind', name: 'Não nổ tung', cat: 'Meme', tags: ['mind blown', 'wow', 'bất ngờ'] },
+  { id: 'loading', name: 'Đợi tí nha', cat: 'Hài hước', tags: ['loading', 'chờ', 'buffer'] },
+  { id: 'rain', name: 'Mưa bên cửa sổ', cat: 'Lo-fi', tags: ['mưa', 'chill', 'cafe'] },
+  { id: 'sunrise', name: 'Bình minh điện ảnh', cat: 'Cinematic', tags: ['intro', 'mặt trời', 'letterbox'] },
+  { id: 'heart', name: 'Tim đập thình thịch', cat: 'Meme', tags: ['tim', 'love', 'thả tim'] },
+  { id: 'confetti', name: 'Pháo giấy ăn mừng', cat: 'Meme', tags: ['yay', 'chúc mừng', 'confetti'] },
+  { id: 'ko', name: 'K.O. đấm bay', cat: 'Gaming', tags: ['ko', 'fighting', 'thắng'] },
+].map(g => ({ ...g, type: 'gif', base: g.id }));
+const svgCache = {};
+const getSvg = (base) => svgCache[base] || (svgCache[base] = GIF_SVG[base] ? GIF_SVG[base]() : GIF_SVG.loading());
+
+/* ============ BGM: bộ tạo nhạc theo bước 16 nốt ============ */
+const BGM = [
+  { id: 'mua-dem', name: 'Mưa Đêm Sài Gòn', artist: 'Mây Lofi', cat: 'Lo-fi', tags: ['chill', 'mưa', 'học bài'], bpm: 76, loops: 4, swing: .22, crackle: true,
+    chords: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]],
+    inst: { pad: { type: 'triangle', a: .01, d: 2.2, v: .045, filter: 1600 }, bass: { type: 'sine', pat: 'x.....x...x.....', v: .3, h: .25, d: .3 },
+      lead: { type: 'sine', pat: ['....4...3..2....', '..5.4...2...1...', '....4...5..6....', '..3.2...1...0...'], v: .07, d: .5 } },
+    drums: { k: 'x.........x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', kv: .6, sv: .12, hv: .04 } },
+  { id: 'ca-phe', name: 'Cà Phê Sáng', artist: 'Sóng Chill', cat: 'Lo-fi', tags: ['cafe', 'buổi sáng', 'vlog'], bpm: 84, loops: 4, swing: .18, crackle: true,
+    chords: [[57, 60, 64, 67], [50, 54, 57, 60], [55, 59, 62, 66], [48, 52, 55, 59]],
+    inst: { pad: { type: 'triangle', a: .01, d: 1.6, v: .045, filter: 2000 }, bass: { type: 'triangle', pat: 'x.......x..x....', v: .3 },
+      lead: { type: 'triangle', pat: ['2...3.4.....3...', '4...2.1.....0...'], v: .06, d: .4 } },
+    drums: { k: 'x......x..x.....', s: '....x.......x..x', h: 'x.xxx.x.x.xxx.x.', kv: .6, sv: .12, hv: .035 } },
+  { id: '8bit', name: '8-bit Phiêu Lưu', artist: 'Pixel Hồ Gươm', cat: 'Gaming', tags: ['retro', 'chiptune', 'platformer'], bpm: 140, loops: 4,
+    chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
+    inst: { bass: { type: 'triangle', pat: 'x.x.x.x.x.x.x.x.', v: .3, h: .08, d: .05 },
+      lead: { type: 'square', pat: ['0.1.2.4.2.1.0.2.', '3.2.1.0.1...2...', '4.4.3.2.3.4.5...', '5.4.3.2.1.0.1...'], v: .06, h: .08, d: .06, filter: 4000 } },
+    drums: { k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.', kv: .5, sv: .15, hv: .05 } },
+  { id: 'boss', name: 'Trùm Cuối', artist: 'Pixel Hồ Gươm', cat: 'Gaming', tags: ['boss', 'căng thẳng', 'combat'], bpm: 165, loops: 4,
+    chords: [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]],
+    inst: { pad: { type: 'square', a: .02, d: 1, v: .02, filter: 900 }, bass: { type: 'sawtooth', pat: 'x.xx.xx.x.xx.xx.', v: .13, h: .05, d: .05, filter: 700 },
+      lead: { type: 'sawtooth', pat: ['0123210123432101', '3210123454321012'], oct: 0, v: .035, h: .04, d: .04, filter: 2600 } },
+    drums: { k: 'x.x...x.x.x...x.', s: '....x.......x...', h: 'xxxxxxxxxxxxxxxx', kv: .7, sv: .2, hv: .035 } },
+  { id: 'su-thi', name: 'Chân Trời Sử Thi', artist: 'Ánh Sáng Studio', cat: 'Cinematic', tags: ['epic', 'trailer', 'hùng tráng'], bpm: 68, loops: 3,
+    chords: [[50, 57, 62, 65], [46, 53, 58, 62], [53, 60, 65, 69], [48, 55, 60, 64]],
+    inst: { pad: { type: 'sawtooth', a: .5, h: 1.5, d: 1.6, v: .035, filter: 900 }, bass: { type: 'sine', pat: 'x.......x.......', v: .4, h: .6, d: .8 },
+      lead: { type: 'triangle', pat: ['3.......5...4...', '6.......5...3...'], v: .08, a: .05, d: 1.2 } },
+    drums: { k: 'x.......x.....x.', kv: .9 } },
+  { id: 'sakura', name: 'Hoa Anh Đào Mở Đầu', artist: 'Kumo Kumo', cat: 'Anime', tags: ['opening', 'tươi sáng', 'j-pop'], bpm: 150, loops: 4,
+    chords: [[53, 57, 60], [55, 59, 62], [52, 55, 59], [57, 60, 64]],
+    inst: { pad: { type: 'triangle', a: .01, d: 1.2, v: .04, filter: 3000 }, bass: { type: 'sawtooth', pat: 'x.x.x.x.x.x.x.x.', v: .1, h: .1, d: .06, filter: 800 },
+      lead: { type: 'square', pat: ['3.3.4.5...4.3...', '2.3.4...5.4.3.2.', '3.4.5.6...5.4...', '5...4...3...2...'], v: .05, h: .1, d: .12, filter: 3500 } },
+    drums: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', kv: .6, sv: .18, hv: .04 } },
+  { id: 'chase', name: 'Rượt Đuổi Hoạt Hình', artist: 'Tí Nị Band', cat: 'Hài hước', tags: ['cartoon', 'vui nhộn', 'rượt đuổi'], bpm: 172, loops: 4,
+    chords: [[60, 64, 67], [56, 60, 63], [60, 64, 67], [55, 59, 62]],
+    inst: { bass: { type: 'triangle', pat: 'x...x...x...x...', v: .3, h: .06, d: .05 },
+      lead: { type: 'triangle', pat: ['0.2.1.3.2.4.3.5.', '5.4.3.2.1.0.1.2.'], v: .12, a: .002, d: .08 } },
+    drums: { k: 'x...x...x...x...', h: '..x...x...x...x.', kv: .5, hv: .06 } },
+  { id: 'thang-may', name: 'Thang Máy Meme', artist: 'Bossa Văn Phòng', cat: 'Meme', tags: ['elevator', 'chờ đợi', 'bossa'], bpm: 104, loops: 4,
+    chords: [[48, 52, 55, 59], [45, 49, 52, 55], [50, 53, 57, 60], [43, 47, 50, 53]],
+    inst: { pad: { type: 'sine', a: .01, d: 1.6, v: .05 }, bass: { type: 'sine', pat: 'x..x..x.x..x..x.', v: .3, h: .12, d: .1 },
+      lead: { type: 'sine', pat: ['..4..5..6...5...', '..5..4..3...2...'], v: .08, d: .4 } },
+    drums: { s: '...x..x....x..x.', h: 'x.x.x.x.x.x.x.x.', sv: .06, hv: .03 } },
+].map(b => ({ ...b, type: 'bgm', base: b.id }));
+
+const trackSteps = (tr) => tr.chords.length * 16 * tr.loops;
+const trackDur = (tr) => trackSteps(tr) * 60 / tr.bpm / 4;
+
+function scheduleStep(c, o, tr, step, t) {
+  const sd = 60 / tr.bpm / 4, s = step % 16, bar = Math.floor(step / 16) % tr.chords.length, ch = tr.chords[bar];
+  if (tr.swing && s % 2) t += sd * tr.swing;
+  const I = tr.inst || {};
+  if (s === 0 && I.pad) ch.forEach(m => tone(c, o, t, { f: mtof(m), type: I.pad.type, a: I.pad.a || .02, h: I.pad.h || 0, d: I.pad.d || sd * 14, v: I.pad.v, filter: I.pad.filter }));
+  if (I.bass && I.bass.pat[s] === 'x') {
+    let m = ch[0]; while (m > 45) m -= 12;
+    tone(c, o, t, { f: mtof(m), type: I.bass.type, a: .005, h: I.bass.h != null ? I.bass.h : sd * .8, d: I.bass.d || sd * 1.2, v: I.bass.v, filter: I.bass.filter });
+  }
+  if (I.lead) {
+    const pat = I.lead.pat[bar % I.lead.pat.length], k = pat[s];
+    if (k >= '0' && k <= '9') {
+      const tones = [...ch, ...ch.map(m => m + 12), ...ch.map(m => m + 24)];
+      const m = tones[+k] + (I.lead.oct != null ? I.lead.oct : 12);
+      tone(c, o, t, { f: mtof(m), type: I.lead.type, a: I.lead.a || .005, h: I.lead.h || 0, d: I.lead.d || sd * 2.5, v: I.lead.v, filter: I.lead.filter });
+    }
+  }
+  const D = tr.drums || {};
+  if (D.k && D.k[s] === 'x') kick(c, o, t, D.kv || .7);
+  if (D.s && D.s[s] === 'x') snare(c, o, t, D.sv || .25);
+  if (D.h && D.h[s] === 'x') hat(c, o, t, D.hv || .08);
+  if (tr.crackle && Math.random() < .35) noise(c, o, t + Math.random() * sd, { type: 'highpass', f: 2500, a: .001, d: .01, v: .04 + Math.random() * .07 });
+}
+
+function createBgmEngine() {
+  const e = { tr: null, step: 0, total: 1, playing: false, nextT: 0, timer: null, subs: new Set(), onEnd: null };
+  e.emit = () => e.subs.forEach(f => f());
+  e.load = (tr) => { e.halt(true); e.tr = tr; e.step = 0; e.total = trackSteps(tr); e.emit(); };
+  e.tick = () => {
+    const c = AE.ctx; if (!c || !e.tr) return;
+    const sd = 60 / e.tr.bpm / 4;
+    if (e.nextT < c.currentTime - 0.2) e.nextT = c.currentTime + 0.02;
+    let n = 0;
+    while (e.nextT < c.currentTime + 0.18 && n < 64) {
+      if (e.step >= e.total) { e.halt(false); e.step = 0; e.emit(); e.onEnd && e.onEnd(); return; }
+      scheduleStep(c, AE.bgm, e.tr, e.step, e.nextT);
+      e.step++; e.nextT += sd; n++;
+    }
+    e.emit();
+  };
+  e.play = () => {
+    if (!e.tr) return false;
+    const c = AE.init(); if (!c) return false;
+    e.playing = true; e.nextT = c.currentTime + 0.06;
+    clearInterval(e.timer); e.timer = setInterval(e.tick, 25); e.tick();
+    return true;
+  };
+  e.halt = (cut) => { e.playing = false; clearInterval(e.timer); e.timer = null; if (cut) AE.resetBgm(); e.emit(); };
+  e.pause = () => e.halt(true);
+  e.seek = (frac) => {
+    e.step = Math.max(0, Math.min(e.total - 1, Math.floor(frac * e.total)));
+    if (e.playing && AE.ctx) { AE.resetBgm(); e.nextT = AE.ctx.currentTime + 0.05; }
+    e.emit();
+  };
+  return e;
+}
+
+/* ============ Xuất file: WAV, ZIP, tải xuống ============ */
+function toWav(buf) {
+  const chs = buf.numberOfChannels, n = buf.length, sr = buf.sampleRate;
+  const data = new Float32Array(n);
+  for (let c = 0; c < chs; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) data[i] += d[i] / chs; }
+  const ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); ws(36, 'data'); v.setUint32(40, n * 2, true);
+  let o = 44;
+  for (let i = 0; i < n; i++, o += 2) { const s = Math.max(-1, Math.min(1, data[i])); v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
+  return new Uint8Array(ab);
+}
+async function localBuffer(item) {
+  if (item.buffer) return item.buffer;
+  const ctx = AE.init(); if (!ctx) throw new Error('no audio');
+  const ab = await item.blob.arrayBuffer();
+  const b = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+  item.buffer = b; item.dur = b.duration;
+  return b;
+}
+function makeLocalSfx(rec) {
+  const it = { ...rec, type: 'sfx', user: true, local: true, dur: 1,
+    play: (c, o, t) => { if (!it.buffer) return; const s = c.createBufferSource(); s.buffer = it.buffer; s.connect(o); s.start(t); } };
+  return it;
+}
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipOne(name, u8) {
+  const nm = new TextEncoder().encode(name), crc = crc32(u8), n = u8.length;
+  const lh = new DataView(new ArrayBuffer(30));
+  lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+  lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true); lh.setUint32(18, n, true);
+  lh.setUint32(22, n, true); lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+  const cd = new DataView(new ArrayBuffer(46));
+  cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint16(8, 0x0800, true);
+  cd.setUint16(10, 0, true); cd.setUint16(12, 0, true); cd.setUint16(14, 0x21, true); cd.setUint32(16, crc, true);
+  cd.setUint32(20, n, true); cd.setUint32(24, n, true); cd.setUint16(28, nm.length, true);
+  cd.setUint16(30, 0, true); cd.setUint16(32, 0, true); cd.setUint16(34, 0, true); cd.setUint16(36, 0, true);
+  cd.setUint32(38, 0, true); cd.setUint32(42, 0, true);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(4, 0, true); end.setUint16(6, 0, true); end.setUint16(8, 1, true);
+  end.setUint16(10, 1, true); end.setUint32(12, 46 + nm.length, true); end.setUint32(16, 30 + nm.length + n, true); end.setUint16(20, 0, true);
+  return new Blob([lh, nm, u8, cd, nm, end], { type: 'application/zip' });
+}
+
+let dlPromise = null;
+function getDownloads() {
+  if (!dlPromise) {
+    dlPromise = (window.claude && typeof window.claude.use === 'function')
+      ? Promise.resolve(window.claude.use('downloads')).catch(() => null)
+      : Promise.resolve(null);
+  }
+  return dlPromise;
+}
+function anchorDownload(filename, blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+async function saveFile(filename, blob, notify) {
+  const dl = await getDownloads();
+  if (dl) {
+    try { await dl.save({ filename, data: blob }); notify('Đã lưu ' + filename); }
+    catch (e) {
+      const code = e && e.code;
+      if (code === 'declined') notify('Anh đã huỷ tải xuống');
+      else if (code === 'rate_limited') notify('Đang có một hộp thoại tải xuống mở, thử lại sau nhé');
+      else notify('Trình xem này không cho tải file');
+    }
+    return;
+  }
+  try { anchorDownload(filename, blob); notify('Đang tải ' + filename); }
+  catch (e) { notify('Trình xem này chặn tải xuống'); }
+}
+async function saveAudio(baseName, wavU8, notify) {
+  const dl = await getDownloads();
+  if (dl) return saveFile(baseName + '.zip', zipOne(baseName + '.wav', wavU8), notify);
+  return saveFile(baseName + '.wav', new Blob([wavU8], { type: 'audio/wav' }), notify);
+}
+async function renderSfx(item) {
+  if (item.buffer) return toWav(item.buffer);
+  const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const sr = 44100, off = new OC(1, Math.ceil(sr * (item.dur + 0.3)), sr);
+  item.play(off, off.destination, 0.02);
+  return toWav(await off.startRendering());
+}
+async function renderBgm(tr) {
+  const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const sr = 44100, dur = trackDur(tr), off = new OC(1, Math.ceil(sr * (dur + 2.5)), sr);
+  const sd = 60 / tr.bpm / 4, total = trackSteps(tr);
+  for (let s = 0; s < total; s++) scheduleStep(off, off.destination, tr, s, 0.05 + s * sd);
+  return toWav(await off.startRendering());
+}
+
+/* ============ Hằng số giao diện ============ */
+const CATS = ['Tất cả', 'Meme', 'Gaming', 'Anime', 'Hài hước', 'Lo-fi', 'Cinematic'];
+const CAT_COLOR = { 'Meme': '#ff3b3b', 'Gaming': '#3d7bff', 'Anime': '#ff4fa3', 'Hài hước': '#ff8a00', 'Lo-fi': '#14b8a6', 'Cinematic': '#a16207' };
+const TABS = [
+  { id: 'sfx', label: 'Sound Effects', Icon: Volume2 },
+  { id: 'gif', label: 'GIFs', Icon: ImageIcon },
+  { id: 'bgm', label: 'Nhạc nền (BGM)', Icon: Music },
+  { id: 'saved', label: 'Đã lưu', Icon: Bookmark },
+];
+const favKey = (it) => it.type + ':' + it.id;
+
+function hydrateUser(list) {
+  const out = { sfx: [], gif: [], bgm: [] };
+  (list || []).forEach(u => {
+    const pool = u.type === 'sfx' ? SFX : u.type === 'gif' ? GIFS : BGM;
+    const base = pool.find(p => p.id === u.base) || pool[0];
+    out[u.type].push({ ...base, id: u.id, name: u.name, cat: u.cat, tags: u.tags, artist: u.type === 'bgm' ? (u.artist || 'Cộng đồng') : base.artist, user: true, base: base.base || base.id, color: base.color });
+  });
+  return out;
+}
+
+/* ============ Components ============ */
+function IconBtn({ label, onClick, active, children, className = '' }) {
+  return (
+    <button type="button" aria-label={label} title={label} onClick={onClick}
+      className={`inline-flex items-center justify-center w-9 h-9 rounded-full transition hover:bg-zinc-100 dark:hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sun ${active ? 'text-brand' : 'text-zinc-500 dark:text-zinc-400'} ${className}`}>
+      {children}
+    </button>
+  );
+}
+
+function CatBadge({ cat }) {
+  return <span className="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full text-white whitespace-nowrap" style={{ background: CAT_COLOR[cat] || '#666' }}>{cat}</span>;
+}
+
+function SfxCard({ item, fav, onFav, onPlay, onDownload, onCopy, onDelete, flash }) {
+  const [pressed, setPressed] = useState(false);
+  const [ringKey, setRingKey] = useState(0);
+  const hit = () => { onPlay(item); setPressed(true); setRingKey(k => k + 1); setTimeout(() => setPressed(false), 130); };
+  return (
+    <div id={'sfx-' + item.id} className={`flex flex-col items-center text-center rounded-2xl pt-3 pb-2 px-1 ${flash ? 'flash' : ''}`}>
+      <div className="relative flex flex-col items-center w-[78px] sm:w-[92px]">
+        <button type="button" aria-label={'Phát ' + item.name} onClick={hit}
+          className={`btn3d w-[78px] h-[78px] sm:w-[92px] sm:h-[92px] z-10 ${pressed ? 'pressed' : ''}`} style={{ '--c': item.color }}>
+          <span className="shine" />
+          <span key={ringKey} className={`ring ${ringKey ? 'go' : ''}`} />
+        </button>
+        <div className="btnbase" />
+      </div>
+      <div className="mt-2 text-[13px] sm:text-sm font-semibold leading-snug line-clamp-2 min-h-[2.5em] px-1">{item.name}{item.user && <span className="ml-1 text-[10px] text-brand">{item.local ? '• máy anh' : '• mới'}</span>}</div>
+      <div className="flex items-center -mt-0.5">
+        <IconBtn label={fav ? 'Bỏ lưu' : 'Lưu'} onClick={() => onFav(item)} active={fav}><Heart size={17} fill={fav ? 'currentColor' : 'none'} /></IconBtn>
+        <IconBtn label="Tải xuống" onClick={() => onDownload(item)}><Download size={17} /></IconBtn>
+        {item.local
+          ? <IconBtn label="Xoá khỏi kho" onClick={() => onDelete(item)}><Trash2 size={17} /></IconBtn>
+          : <IconBtn label="Copy link" onClick={() => onCopy(item)}><LinkIcon size={17} /></IconBtn>}
+      </div>
+    </div>
+  );
+}
+
+function GifCard({ item, fav, onFav, onDownload, onCopy, flash }) {
+  return (
+    <div id={'gif-' + item.id} className={`group rounded-2xl overflow-hidden bg-zinc-50 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 ${flash ? 'flash' : ''}`}>
+      <div className="gifbox aspect-[4/3] bg-zinc-200 dark:bg-zinc-800">
+        {item.url ? <img src={item.url} alt={item.name} /> : <div className="w-full h-full" dangerouslySetInnerHTML={{ __html: getSvg(item.base) }} />}
+      </div>
+      <div className="p-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="font-semibold text-sm truncate">{item.name}</div>
+            <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate">#{(item.tags || []).join(' #')}</div>
+          </div>
+          <CatBadge cat={item.cat} />
+        </div>
+        <div className="flex items-center gap-1 mt-2 -ml-2">
+          <IconBtn label={fav ? 'Bỏ lưu' : 'Lưu'} onClick={() => onFav(item)} active={fav}><Heart size={17} fill={fav ? 'currentColor' : 'none'} /></IconBtn>
+          <IconBtn label="Copy link" onClick={() => onCopy(item)}><LinkIcon size={17} /></IconBtn>
+          <IconBtn label="Tải xuống" onClick={() => onDownload(item)}><Download size={17} /></IconBtn>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BgmRow({ item, index, active, playing, fav, onPlay, onFav, onDownload, onCopy, flash, busy }) {
+  return (
+    <div id={'bgm-' + item.id} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition ${active ? 'bg-brand/10 dark:bg-brand/15' : 'hover:bg-zinc-50 dark:hover:bg-white/5'} ${flash ? 'flash' : ''}`}>
+      <button type="button" onClick={() => onPlay(item)} aria-label={(active && playing ? 'Tạm dừng ' : 'Phát ') + item.name}
+        className={`shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-white shadow-md transition active:scale-95`} style={{ background: CAT_COLOR[item.cat] || '#ff3b3b' }}>
+        {active && playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
+      </button>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          {active && <span className={`eq text-brand ${playing ? '' : 'off'}`}><i /><i /><i /></span>}
+          <span className="font-semibold truncate">{item.name}</span>
+          {item.user && <span className="text-[10px] text-brand">• mới</span>}
+        </div>
+        <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{item.artist} <span className="sm:hidden">· {item.cat}</span></div>
+      </div>
+      <div className="hidden sm:block w-24"><CatBadge cat={item.cat} /></div>
+      <span className="hidden md:inline-block text-[11px] font-bold px-2 py-0.5 rounded-md border border-emerald-500/60 text-emerald-600 dark:text-emerald-400 whitespace-nowrap">Royalty-Free</span>
+      <span className="w-11 text-right tabular-nums text-sm text-zinc-500 dark:text-zinc-400 whitespace-nowrap">{fmt(trackDur(item))}</span>
+      <div className="flex items-center">
+        <IconBtn label={fav ? 'Bỏ lưu' : 'Lưu'} onClick={() => onFav(item)} active={fav}><Heart size={17} fill={fav ? 'currentColor' : 'none'} /></IconBtn>
+        <IconBtn label="Copy link" onClick={() => onCopy(item)} className="hidden sm:inline-flex"><LinkIcon size={17} /></IconBtn>
+        <IconBtn label={busy ? 'Đang xuất…' : 'Tải xuống'} onClick={() => onDownload(item)}><Download size={17} className={busy ? 'animate-pulse text-brand' : ''} /></IconBtn>
+      </div>
+    </div>
+  );
+}
+
+function Empty({ text, sub }) {
+  return (
+    <div className="py-16 text-center">
+      <div className="mx-auto w-16 h-16 rounded-full bg-zinc-100 dark:bg-white/5 flex items-center justify-center text-zinc-400 mb-4"><Search size={26} /></div>
+      <div className="font-semibold">{text}</div>
+      {sub && <div className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">{sub}</div>}
+    </div>
+  );
+}
+
+function PlayerBar({ eng, track, playing, onToggle, onNext, onPrev, vol, setVol }) {
+  const [, force] = useState(0);
+  useEffect(() => { const f = () => force(x => x + 1); eng.subs.add(f); return () => eng.subs.delete(f); }, [eng]);
+  const loaded = track && eng.tr === track;
+  const total = track ? trackSteps(track) : 1;
+  const sd = track ? 60 / track.bpm / 4 : 0;
+  const step = loaded ? eng.step : 0;
+  const frac = Math.min(1, step / total);
+  const [lastVol, setLastVol] = useState(vol || 0.7);
+  return (
+    <div className="fixed bottom-0 inset-x-0 z-40 border-t border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#17191f]/95 backdrop-blur">
+      <div className="h-1 bg-zinc-200 dark:bg-white/10"><div className="h-full bg-brand transition-[width] duration-100" style={{ width: (frac * 100) + '%' }} /></div>
+      <div className="max-w-[1240px] mx-auto px-3 sm:px-5 py-2.5 flex items-center gap-3 sm:gap-5">
+        <div className="flex items-center gap-3 min-w-0 flex-1 sm:flex-none sm:w-64">
+          <div className="shrink-0 w-11 h-11 rounded-lg flex items-center justify-center text-white" style={{ background: track ? (CAT_COLOR[track.cat] || '#ff3b3b') : '#999' }}>
+            {playing ? <span className="eq"><i /><i /><i /></span> : <Music size={18} />}
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold truncate">{track ? track.name : 'Chưa chọn bài'}</div>
+            <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{track ? track.artist + ' · Royalty-Free' : 'Chọn một bài ở tab Nhạc nền'}</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <IconBtn label="Bài trước" onClick={onPrev}><SkipBack size={19} /></IconBtn>
+          <button type="button" onClick={onToggle} aria-label={playing ? 'Tạm dừng' : 'Phát'}
+            className="w-11 h-11 rounded-full bg-brand text-white flex items-center justify-center shadow-lg active:scale-95 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-sun">
+            {playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" className="ml-0.5" />}
+          </button>
+          <IconBtn label="Bài tiếp" onClick={onNext}><SkipForward size={19} /></IconBtn>
+        </div>
+        <div className="hidden md:flex items-center gap-3 flex-1">
+          <span className="text-xs tabular-nums text-zinc-500 w-10 text-right">{fmt(step * sd)}</span>
+          <input type="range" min="0" max="1000" value={Math.round(frac * 1000)} aria-label="Tiến trình"
+            onChange={(e) => { if (track && !loaded) eng.load(track); eng.seek(+e.target.value / 1000); }} className="flex-1" />
+          <span className="text-xs tabular-nums text-zinc-500 w-10">{fmt(total * sd)}</span>
+        </div>
+        <div className="hidden sm:flex items-center gap-2 w-36">
+          <IconBtn label={vol > 0 ? 'Tắt tiếng' : 'Bật tiếng'} onClick={() => { if (vol > 0) { setLastVol(vol); setVol(0); } else setVol(lastVol || .7); }}>
+            {vol > 0 ? <Volume2 size={18} /> : <VolumeX size={18} />}
+          </IconBtn>
+          <input type="range" min="0" max="100" value={Math.round(vol * 100)} aria-label="Âm lượng" onChange={(e) => setVol(+e.target.value / 100)} className="flex-1" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function UploadModal({ onClose, onAdd }) {
+  const [type, setType] = useState('sfx');
+  const [name, setName] = useState('');
+  const [artist, setArtist] = useState('');
+  const [cat, setCat] = useState('Meme');
+  const [tags, setTags] = useState('');
+  const [base, setBase] = useState(SFX[0].id);
+  const [file, setFile] = useState(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const nameRef = useRef(null);
+  const pool = type === 'sfx' ? SFX : type === 'gif' ? GIFS : BGM;
+  useEffect(() => { nameRef.current && nameRef.current.focus(); }, []);
+  useEffect(() => { setBase(pool[0].id); setFile(null); setErr(''); }, [type]);
+  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!name.trim()) { setErr('Anh nhập tên tài nguyên giúp em nhé.'); return; }
+    setBusy(true);
+    const ok = await onAdd({ type, name: name.trim(), artist: artist.trim(), cat, tags: tags.split(',').map(s => s.trim()).filter(Boolean), base, file });
+    setBusy(false);
+    if (ok === true) onClose(); else setErr(ok || 'Không thêm được, thử file khác nhé.');
+  };
+  const field = 'w-full rounded-xl border border-zinc-300 dark:border-white/15 bg-white dark:bg-white/5 px-3 py-2.5 text-base outline-none focus:ring-2 focus:ring-brand';
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form onSubmit={submit} role="dialog" aria-modal="true" aria-label="Upload tài nguyên"
+        className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto bg-white dark:bg-[#1b1d24] rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-bold">Đóng góp tài nguyên</h2>
+          <IconBtn label="Đóng" onClick={onClose}><X size={20} /></IconBtn>
+        </div>
+        <div className="grid grid-cols-3 gap-2 mb-4">
+          {[['sfx', 'Sound', Volume2], ['gif', 'GIF', ImageIcon], ['bgm', 'Nhạc nền', Music]].map(([id, lb, Ic]) => (
+            <button type="button" key={id} onClick={() => setType(id)}
+              className={`flex flex-col items-center gap-1 py-3 rounded-2xl border-2 text-sm font-semibold transition ${type === id ? 'border-brand bg-brand/10 text-brand' : 'border-zinc-200 dark:border-white/10'}`}>
+              <Ic size={20} />{lb}
+            </button>
+          ))}
+        </div>
+        <label className="block text-sm font-semibold mb-1" htmlFor="up-name">Tên</label>
+        <input id="up-name" ref={nameRef} className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder={type === 'sfx' ? 'Ví dụ: Tiếng gà gáy' : type === 'gif' ? 'Ví dụ: Chó lắc đầu' : 'Ví dụ: Chiều Hà Nội'} />
+        {type === 'bgm' && (<>
+          <label className="block text-sm font-semibold mb-1 mt-3" htmlFor="up-artist">Nghệ sĩ</label>
+          <input id="up-artist" className={field} value={artist} onChange={(e) => setArtist(e.target.value)} placeholder="Tên anh hoặc nhóm" />
+        </>)}
+        <div className="grid grid-cols-2 gap-3 mt-3">
+          <div>
+            <label className="block text-sm font-semibold mb-1" htmlFor="up-cat">Thể loại</label>
+            <select id="up-cat" className={field} value={cat} onChange={(e) => setCat(e.target.value)}>
+              {CATS.slice(1).map(c => <option key={c}>{c}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-semibold mb-1" htmlFor="up-base">{type === 'bgm' ? 'Giai điệu nền' : 'Mẫu có sẵn'}</label>
+            <select id="up-base" className={field} value={base} onChange={(e) => setBase(e.target.value)} disabled={!!file}>
+              {pool.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </div>
+        </div>
+        <label className="block text-sm font-semibold mb-1 mt-3" htmlFor="up-tags">Tag (cách nhau bằng dấu phẩy)</label>
+        <input id="up-tags" className={field} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="meme, hài, viral" />
+        {type !== 'bgm' && (
+          <div className="mt-3">
+            <label className="block text-sm font-semibold mb-1" htmlFor="up-file">File của anh (không bắt buộc)</label>
+            <input id="up-file" type="file" accept={type === 'sfx' ? 'audio/*' : 'image/*'} onChange={(e) => setFile(e.target.files[0] || null)}
+              className="block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-brand file:text-white file:px-4 file:py-2 file:font-semibold" />
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">{type === 'sfx' ? 'Sound từ file được lưu ngay trong trình duyệt của anh, lần sau mở vẫn còn.' : 'GIF từ file chỉ giữ trong phiên này.'} Không chọn file thì dùng mẫu ở trên.</p>
+          </div>
+        )}
+        {err && <div className="mt-3 text-sm text-brand font-semibold">{err}</div>}
+        <div className="flex gap-2 mt-5">
+          <button type="button" onClick={onClose} className="flex-1 h-12 rounded-full border border-zinc-300 dark:border-white/15 font-semibold">Huỷ</button>
+          <button type="submit" disabled={busy} className="flex-[2] h-12 rounded-full bg-brand text-white font-bold shadow-lg disabled:opacity-60 inline-flex items-center justify-center gap-2">
+            <Plus size={18} />{busy ? 'Đang thêm…' : 'Thêm vào kho'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/* ============ App ============ */
+function App() {
+  const [tab, setTab] = useState(() => store.get('sg-tab', 'sfx'));
+  const [q, setQ] = useState('');
+  const [cat, setCat] = useState('Tất cả');
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+  const [favs, setFavs] = useState(() => new Set(store.get('sg-favs', [])));
+  const [userMeta, setUserMeta] = useState(() => store.get('sg-user', []));
+  const [sessionItems, setSessionItems] = useState({ sfx: [], gif: [], bgm: [] });
+  const [localSfx, setLocalSfx] = useState([]);
+  const [dragOver, setDragOver] = useState(false);
+  const fileInRef = useRef(null);
+  const dirInRef = useRef(null);
+  const [savedFilter, setSavedFilter] = useState('all');
+  const [toast, setToast] = useState(null);
+  const [showUp, setShowUp] = useState(false);
+  const [flashId, setFlashId] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+  const [vol, setVolState] = useState(AE.bgmVol);
+  const engRef = useRef(null);
+  if (!engRef.current) engRef.current = createBgmEngine();
+  const eng = engRef.current;
+  const [curId, setCurId] = useState(BGM[0].id);
+  const [playing, setPlaying] = useState(false);
+  const toastTimer = useRef(null);
+
+  const notify = useCallback((msg) => {
+    setToast({ msg, k: Date.now() });
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2400);
+  }, []);
+
+  useEffect(() => { store.set('sg-tab', tab); }, [tab]);
+  useEffect(() => { store.set('sg-favs', [...favs]); }, [favs]);
+  useEffect(() => { store.set('sg-user', userMeta); }, [userMeta]);
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  }, [dark]);
+  useEffect(() => { getDownloads(); }, []);
+  useEffect(() => {
+    IDB.all().then(recs => setLocalSfx((recs || []).filter(r => r && r.blob).sort((a, b) => b.added - a.added).map(makeLocalSfx)));
+  }, []);
+  useEffect(() => { if (dirInRef.current) dirInRef.current.setAttribute('webkitdirectory', ''); });
+
+  const importFiles = async (fileList, c = 'Meme', forcedName = '', tags = null) => {
+    const files = [...(fileList || [])].filter(isAudio);
+    if (!files.length) { notify('Không thấy file âm thanh nào'); return 0; }
+    const now = Date.now();
+    const recs = files.map((f, i) => ({
+      id: 'l' + now.toString(36) + i, name: forcedName && files.length === 1 ? forcedName : prettyName(f.name),
+      cat: c, tags: tags && tags.length ? tags : ['máy anh'], color: PALETTE[(localSfx.length + i) % PALETTE.length],
+      blob: f, fileName: f.name, added: now + i,
+    }));
+    let saved = 0;
+    for (const r of recs) if (await IDB.put(r)) saved++;
+    setLocalSfx(p => [...recs.slice().reverse().map(makeLocalSfx), ...p]);
+    setTab('sfx'); setCat('Tất cả'); setQ('');
+    if (recs.length === 1) { setFlashId('sfx-' + recs[0].id); setTimeout(() => setFlashId(null), 3400); }
+    notify('Đã thêm ' + recs.length + ' sound' + (saved < recs.length ? ' (trình duyệt không cho lưu lâu dài)' : ''));
+    return recs.length;
+  };
+  const removeLocal = (it) => {
+    IDB.del(it.id);
+    setLocalSfx(p => p.filter(x => x.id !== it.id));
+    setFavs(prev => { const n = new Set(prev); n.delete(favKey(it)); return n; });
+    notify('Đã xoá ' + it.name);
+  };
+
+  const lists = useMemo(() => {
+    const u = hydrateUser(userMeta);
+    return {
+      sfx: [...localSfx, ...sessionItems.sfx, ...u.sfx, ...SFX],
+      gif: [...sessionItems.gif, ...u.gif, ...GIFS],
+      bgm: [...BGM, ...u.bgm, ...sessionItems.bgm],
+    };
+  }, [userMeta, sessionItems, localSfx]);
+
+  const bgmList = lists.bgm;
+  const curIdx = Math.max(0, bgmList.findIndex(t => t.id === curId));
+  const curTrack = bgmList[curIdx];
+
+  useEffect(() => { const f = () => setPlaying(eng.playing); eng.subs.add(f); return () => eng.subs.delete(f); }, [eng]);
+
+  const playTrackAt = useCallback((idx) => {
+    const n = bgmList.length; const i = ((idx % n) + n) % n; const tr = bgmList[i];
+    setCurId(tr.id); eng.load(tr);
+    if (!eng.play()) notify('Trình duyệt không hỗ trợ Web Audio');
+  }, [bgmList, eng, notify]);
+  const nextRef = useRef(null);
+  nextRef.current = () => playTrackAt(curIdx + 1);
+  useEffect(() => { eng.onEnd = () => nextRef.current && nextRef.current(); }, [eng]);
+
+  const toggleTrack = (tr) => {
+    if (tr.id === curId && eng.tr === tr) { if (eng.playing) eng.pause(); else eng.play(); return; }
+    playTrackAt(bgmList.findIndex(t => t.id === tr.id));
+  };
+  const togglePlayer = () => {
+    if (!curTrack) return;
+    if (eng.tr !== curTrack) { eng.load(curTrack); eng.play(); return; }
+    if (eng.playing) eng.pause(); else eng.play();
+  };
+  const setVol = (v) => { setVolState(v); AE.setBgmVol(v); };
+
+  const playSfx = (item) => {
+    const c = AE.init();
+    if (!c) { notify('Trình duyệt không hỗ trợ Web Audio'); return; }
+    if (item.local && !item.buffer) {
+      localBuffer(item).then(() => playSfx(item)).catch(() => notify('Không đọc được file ' + (item.fileName || item.name)));
+      return;
+    }
+    const g = c.createGain(); g.connect(AE.sfx);
+    item.play(c, g, c.currentTime + 0.005);
+  };
+  const stopAll = () => { AE.resetSfx(); eng.pause(); notify('Đã tắt toàn bộ âm thanh'); };
+
+  const toggleFav = (it) => {
+    setFavs(prev => {
+      const n = new Set(prev), k = favKey(it);
+      if (n.has(k)) { n.delete(k); notify('Đã bỏ khỏi mục Đã lưu'); } else { n.add(k); notify('Đã lưu ' + it.name); }
+      return n;
+    });
+  };
+
+  const copyLink = async (it) => {
+    const hash = it.type + '-' + it.id;
+    const url = location.href.split('#')[0] + '#' + hash;
+    try { history.replaceState(null, '', '#' + hash); } catch (e) {}
+    try { await navigator.clipboard.writeText(url); notify('Đã copy link ' + it.name); }
+    catch (e) {
+      try {
+        const ta = document.createElement('textarea'); ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove();
+        notify(ok ? 'Đã copy link ' + it.name : 'Link: ' + url);
+      } catch (e2) { notify('Link: ' + url); }
+    }
+  };
+
+  const download = async (it) => {
+    if (busyId) { notify('Đang xuất file khác, đợi xíu nhé'); return; }
+    try {
+      if (it.local) {
+        const ext = ((it.fileName || '').match(/\.([a-z0-9]+)$/i) || [, 'mp3'])[1].toLowerCase();
+        const dl = await getDownloads();
+        if (dl) await saveFile(slug(it.name) + '.zip', zipOne(slug(it.name) + '.' + ext, new Uint8Array(await it.blob.arrayBuffer())), notify);
+        else await saveFile(it.fileName || slug(it.name) + '.' + ext, it.blob, notify);
+        return;
+      }
+      if (it.type === 'gif') {
+        if (it.file) { await saveFile(it.file.name, it.file, notify); return; }
+        await saveFile(slug(it.name) + '.svg', new Blob([getSvg(it.base)], { type: 'image/svg+xml' }), notify);
+        return;
+      }
+      setBusyId(it.id);
+      notify(it.type === 'bgm' ? 'Đang xuất nhạc thành WAV…' : 'Đang xuất WAV…');
+      const wav = it.type === 'sfx' ? await renderSfx(it) : await renderBgm(it);
+      await saveAudio(slug(it.name), wav, notify);
+    } catch (e) { notify('Xuất file không thành công'); }
+    finally { setBusyId(null); }
+  };
+
+  const addItem = async ({ type, name, artist, cat: c, tags, base, file }) => {
+    const id = 'u' + Date.now().toString(36);
+    if (file) {
+      if (type === 'sfx') {
+        if (!isAudio(file)) return 'Cần chọn file âm thanh (mp3, wav, ogg…).';
+        const n = await importFiles([file], c, name, tags);
+        return n ? true : 'File âm thanh này không đọc được.';
+      } else if (type === 'gif') {
+        if (!/^image\//.test(file.type)) return 'Cần chọn file ảnh hoặc GIF.';
+        const item = { id, type: 'gif', name, cat: c, tags, user: true, url: URL.createObjectURL(file), file, base: 'loading' };
+        setSessionItems(p => ({ ...p, gif: [item, ...p.gif] }));
+      }
+    } else {
+      setUserMeta(p => [{ id, type, name, artist, cat: c, tags, base }, ...p]);
+    }
+    setTab(type); setCat('Tất cả'); setQ('');
+    setFlashId(type + '-' + id); setTimeout(() => setFlashId(null), 3400);
+    notify('Đã thêm "' + name + '" vào kho');
+    return true;
+  };
+
+  useEffect(() => {
+    const go = () => {
+      const m = /^#(sfx|gif|bgm)-(.+)$/.exec(location.hash);
+      if (!m) return;
+      setTab(m[1]); setFlashId(m[1] + '-' + m[2]);
+      setTimeout(() => { const el = document.getElementById(m[1] + '-' + m[2]); el && el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120);
+      setTimeout(() => setFlashId(null), 3400);
+    };
+    go(); window.addEventListener('hashchange', go);
+    return () => window.removeEventListener('hashchange', go);
+  }, []);
+
+  const match = useCallback((it) => {
+    if (cat !== 'Tất cả' && it.cat !== cat) return false;
+    if (!q.trim()) return true;
+    const hay = norm([it.name, it.artist, it.cat, ...(it.tags || [])].join(' '));
+    return norm(q).split(/\s+/).every(w => hay.includes(w));
+  }, [q, cat]);
+
+  const f = { sfx: lists.sfx.filter(match), gif: lists.gif.filter(match), bgm: lists.bgm.filter(match) };
+  const savedAll = { sfx: lists.sfx.filter(i => favs.has(favKey(i))), gif: lists.gif.filter(i => favs.has(favKey(i))), bgm: lists.bgm.filter(i => favs.has(favKey(i))) };
+  const savedF = { sfx: savedAll.sfx.filter(match), gif: savedAll.gif.filter(match), bgm: savedAll.bgm.filter(match) };
+  const savedCount = savedAll.sfx.length + savedAll.gif.length + savedAll.bgm.length;
+  const counts = { sfx: f.sfx.length, gif: f.gif.length, bgm: f.bgm.length, saved: savedCount };
+
+  const sfxGrid = (items) => (
+    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-2 gap-y-3">
+      {items.map(it => <SfxCard key={it.id} item={it} fav={favs.has(favKey(it))} onFav={toggleFav} onPlay={playSfx} onDownload={download} onCopy={copyLink} onDelete={removeLocal} flash={flashId === 'sfx-' + it.id} />)}
+    </div>
+  );
+  const gifGrid = (items) => (
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+      {items.map(it => <GifCard key={it.id} item={it} fav={favs.has(favKey(it))} onFav={toggleFav} onDownload={download} onCopy={copyLink} flash={flashId === 'gif-' + it.id} />)}
+    </div>
+  );
+  const bgmListView = (items) => (
+    <div className="rounded-2xl ring-1 ring-black/5 dark:ring-white/10 p-1.5 sm:p-2 bg-white dark:bg-white/[0.02]">
+      <div className="hidden sm:flex items-center gap-3 px-3 py-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400 border-b border-black/5 dark:border-white/10 mb-1">
+        <span className="w-11" /><span className="flex-1">Bài hát</span><span className="w-24">Thể loại</span><span className="hidden md:inline-block w-[92px]">Bản quyền</span><span className="w-11 text-right">Dài</span><span className="w-[108px]" />
+      </div>
+      {items.map((it, i) => <BgmRow key={it.id} item={it} index={i} active={it.id === curId && eng.tr === it} playing={playing} fav={favs.has(favKey(it))}
+        onPlay={toggleTrack} onFav={toggleFav} onDownload={download} onCopy={copyLink} flash={flashId === 'bgm-' + it.id} busy={busyId === it.id} />)}
+    </div>
+  );
+
+  const section = (title, Ic, n, body) => (
+    <section className="mb-8">
+      <h3 className="flex items-center gap-2 text-lg font-bold mb-3"><Ic size={20} className="text-brand" />{title}<span className="text-sm font-semibold text-zinc-400">{n}</span></h3>
+      {body}
+    </section>
+  );
+
+  let content;
+  if (tab === 'sfx') content = f.sfx.length ? sfxGrid(f.sfx) : <Empty text="Không tìm thấy sound nào" sub="Thử từ khoá khác hoặc chọn Tất cả" />;
+  else if (tab === 'gif') content = f.gif.length ? gifGrid(f.gif) : <Empty text="Không tìm thấy GIF nào" sub="Thử từ khoá khác hoặc chọn Tất cả" />;
+  else if (tab === 'bgm') content = f.bgm.length ? bgmListView(f.bgm) : <Empty text="Không có bài nhạc nào khớp" sub="Thử từ khoá khác hoặc chọn Tất cả" />;
+  else {
+    const show = (k) => savedFilter === 'all' || savedFilter === k;
+    const any = (show('sfx') && savedF.sfx.length) || (show('gif') && savedF.gif.length) || (show('bgm') && savedF.bgm.length);
+    content = (
+      <div>
+        <div className="flex gap-2 mb-5 scrollx">
+          {[['all', 'Tất cả', savedCount], ['sfx', 'Sound', savedAll.sfx.length], ['gif', 'GIF', savedAll.gif.length], ['bgm', 'Nhạc nền', savedAll.bgm.length]].map(([k, lb, n]) => (
+            <button key={k} type="button" onClick={() => setSavedFilter(k)}
+              className={`shrink-0 h-9 px-4 rounded-full text-sm font-semibold transition ${savedFilter === k ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' : 'bg-zinc-100 dark:bg-white/5'}`}>
+              {lb} <span className="opacity-60">{n}</span>
+            </button>
+          ))}
+        </div>
+        {!any ? <Empty text={savedCount ? 'Không có mục đã lưu khớp bộ lọc' : 'Chưa lưu gì cả'} sub={savedCount ? 'Đổi bộ lọc hoặc từ khoá thử nhé' : 'Bấm biểu tượng trái tim ở Sound, GIF hay Nhạc nền để gom về đây'} /> : (<>
+          {show('sfx') && savedF.sfx.length > 0 && section('Sound Effects', Volume2, savedF.sfx.length, sfxGrid(savedF.sfx))}
+          {show('gif') && savedF.gif.length > 0 && section('GIFs', ImageIcon, savedF.gif.length, gifGrid(savedF.gif))}
+          {show('bgm') && savedF.bgm.length > 0 && section('Nhạc nền', Music, savedF.bgm.length, bgmListView(savedF.bgm))}
+        </>)}
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen pb-28">
+      <header className="bg-brand text-white">
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-5 pt-4 pb-4 sm:pb-5">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 mr-auto">
+              <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-[0_4px_0_rgba(0,0,0,.25)]">
+                <div className="w-6 h-6 rounded-full bg-brand shadow-[inset_0_-3px_0_rgba(0,0,0,.25)]" />
+              </div>
+              <div>
+                <div className="text-2xl font-black leading-none tracking-tight">SGFinder</div>
+                <div className="text-xs text-white/80 mt-0.5 hidden sm:block">Sound · GIF · Nhạc nền cho nhà sáng tạo</div>
+              </div>
+            </div>
+            <button type="button" onClick={() => setShowUp(true)} className="h-10 px-4 rounded-full bg-sun text-zinc-900 font-bold text-sm inline-flex items-center gap-1.5 shadow-[0_4px_0_rgba(0,0,0,.2)] active:translate-y-0.5 transition">
+              <Upload size={17} /><span className="hidden sm:inline">Đóng góp</span>
+            </button>
+            <button type="button" onClick={() => { const d = !dark; setDark(d); store.set('sg-theme', d ? 'dark' : 'light'); }}
+              aria-label={dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+              className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 inline-flex items-center justify-center transition">
+              {dark ? <Sun size={19} /> : <Moon size={19} />}
+            </button>
+          </div>
+          <div className="relative mt-4">
+            <Search size={19} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Tìm theo tên hoặc tag: bruh, mưa, gaming…"
+              aria-label="Tìm kiếm" className="w-full h-12 rounded-full pl-11 pr-11 text-base text-zinc-900 bg-white outline-none focus:ring-4 focus:ring-sun/70 shadow-inner" />
+            {q && <button type="button" aria-label="Xoá tìm kiếm" onClick={() => setQ('')} className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full text-zinc-500 hover:bg-zinc-100 inline-flex items-center justify-center"><X size={18} /></button>}
+          </div>
+        </div>
+      </header>
+
+      <nav className="sticky top-0 z-30 bg-white/95 dark:bg-[#111318]/95 backdrop-blur border-b border-black/5 dark:border-white/10">
+        <div className="max-w-[1240px] mx-auto px-2 sm:px-4">
+          <div className="flex scrollx" role="tablist">
+            {TABS.map(({ id, label, Icon }) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+                className={`shrink-0 relative h-12 px-3 sm:px-4 inline-flex items-center gap-2 text-sm font-semibold transition ${tab === id ? 'text-brand' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'}`}>
+                <Icon size={17} />{label}
+                <span className={`text-[11px] px-1.5 rounded-full ${tab === id ? 'bg-brand text-white' : 'bg-zinc-100 dark:bg-white/10'}`}>{counts[id]}</span>
+                {tab === id && <span className="absolute left-2 right-2 bottom-0 h-[3px] rounded-full bg-brand" />}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2 pb-3 pt-1 scrollx">
+            {CATS.map(c => (
+              <button key={c} type="button" onClick={() => setCat(c)}
+                className={`shrink-0 h-8 px-3.5 rounded-full text-[13px] font-semibold border transition ${cat === c ? 'text-white border-transparent' : 'border-zinc-200 dark:border-white/15 text-zinc-600 dark:text-zinc-300 hover:border-zinc-400'}`}
+                style={cat === c ? { background: c === 'Tất cả' ? '#14161c' : CAT_COLOR[c] } : undefined}>
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      <main className="max-w-[1240px] mx-auto px-3 sm:px-5 pt-5">
+        {tab === 'sfx' && (
+          <div onDragOver={(e) => { e.preventDefault(); setDragOver(true); }} onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => { e.preventDefault(); setDragOver(false); importFiles(e.dataTransfer.files); }}
+            className={`mb-4 rounded-2xl border-2 border-dashed px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 transition ${dragOver ? 'border-brand bg-brand/10' : 'border-zinc-200 dark:border-white/15'}`}>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 flex-1">
+              Bấm nút để phát ngay, bấm liên tục để chồng tiếng. Kéo thả file mp3 vào đây hoặc chọn cả thư mục để biến thành nút bấm{localSfx.length ? <> — đang có <b className="text-zinc-800 dark:text-zinc-100">{localSfx.length}</b> sound từ máy anh</> : ''}.
+            </p>
+            <div className="flex gap-2 shrink-0">
+              <input ref={fileInRef} type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" multiple className="hidden" onChange={(e) => { importFiles(e.target.files); e.target.value = ''; }} />
+              <input ref={dirInRef} type="file" multiple className="hidden" onChange={(e) => { importFiles(e.target.files); e.target.value = ''; }} />
+              <button type="button" onClick={() => fileInRef.current && fileInRef.current.click()} className="h-10 px-4 rounded-full bg-brand text-white text-sm font-bold inline-flex items-center gap-1.5 shadow"><Upload size={16} />Nhập mp3</button>
+              <button type="button" onClick={() => dirInRef.current && dirInRef.current.click()} className="h-10 px-4 rounded-full border border-zinc-300 dark:border-white/20 text-sm font-bold inline-flex items-center gap-1.5"><FolderOpen size={16} />Chọn thư mục</button>
+            </div>
+          </div>
+        )}
+        {tab === 'gif' && <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-3">Ảnh động vẽ bằng SVG, tải về dạng .svg động dùng được trên web và trình dựng video hỗ trợ SVG.</p>}
+        {tab === 'bgm' && <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-3">Nhạc nền tự soạn, tạo bằng Web Audio — dùng thoải mái, không lo bản quyền. Nhạc vẫn chạy khi anh chuyển tab.</p>}
+        {content}
+      </main>
+
+      <button type="button" onClick={stopAll} aria-label="Dừng tất cả âm thanh"
+        className="fixed right-3 sm:right-6 bottom-[92px] z-40 h-12 pl-4 pr-5 rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 font-bold text-sm inline-flex items-center gap-2 shadow-xl active:scale-95 transition">
+        <Square size={16} fill="currentColor" />Stop All
+      </button>
+
+      <PlayerBar eng={eng} track={curTrack} playing={playing} onToggle={togglePlayer}
+        onNext={() => playTrackAt(curIdx + 1)} onPrev={() => playTrackAt(curIdx - 1)} vol={vol} setVol={setVol} />
+
+      {toast && (
+        <div key={toast.k} role="status" className="toast-in fixed left-1/2 bottom-[150px] z-50 -translate-x-1/2 max-w-[90vw] px-4 py-2.5 rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 text-sm font-semibold shadow-xl inline-flex items-center gap-2" style={{ transform: 'translateX(-50%)' }}>
+          <Check size={16} /><span className="truncate">{toast.msg}</span>
+        </div>
+      )}
+
+      {showUp && <UploadModal onClose={() => setShowUp(false)} onAdd={addItem} />}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
