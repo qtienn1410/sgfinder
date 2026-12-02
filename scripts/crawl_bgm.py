@@ -14,7 +14,7 @@ import urllib.request
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "bgm.json")
 API = "https://ccmixter.org/api/query"
 UA = "Mozilla/5.0 (SGFinder catalog bot; +https://github.com/qtienn1410/sgfinder)"
-PER = int(os.environ.get("BGM_PER_TAG", "40"))
+PER = int(os.environ.get("BGM_PER_TAG", "120"))
 
 # (tag trên ccMixter, thể loại trên SGFinder)
 QUERIES = [
@@ -39,7 +39,7 @@ def secs(ps):
 
 
 def query(tag):
-    qs = urllib.parse.urlencode({"f": "json", "tags": "instrumental," + tag, "lic": "by", "sort": "rank", "limit": PER, "type": "any"})
+    qs = urllib.parse.urlencode({"f": "json", "tags": tag, "lic": "by", "sort": "rank", "limit": PER})
     req = urllib.request.Request(API + "?" + qs, headers={"User-Agent": UA})
     for attempt in range(3):
         try:
@@ -59,7 +59,7 @@ def main():
             if uid in seen:
                 continue
             tags = set(t for t in (x.get("upload_tags") or "").split(",") if t)
-            if tags & BAD_TAGS:
+            if tags & BAD_TAGS or "instrumental" not in tags:
                 continue
             if "Attribution" not in (x.get("license_name") or "") or "NonCommercial" in (x.get("license_name") or ""):
                 continue
@@ -82,14 +82,16 @@ def main():
                 "page": x.get("file_page_url"),
             })
             n += 1
+            if n >= 25:
+                break
         print("%-14s +%d" % (tag, n), file=sys.stderr)
         time.sleep(0.5)
+    if len(out) < 20:
+        sys.exit("Ít bất thường (%d bài), giữ nguyên file cũ" % len(out))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump({"updated": time.strftime("%Y-%m-%d"), "source": "ccMixter", "items": out}, fh, ensure_ascii=False, separators=(",", ":"))
     print("Tổng: %d bài" % len(out), file=sys.stderr)
-    if len(out) < 20:
-        sys.exit("Ít bất thường, kiểm tra lại API ccMixter")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 **👉 Mở web: [qtienn1410.github.io/sgfinder](https://qtienn1410.github.io/sgfinder/)**
 
-Bảng nút bấm sound meme, hiệu ứng dựng phim và GIF cho người làm video. Bố cục lấy cảm hứng từ MyInstants: bấm nút là nghe, bấm lần nữa là dừng.
+Bảng nút bấm sound meme, hiệu ứng dựng phim và GIF cho người làm video. Bố cục lấy cảm hứng từ MyInstants: bấm nút là nghe, bấm lần nữa là dừng. Có chế độ xem dạng danh sách, chỉnh âm lượng, phím tắt 1–9 cho sound đã lưu (Esc dừng tất cả).
 
 Chỉ một file `index.html` (React + Tailwind qua CDN), chạy trên GitHub Pages, không cần build.
 
@@ -14,7 +14,7 @@ Chỉ một file `index.html` (React + Tailwind qua CDN), chạy trên GitHub Pa
 - **GIF:** hai nguồn tách riêng:
   - **Kho nhà làm:** GIF/clip lưu ngay trong repo (thư mục `gifs/`), không cần key. Có sẵn 3 GIF phông xanh: Đăng ký kênh, Bấm chuông, Còn tiếp.
   - **GIPHY:** GIF và sticker nền trong suốt, tải được MP4 để kéo thẳng vào CapCut, Premiere. GIPHY không cho tải về lưu lại trên repo, nên chỉ tìm và tải lẻ từng cái.
-- **Nhạc nền:** nhạc tự soạn bằng Web Audio, tải ra WAV.
+- **Nhạc nền:** nhạc người thật sáng tác từ ccMixter, giấy phép CC BY (dùng được cho video kiếm tiền, nhớ ghi nguồn: có nút copy dòng ghi nguồn), cùng nhạc tự soạn bằng Web Audio tải ra WAV.
 - **Đã lưu:** sound và GIF đã thả tim, cùng mp3 tự thêm từ máy (lưu trong trình duyệt).
 
 Mỗi sound có trang riêng (`#/s/<id>`) với nút tải mp3, chia sẻ, và sound liên quan.
@@ -30,14 +30,21 @@ Có ba cách dùng, chọn một:
 
 1. **Mỗi người tự dán:** bấm biểu tượng bánh răng trên trang, dán key. Key chỉ lưu trong trình duyệt đó.
 2. **Key chung trong `config.js`:** điền key vào `config.js`. Ai mở mã nguồn trang cũng thấy key, chỉ nên dùng key miễn phí.
-3. **Cloudflare Worker (khuyên dùng khi chia sẻ công khai):** dựng `worker/worker.js` theo hướng dẫn trong file, rồi điền link worker vào ô `proxy`. Key nằm trên máy chủ, và nút tải mp3 MyInstants tải thẳng được.
+3. **Cloudflare Worker:** dựng `worker/worker.js` theo hướng dẫn trong file (hoặc `npx wrangler deploy` trong thư mục `worker/`), rồi điền link worker vào ô `proxy`. Worker giữ key Freesound và cho tải thẳng mp3 MyInstants chưa có trong repo.
+
+GIPHY không đi qua Worker: GIPHY yêu cầu gọi thẳng từ trình duyệt và cấm lưu lại GIF của họ, nên mỗi người dùng key GIPHY riêng (hoặc key chung trong `config.js`). Key GIPHY miễn phí giới hạn 100 lượt/giờ.
 
 Không bao giờ commit key thật vào repo nếu không muốn người khác dùng.
 
 ## Dữ liệu
 
 - `data/myinstants.json`: danh sách sound MyInstants (tên, file mp3, màu nút). Tạo bằng `python3 scripts/crawl_myinstants.py`; GitHub Action `crawl-myinstants.yml` tự chạy mỗi tuần. File mp3 vẫn nằm trên MyInstants.
-- `sounds/`: một số mp3 lưu sẵn trong repo (tải nhanh, tải về được ngay). Thêm sound: bỏ mp3 vào `sounds/` và thêm một dòng vào `sounds/index.json`.
+- `sounds/`: hơn 1.600 mp3 tiếng Việt lưu sẵn trong repo (tải về được ngay, không cần Worker). Thêm sound bằng Trang quản trị, hoặc bỏ mp3 vào `sounds/` và thêm một dòng vào `sounds/index.json`.
+- `data/bgm.json`: danh sách nhạc CC BY từ ccMixter, tạo bằng `scripts/crawl_bgm.py`, chạy chung Action hằng tuần.
+
+## Trang quản trị
+
+Vào `#/admin` (hoặc Cài đặt → Trang quản trị) để thêm, đổi tên, xoá sound trong `sounds/` và GIF trong `gifs/` ngay trên web. Đăng nhập bằng token GitHub (fine-grained, chỉ chọn repo này, quyền **Contents: Read and write**). Chỉ tài khoản có quyền sửa repo mới dùng được: chủ repo thêm người vào **Settings → Collaborators**. Mỗi thay đổi là một commit, xem và khôi phục ở tab Commits.
 
 ## Thêm GIF vào Kho nhà làm
 

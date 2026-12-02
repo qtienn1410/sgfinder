@@ -1,15 +1,16 @@
 // Cloudflare Worker cho SGFinder (không bắt buộc).
 // Việc nó làm:
-//  1. Giữ key GIPHY và Freesound ở phía máy chủ, mọi người vào trang dùng chung mà không thấy key.
-//  2. Cho tải trực tiếp mp3 từ MyInstants, Freesound, GIPHY (vốn bị trình duyệt chặn tải chéo trang).
+//  1. Cho tải thẳng mp3 MyInstants về máy (trình duyệt vốn chặn tải chéo trang).
+//  2. Giữ key Freesound ở phía máy chủ, mọi người dùng chung mà không thấy key.
+//  GIPHY không đi qua đây: GIPHY yêu cầu gọi thẳng từ trình duyệt và cấm lưu cache.
 //
 // Cách dựng (miễn phí):
 //  - Vào dash.cloudflare.com → Workers & Pages → Create → Worker, dán file này vào, bấm Deploy.
-//  - Settings → Variables and Secrets: thêm secret GIPHY_KEY, FREESOUND_KEY,
+//  - Settings → Variables and Secrets: thêm secret FREESOUND_KEY,
 //    và biến ALLOW_ORIGIN = https://qtienn1410.github.io (địa chỉ trang SGFinder).
 //  - Dán link worker (https://...workers.dev) vào ô "Địa chỉ proxy" trong Cài đặt hoặc config.js.
 
-const FILE_HOSTS = [/^www\.myinstants\.com$/, /^cdn\.freesound\.org$/, /^media\d?\.giphy\.com$/, /^i\.giphy\.com$/];
+const FILE_HOSTS = [/^www\.myinstants\.com$/, /^cdn\.freesound\.org$/, /^ccmixter\.org$/];
 
 export default {
   async fetch(req, env) {
@@ -29,14 +30,6 @@ export default {
     const path = url.pathname;
 
     try {
-      if (path.startsWith('/giphy/')) {
-        if (!env.GIPHY_KEY) return new Response('Chưa cài GIPHY_KEY', { status: 500, headers: cors });
-        const sub = path.slice('/giphy/'.length);
-        if (!/^(gifs|stickers)\/(search|trending)$/.test(sub)) return new Response('Không hỗ trợ', { status: 404, headers: cors });
-        const up = new URL('https://api.giphy.com/v1/' + sub + url.search);
-        up.searchParams.set('api_key', env.GIPHY_KEY);
-        return pass(await fetch(up, { cf: { cacheTtl: 300 } }), cors, 'public, max-age=300');
-      }
       if (path === '/freesound/search/text/' || path === '/freesound/search/text') {
         if (!env.FREESOUND_KEY) return new Response('Chưa cài FREESOUND_KEY', { status: 500, headers: cors });
         const up = new URL('https://freesound.org/apiv2/search/text/' + url.search);
