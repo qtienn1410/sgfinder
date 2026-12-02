@@ -1,0 +1,157 @@
+# Hướng dẫn dựng Supabase cho SGFinder
+
+Supabase lo phần **đăng nhập** và **lưu dữ liệu người dùng** (sound đã lưu, mp3 tự thêm, cài đặt, bảng xếp hạng). Gói miễn phí là đủ. Làm một lần, khoảng 15 phút.
+
+Không gửi mật khẩu database, key `service_role` / `secret` cho ai, kể cả dán vào chat. Chỉ có **Project URL** và **anon / publishable key** là được để công khai trong web.
+
+---
+
+## 1. Tạo project
+
+1. Vào https://supabase.com → **Start your project** → đăng nhập bằng GitHub.
+2. **New project**:
+   - Name: `sgfinder`
+   - Database password: bấm **Generate**, lưu vào trình quản lý mật khẩu (không cần đưa ai).
+   - Region: **Southeast Asia (Singapore)**.
+3. Bấm **Create new project**, đợi 1–2 phút.
+
+## 2. Lấy địa chỉ và key công khai
+
+1. **Project Settings → API** (hoặc **Data API / API Keys**).
+2. Chép **Project URL**, dạng `https://abcdxyz.supabase.co`.
+3. Chép **anon public** key (giao diện mới gọi là **Publishable key**, bắt đầu bằng `sb_publishable_`). **Không** lấy `service_role` / `secret`.
+4. Trên GitHub, mở `config.js` → bấm cây bút → thêm hai dòng rồi **Commit changes**:
+
+```js
+window.SG_CONFIG = {
+  giphyKey: '',
+  freesoundKey: '',
+  proxy: '',
+  supabaseUrl: 'https://abcdxyz.supabase.co',
+  supabaseKey: 'sb_publishable_xxx',   // hoặc anon key
+};
+```
+
+## 3. Tạo bảng và quyền (dán một lần)
+
+Vào **SQL Editor → New query**, dán toàn bộ đoạn dưới, bấm **Run**. Thấy `Success` là xong.
+
+```sql
+-- Sound / GIF đã thả tim
+create table if not exists public.favorites (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  kind text not null check (kind in ('s', 'g')),
+  item_id text not null,
+  data jsonb,
+  created_at timestamptz not null default now(),
+  primary key (user_id, kind, item_id)
+);
+
+-- Cài đặt (âm lượng, kiểu xem…)
+create table if not exists public.settings (
+  user_id uuid primary key default auth.uid() references auth.users on delete cascade,
+  data jsonb not null default '{}',
+  updated_at timestamptz not null default now()
+);
+
+-- Mp3 tự thêm ("Của tôi"); file nằm trong Storage, bảng chỉ giữ đường dẫn
+create table if not exists public.my_sounds (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  name text not null,
+  path text not null,
+  created_at timestamptz not null default now()
+);
+
+-- Bảng xếp hạng: đếm lượt bấm mỗi sound theo ngày (không lưu ai bấm)
+create table if not exists public.plays (
+  sound_id text not null,
+  day date not null default current_date,
+  count integer not null default 0,
+  primary key (sound_id, day)
+);
+
+alter table public.favorites enable row level security;
+alter table public.settings  enable row level security;
+alter table public.my_sounds enable row level security;
+alter table public.plays     enable row level security;
+
+-- Mỗi người chỉ đọc / sửa được dữ liệu của chính mình
+create policy "own favorites" on public.favorites for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own settings" on public.settings for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own sounds" on public.my_sounds for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Ai cũng xem được bảng xếp hạng; chỉ cộng lượt qua hàm bên dưới
+create policy "read plays" on public.plays for select to anon, authenticated using (true);
+
+create or replace function public.count_play(sid text)
+returns void language sql security definer set search_path = public as $$
+  insert into public.plays (sound_id, day, count) values (left(sid, 120), current_date, 1)
+  on conflict (sound_id, day) do update set count = public.plays.count + 1;
+$$;
+grant execute on function public.count_play(text) to anon, authenticated;
+
+-- Người dùng tự xoá tài khoản (xoá luôn mọi dữ liệu nhờ "on delete cascade")
+create or replace function public.delete_me()
+returns void language sql security definer set search_path = public as $$
+  delete from storage.objects where bucket_id = 'my-sounds' and (storage.foldername(name))[1] = auth.uid()::text;
+  delete from auth.users where id = auth.uid();
+$$;
+revoke all on function public.delete_me() from public, anon;
+grant execute on function public.delete_me() to authenticated;
+
+-- Kho file mp3 riêng của từng người (không công khai), mỗi file tối đa 5 MB
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('my-sounds', 'my-sounds', false, 5242880, array['audio/mpeg','audio/mp3','audio/wav','audio/x-wav','audio/ogg','audio/mp4','audio/x-m4a','audio/aac','audio/webm'])
+on conflict (id) do nothing;
+
+create policy "own files read" on storage.objects for select to authenticated
+  using (bucket_id = 'my-sounds' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own files write" on storage.objects for insert to authenticated
+  with check (bucket_id = 'my-sounds' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own files delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'my-sounds' and (storage.foldername(name))[1] = auth.uid()::text);
+```
+
+## 4. Địa chỉ web được phép đăng nhập
+
+**Authentication → URL Configuration**:
+
+- **Site URL**: `https://qtienn1410.github.io/sgfinder/`
+- **Redirect URLs** → **Add URL**: `https://qtienn1410.github.io/sgfinder/**` (thêm `http://localhost:8000/**` nếu muốn thử trên máy).
+
+## 5. Bật đăng nhập Google
+
+### 5a. Trên Google Cloud
+
+1. Vào https://console.cloud.google.com → tạo project mới tên `SGFinder`.
+2. **APIs & Services → OAuth consent screen** (giao diện mới: **Google Auth Platform → Branding**):
+   - User type: **External**.
+   - App name: `SGFinder`, email hỗ trợ: email của Tiến.
+   - Authorized domains: thêm `supabase.co` và `github.io`.
+   - **Audience → Publish app** (chuyển sang In production) để ai cũng đăng nhập được, không chỉ tài khoản test.
+3. **Credentials → Create credentials → OAuth client ID**:
+   - Application type: **Web application**.
+   - Authorized JavaScript origins: `https://qtienn1410.github.io`
+   - Authorized redirect URIs: dán **Callback URL** lấy ở bước 5b (dạng `https://abcdxyz.supabase.co/auth/v1/callback`).
+   - Bấm **Create**, chép **Client ID** và **Client secret**.
+
+### 5b. Trên Supabase
+
+1. **Authentication → Sign In / Providers → Google** → bật **Enable**.
+2. Chép **Callback URL (for OAuth)** ở đây sang bước 5a.3.
+3. Dán **Client ID** và **Client secret** từ Google vào → **Save**.
+
+(Client secret chỉ dán vào Supabase, không đưa vào web hay chat.)
+
+## 6. Xong thì báo Minto
+
+Nhắn "xong Supabase" là được. Phần còn lại (nút đăng nhập, đồng bộ, xoá tài khoản, bảng xếp hạng, giữ project không bị tạm dừng) Claude làm tiếp trong code.
+
+### Lưu ý
+
+- Gói miễn phí: project không ai dùng 7 ngày sẽ bị **tạm dừng**. Web sẽ có GitHub Action ghé thăm định kỳ để tránh. Nếu lỡ bị dừng: vào supabase.com → project → **Restore**.
+- Máy chủ ở Singapore nên dữ liệu người dùng được lưu ở nước ngoài. Web sẽ ghi rõ điều này ở màn hình đăng nhập và cho người dùng tự xoá tài khoản.

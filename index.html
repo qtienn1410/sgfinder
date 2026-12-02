@@ -9,6 +9,7 @@
 <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#ef3b3b">
+<link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SGFinder">
 <meta property="og:title" content="SGFinder – Sound meme, hiệu ứng và GIF cho người làm video">
@@ -477,9 +478,9 @@ const FallbackIcon = ({ size = 18, className = '' }) => (
 );
 const ic = (n) => LUC[n] || FallbackIcon;
 const [Volume2, ImageIcon, Music, Heart, Search, Moon, Sun, Download, LinkIcon, Play, Pause, SkipForward, SkipBack,
-  Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw] =
+  Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors] =
   ['Volume2', 'Image', 'Music', 'Heart', 'Search', 'Moon', 'Sun', 'Download', 'Link', 'Play', 'Pause', 'SkipForward', 'SkipBack',
-    'Square', 'Upload', 'X', 'Check', 'Trash2', 'Settings', 'Share2', 'ArrowLeft', 'ExternalLink', 'Flame', 'Globe', 'Wand2', 'Copy', 'Film', 'LayoutGrid', 'List', 'VolumeX', 'Keyboard', 'Shield', 'LogOut', 'Pencil', 'RefreshCw'].map(ic);
+    'Square', 'Upload', 'X', 'Check', 'Trash2', 'Settings', 'Share2', 'ArrowLeft', 'ExternalLink', 'Flame', 'Globe', 'Wand2', 'Copy', 'Film', 'LayoutGrid', 'List', 'VolumeX', 'Keyboard', 'Shield', 'LogOut', 'Pencil', 'RefreshCw', 'Shuffle', 'Scissors'].map(ic);
 
 /* ============ Cấu hình: key GIPHY / Freesound / proxy ============ */
 const cfg = () => ({ proxy: '', giphyKey: '', freesoundKey: '', ...(window.SG_CONFIG || {}), ...pick(store.get('sg-keys', {})) });
@@ -514,12 +515,13 @@ const SP = {
   stop(id) { const a = this.map.get(id); if (a) { try { a.pause(); a.currentTime = 0; } catch (e) {} this.map.delete(id); this.emit(); } },
   stopAll() { [...this.map.keys()].forEach(k => this.stop(k)); },
   vol: (() => { const v = store.get('sg-sfxvol', 0.8); return typeof v === 'number' ? v : 0.8; })(),
-  setVol(v) { this.vol = v; store.set('sg-sfxvol', v); this.map.forEach(a => { a.volume = v; }); this.emit(); },
+  setVol(v) { this.vol = v; store.set('sg-sfxvol', v); this.map.forEach(a => { a.volume = v * (a._g || 1); }); this.emit(); },
   toggle(item, onErr) {
     if (this.map.has(item.id)) { this.stop(item.id); return; }
     const a = new Audio(item.local || item.url);
     a.preload = 'auto';
-    a.volume = this.vol;
+    a._g = Math.min(1, Math.max(0.05, +item.g || 1));
+    a.volume = this.vol * a._g;
     a.onloadedmetadata = () => { if (isFinite(a.duration)) { DUR.set(item.id, a.duration); } };
     a.onended = () => { this.map.delete(item.id); this.emit(); };
     a.onerror = () => { this.map.delete(item.id); this.emit(); onErr && onErr(); };
@@ -555,20 +557,20 @@ function useCatalog() {
       getJSON('data/myinstants.json').catch(() => null),
       getJSON('sounds/index.json').catch(() => []),
     ]).then(([mi, repo]) => {
-      const byMi = {}; (repo || []).forEach(r => { byMi[r.mi || r.file] = r; });
+      const byMi = {}; (repo || []).forEach((r, i) => { r._i = i; byMi[r.mi || r.file] = r; });
       const used = new Set(), items = [];
       if (mi && mi.items) mi.items.forEach(x => {
         const r = byMi[x.f];
         if (r) used.add(r.file);
         items.push({ id: x.id, name: x.n, color: x.c || '#FF0000', vn: !!x.vn, tvn: x.tvn, tg: x.tg, cat: x.cat || (r && r.cat),
           url: mi.base + encodeURI(x.f), local: r ? 'sounds/' + encodeURIComponent(r.file) : null, fileName: r ? r.file : x.f,
-          page: mi.page + x.id + '/', src: 'mi', _h: norm(x.n) });
+          page: mi.page + x.id + '/', src: 'mi', g: r && r.g, ri: r ? r._i : undefined, _h: norm(x.n) });
       });
       (repo || []).forEach((r, i) => {
         if (used.has(r.file)) return;
         const tags = r.tags || [];
         items.push({ id: 'k-' + r.file.replace(/\.[^.]+$/, ''), name: r.name, color: PALETTE[i % PALETTE.length], vn: tags.includes('tiếng việt'),
-          cat: r.cat, url: 'sounds/' + encodeURIComponent(r.file), local: 'sounds/' + encodeURIComponent(r.file), fileName: r.file, src: 'repo',
+          cat: r.cat, url: 'sounds/' + encodeURIComponent(r.file), local: 'sounds/' + encodeURIComponent(r.file), fileName: r.file, src: 'repo', g: r.g, ri: r._i,
           _h: norm([r.name, ...tags].join(' ')) });
       });
       set({ items, ready: true, error: !mi });
@@ -618,7 +620,8 @@ async function copyText(text, notify, okMsg) {
     notify(ok ? okMsg : text);
   }
 }
-const soundLink = (it) => location.href.split('#')[0] + '#/s/' + encodeURIComponent(it.id);
+const SHARE_PAGES = new Set(['mi', 'repo']);
+const soundLink = (it) => location.href.split('#')[0].replace(/[^/]*$/, '') + (SHARE_PAGES.has(it.src) ? 's/' + encodeURIComponent(it.id) + '/' : '#/s/' + encodeURIComponent(it.id));
 async function shareSound(it, notify) {
   const url = soundLink(it);
   if (navigator.share) { try { await navigator.share({ title: it.name, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -799,7 +802,7 @@ function Loading() {
 
 function PageTitle({ title, sub, right }) {
   return (
-    <div className="flex items-end justify-between gap-4 mb-6">
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
       <div className="min-w-0">
         <h1 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-balance">{title}</h1>
         {sub && <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">{sub}</p>}
@@ -810,7 +813,77 @@ function PageTitle({ title, sub, right }) {
 }
 
 /* ---------- Trang sound (giống trang chi tiết của MyInstants) ---------- */
+function Trimmer({ item, notify }) {
+  const [st, setSt] = useState({ buf: null, err: '', loading: true });
+  const [a, setA] = useState(0), [b, setB] = useState(1);
+  const cv = useRef(null), src = useRef(null);
+  useEffect(() => {
+    let dead = false;
+    const p = proxyBase();
+    const url = item.local || (item.src === 'mi' ? (p ? p + '/file?u=' + encodeURIComponent(item.url) : null) : item.blob ? null : item.url);
+    (async () => {
+      try {
+        const ctx = AE.init(); if (!ctx) throw new Error('noaudio');
+        let ab;
+        if (item.blob) ab = await item.blob.arrayBuffer();
+        else if (url) ab = await (await fetchBlob(url)).arrayBuffer();
+        else throw new Error('cors');
+        const buf = await new Promise((res, rej) => { const q = ctx.decodeAudioData(ab, res, rej); if (q && q.then) q.then(res, rej); });
+        if (!dead) { setSt({ buf, err: '', loading: false }); setA(0); setB(1); }
+      } catch (e) {
+        if (!dead) setSt({ buf: null, loading: false, err: e.message === 'cors' ? 'Sound này nằm trên MyInstants, cần dựng Worker (xem README) mới cắt được.' : 'Không đọc được file để cắt.' });
+      }
+    })();
+    return () => { dead = true; try { src.current && src.current.stop(); } catch (e) {} };
+  }, [item.id]);
+  useEffect(() => {
+    const c = cv.current, buf = st.buf; if (!c || !buf) return;
+    const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+    const d = buf.getChannelData(0), step = Math.max(1, Math.floor(d.length / w));
+    const col = getComputedStyle(c).getPropertyValue('--c') || '#ef3b3b';
+    for (let x = 0; x < w; x++) {
+      let mx = 0; for (let i = x * step, e = Math.min(d.length, i + step); i < e; i += 4) { const v = Math.abs(d[i]); if (v > mx) mx = v; }
+      const bh = Math.max(1, mx * h * 0.9), on = x / w >= a && x / w <= b;
+      g.fillStyle = on ? col : 'rgba(161,161,170,.45)'; g.fillRect(x, (h - bh) / 2, 1, bh);
+    }
+  }, [st.buf, a, b]);
+  const dur = st.buf ? st.buf.duration : 0;
+  const preview = () => {
+    const ctx = AE.init(); if (!ctx || !st.buf) return;
+    try { src.current && src.current.stop(); } catch (e) {}
+    const s = ctx.createBufferSource(); s.buffer = st.buf; const gn = ctx.createGain(); gn.gain.value = SP.vol; s.connect(gn); gn.connect(ctx.destination);
+    s.start(0, a * dur, Math.max(0.05, (b - a) * dur)); src.current = s;
+  };
+  const save = async () => {
+    const buf = st.buf; if (!buf) return;
+    const sr = buf.sampleRate, s0 = Math.floor(a * buf.length), s1 = Math.max(s0 + 1, Math.floor(b * buf.length));
+    const out = new AudioBuffer({ length: s1 - s0, numberOfChannels: buf.numberOfChannels, sampleRate: sr });
+    for (let ch = 0; ch < buf.numberOfChannels; ch++) out.copyToChannel(buf.getChannelData(ch).subarray(s0, s1), ch);
+    await saveFile(slug(item.name) + '-cat.wav', new Blob([toWav(out)], { type: 'audio/wav' }), notify);
+  };
+  if (st.loading) return <div className="py-6"><Loading /></div>;
+  if (st.err) return <p className="text-sm text-zinc-500 py-4">{st.err}</p>;
+  return (
+    <div className="w-full max-w-xl text-left" style={{ '--c': btnColor(item) }}>
+      <canvas ref={cv} className="w-full h-20 rounded-xl bg-zinc-100 dark:bg-white/5" style={{ '--c': btnColor(item) }} aria-hidden="true" />
+      <div className="grid grid-cols-2 gap-4 mt-4">
+        <label className="text-sm"><span className="flex justify-between font-semibold mb-1">Bắt đầu<span className="tabular-nums text-zinc-400 font-normal">{(a * dur).toFixed(2)}s</span></span>
+          <input type="range" min="0" max="1000" value={Math.round(a * 1000)} onChange={(e) => setA(Math.min(+e.target.value / 1000, b - 0.01))} className="w-full accent-[#ef3b3b]" /></label>
+        <label className="text-sm"><span className="flex justify-between font-semibold mb-1">Kết thúc<span className="tabular-nums text-zinc-400 font-normal">{(b * dur).toFixed(2)}s</span></span>
+          <input type="range" min="0" max="1000" value={Math.round(b * 1000)} onChange={(e) => setB(Math.max(+e.target.value / 1000, a + 0.01))} className="w-full accent-[#ef3b3b]" /></label>
+      </div>
+      <div className="flex flex-wrap gap-2 mt-4">
+        <button type="button" onClick={preview} className="btn-soft"><Play size={16} fill="currentColor" strokeWidth={0} />Nghe đoạn cắt ({((b - a) * dur).toFixed(1)}s)</button>
+        <button type="button" onClick={save} className="btn-primary"><Download size={17} />Tải đoạn cắt (.wav)</button>
+      </div>
+    </div>
+  );
+}
+
 function SoundPage({ item, related, favs, onFav, notify }) {
+  const [trim, setTrim] = useState(false);
+  useEffect(() => { setTrim(false); }, [item && item.id]);
   if (!item) return <Empty title="Không tìm thấy sound này" sub="Có thể link đã cũ hoặc sound đến từ một lượt tìm kiếm trước." action={<a href="#/vn" className="btn-soft">Về trang chính</a>} />;
   const fav = favs.has('s:' + item.id);
   return (
@@ -828,7 +901,9 @@ function SoundPage({ item, related, favs, onFav, notify }) {
           <button type="button" onClick={() => downloadSound(item, notify)} className="btn-primary"><Download size={18} />Tải mp3</button>
           <button type="button" onClick={() => onFav(item)} className="btn-soft"><Heart size={18} fill={fav ? 'currentColor' : 'none'} className={fav ? 'text-brand' : ''} />{fav ? 'Đã lưu' : 'Lưu'}</button>
           <button type="button" onClick={() => shareSound(item, notify)} className="btn-soft"><Share2 size={18} />Chia sẻ</button>
+          <button type="button" onClick={() => setTrim(t => !t)} aria-pressed={trim} className="btn-soft"><Scissors size={18} />Cắt sound</button>
         </div>
+        {trim && <div className="w-full flex justify-center mt-8"><Trimmer item={item} notify={notify} /></div>}
         {item.creditLine && (
           <button type="button" onClick={() => copyText(item.creditLine, notify, 'Đã copy dòng ghi nguồn')} className="mt-4 text-sm text-zinc-500 hover:text-brand inline-flex items-center gap-1.5"><Copy size={15} />Copy dòng ghi nguồn cho mô tả video</button>
         )}
@@ -1352,6 +1427,7 @@ function SettingsModal({ onClose, onSave }) {
 /* ============ App ============ */
 function App() {
   const [route, setRoute] = useState(parseRoute);
+  const [vnMode, setVnMode] = useState('hot');
   const [layout, setLayout] = useState(() => store.get('sg-layout', 'grid'));
   useEffect(() => { store.set('sg-layout', layout); }, [layout]);
   const [q, setQ] = useState('');
@@ -1417,6 +1493,7 @@ function App() {
   const hit = (it) => words.every(w => it._h.includes(w));
   const list = useMemo(() => {
     if (route.view === 'vn') {
+      if (vnMode === 'new' && !words.length) return all.filter(i => i.ri != null).sort((a, b) => a.ri - b.ri);
       let l = all.filter(i => i.vn);
       if (words.length) l = l.filter(hit);
       return l.slice().sort((a, b) => (a.tvn || 999) - (b.tvn || 999));
@@ -1427,7 +1504,7 @@ function App() {
       return l.slice().sort((a, b) => (a.tg || 999) - (b.tg || 999));
     }
     return [];
-  }, [route.view, all, q, cat]);
+  }, [route.view, all, q, cat, vnMode]);
 
   /* nhạc nền */
   const bgmIdx = Math.max(0, BGM.findIndex(t => t.id === curId));
@@ -1463,10 +1540,13 @@ function App() {
     const related = it ? all.filter(x => x.id !== it.id && (it.vn ? x.vn : x.cat === it.cat)).slice(0, 12) : [];
     content = <SoundPage item={it} related={related} favs={favs} onFav={toggleFav} notify={notify} />;
   } else if (view === 'vn' || view === 'world') {
-    const title = words.length ? `Kết quả cho “${q.trim()}”` : view === 'vn' ? 'Đang hot ở Việt Nam' : 'Thịnh hành thế giới';
+    const title = words.length ? `Kết quả cho “${q.trim()}”` : view === 'vn' ? (vnMode === 'new' ? 'Kho sound của SGFinder' : 'Đang hot ở Việt Nam') : 'Thịnh hành thế giới';
     const sub = words.length ? `${list.length} sound` : view === 'vn' ? 'Meme tiếng Việt. Bấm để nghe, bấm lần nữa để dừng.' : 'Meme và hiệu ứng nổi tiếng khắp nơi.';
     content = (<>
-      <PageTitle title={title} sub={sub} right={<LayoutToggle value={layout} onChange={setLayout} />} />
+      <PageTitle title={title} sub={sub} right={<div className="flex items-center gap-2">
+        <button type="button" className="btn-soft !h-10 !px-4" title="Phát một sound ngẫu nhiên" onClick={() => { if (!list.length) return; const it = list[Math.floor(Math.random() * list.length)]; SP.toggle(it, () => notify('Không phát được "' + it.name + '"')); notify('🎲 ' + it.name); }}><Shuffle size={16} /><span className="hidden sm:inline">Ngẫu nhiên</span></button>
+        <LayoutToggle value={layout} onChange={setLayout} /></div>} />
+      {view === 'vn' && !words.length && <div className="mb-8"><Chips items={[['hot', 'Đang hot'], ['new', 'Trong kho, mới thêm trước']]} value={vnMode} onChange={setVnMode} /></div>}
       {view === 'world' && <div className="mb-8"><Chips items={[['all', 'Tất cả'], ...SOUND_CATS.map(c => [c, c])]} value={cat} onChange={setCat} /></div>}
       {!cat_.ready ? <Loading /> : !list.length ? <Empty title="Không tìm thấy sound nào" sub={view === 'vn' ? 'Thử tìm ở mục Thịnh hành hoặc Hiệu ứng.' : 'Thử từ khoá khác nhé.'} /> : (<>
         <SoundGrid items={list.slice(0, limit)} favs={favs} onFav={toggleFav} notify={notify} />
@@ -1568,5 +1648,6 @@ function App() {
 
 ReactDOM.createRoot(document.getElementById('root')).render(<App />);
 </script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>

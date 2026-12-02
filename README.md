@@ -17,7 +17,9 @@ Chỉ một file `index.html` (React + Tailwind qua CDN), chạy trên GitHub Pa
 - **Nhạc nền:** nhạc người thật sáng tác từ ccMixter, giấy phép CC BY (dùng được cho video kiếm tiền, nhớ ghi nguồn: có nút copy dòng ghi nguồn), cùng nhạc tự soạn bằng Web Audio tải ra WAV.
 - **Đã lưu:** sound và GIF đã thả tim, cùng mp3 tự thêm từ máy (lưu trong trình duyệt).
 
-Mỗi sound có trang riêng (`#/s/<id>`) với nút tải mp3, chia sẻ, và sound liên quan.
+Mỗi sound có trang riêng với nút tải mp3, **cắt sound** (chọn đoạn, nghe thử, tải .wav), chia sẻ, và sound liên quan. Link chia sẻ dạng `…/s/<id>/` hiện đúng tên sound khi gửi qua Messenger/Discord.
+
+Sound trong kho được **cân âm lượng tự động** (sound quá to được vặn nhỏ lại). Web **cài được lên điện thoại như app** (trên Chrome: menu → Thêm vào màn hình chính), sound đã nghe vẫn bấm được khi mất mạng.
 
 ## Key GIPHY và Freesound
 
@@ -40,7 +42,12 @@ Không bao giờ commit key thật vào repo nếu không muốn người khác 
 
 - `data/myinstants.json`: danh sách sound MyInstants (tên, file mp3, màu nút). Tạo bằng `python3 scripts/crawl_myinstants.py`; GitHub Action `crawl-myinstants.yml` tự chạy mỗi tuần. File mp3 vẫn nằm trên MyInstants.
 - `sounds/`: hơn 1.600 mp3 tiếng Việt lưu sẵn trong repo (tải về được ngay, không cần Worker). Thêm sound bằng Trang quản trị, hoặc bỏ mp3 vào `sounds/` và thêm một dòng vào `sounds/index.json`.
+- `s/`: trang chia sẻ cho từng sound, tạo bằng `scripts/build_share_pages.py`. `scripts/loudness.py` đo độ to để cân âm lượng. Action `sounds.yml` tự chạy cả hai khi có sound mới.
 - `data/bgm.json`: danh sách nhạc CC BY từ ccMixter, tạo bằng `scripts/crawl_bgm.py`, chạy chung Action hằng tuần.
+
+## Đăng nhập tài khoản (đang làm)
+
+Hướng dẫn dựng Supabase: [docs/huong-dan-supabase.md](docs/huong-dan-supabase.md).
 
 ## Trang quản trị
 
