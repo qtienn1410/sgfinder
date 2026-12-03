@@ -309,7 +309,7 @@ async function renderBgm(tr) {
 // (nhập ở đầu file)
 
 /* ============ Cấu hình: key GIPHY / Freesound / proxy ============ */
-const cfg = () => ({ proxy: '', giphyKey: '', freesoundKey: '', ...(window.SG_CONFIG || {}), ...pick(store.get('sg-keys', {})) });
+const cfg = () => ({ proxy: '', giphyKey: '', freesoundKey: '', klipyKey: '', ...(window.SG_CONFIG || {}), ...pick(store.get('sg-keys', {})) });
 function pick(o) { const r = {}; Object.keys(o || {}).forEach(k => { if (o[k]) r[k] = String(o[k]).trim(); }); return r; }
 const proxyBase = () => (cfg().proxy || '').replace(/\/+$/, '');
 
@@ -865,7 +865,7 @@ function SoundPage({ item, related, favs, onFav, notify }) {
           <button type="button" onClick={() => copyText(item.creditLine, notify, 'Đã copy dòng ghi nguồn')} className="mt-4 text-sm text-zinc-500 hover:text-brand inline-flex items-center gap-1.5"><Copy size={15} />Copy dòng ghi nguồn cho mô tả video</button>
         )}
         <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-zinc-400">
-          {item.page && <a href={item.page} target="_blank" rel="noopener" className="hover:text-zinc-600 inline-flex items-center gap-1">Nguồn: {item.src === 'fs' ? 'Freesound' : 'MyInstants'}<ExternalLink size={12} /></a>}
+          {item.page && <a href={item.page} target="_blank" rel="noopener" className="hover:text-zinc-600 inline-flex items-center gap-1">Nguồn: {item.src === 'fs' ? 'Freesound' : item.src === 'ov' ? (item.source || 'Openverse') : 'MyInstants'}<ExternalLink size={12} /></a>}
           {Cloud.enabled
             ? <button type="button" onClick={() => setReporting(true)} className="hover:text-brand inline-flex items-center gap-1"><Flag size={12} />Báo sound lỗi</button>
             : <a href={reportUrl(item)} target="_blank" rel="noopener" className="hover:text-brand inline-flex items-center gap-1"><Flag size={12} />Báo sound lỗi</a>}
@@ -908,7 +908,68 @@ function useFreesound(query, enabled) {
 }
 const FS_CACHE = new Map();
 
+/* ---------- Openverse: nhạc và hiệu ứng giấy phép mở, không cần key ----------
+   Gọi thẳng từ trình duyệt người dùng (mỗi người có hạn mức riêng của Openverse). Chỉ lấy loại được dùng thương mại. */
+const OV_CACHE = new Map();
+const ovLicense = (r) => 'CC ' + (r.license === 'cc0' ? '0' : String(r.license || '').toUpperCase()) + (r.license_version && r.license !== 'cc0' ? ' ' + r.license_version : '');
+function useOpenverse(category, query, length, enabled = true) {
+  const [st, set] = useState({ items: [], loading: false, error: '', page: 1, more: false });
+  const load = useCallback(async (page) => {
+    const qs = new URLSearchParams({ q: query, category, license_type: 'commercial', page_size: '20', page: String(page), mature: 'false' });
+    if (length) qs.set('length', length);
+    set(s => ({ ...s, loading: true, error: '' }));
+    try {
+      const r = await fetch('https://api.openverse.org/v1/audio/?' + qs);
+      if (r.status === 429) throw Object.assign(new Error('rate'), { rate: true });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      const items = (d.results || []).filter(x => x.url).map((x, i) => {
+        const lic = ovLicense(x);
+        const it = { id: 'ov-' + x.id, name: (x.title || 'Không tên').replace(/\.(wav|mp3|ogg|flac|aiff?)$/i, ''), artist: x.creator || 'Không rõ',
+          url: x.url, dur: x.duration ? x.duration / 1000 : 0, src: 'ov', page: x.foreign_landing_url, lic, source: x.source,
+          cat: category === 'music' ? 'Nhạc nền' : 'Hiệu ứng', color: PALETTE[(i + page * 7) % PALETTE.length],
+          credit: lic + ' · ' + (x.creator || ''), creditLine: lic === 'CC 0' ? '' : (x.attribution || `"${x.title}" by ${x.creator} – ${lic}`) };
+        OV_CACHE.set(it.id, it); return it;
+      });
+      set(s => ({ items: page > 1 ? [...s.items, ...items] : items, loading: false, error: '', page, more: page < (d.page_count || 1) && page < 12 }));
+    } catch (e) {
+      set(s => ({ ...s, loading: false, error: e.rate ? 'Bạn tìm hơi nhiều, Openverse nhờ đợi một chút rồi thử lại nhé' : 'Không kết nối được Openverse, thử lại sau nhé' }));
+    }
+  }, [category, query, length]);
+  useEffect(() => { if (enabled && query) load(1); }, [load, enabled, query]);
+  return { ...st, loadMore: () => st.more && load(st.page + 1) };
+}
+
 function SfxView({ q, favs, onFav, notify, openSettings, keysVer, layout, setLayout }) {
+  const fsOn = !!freesoundUrl({});
+  const [srcSel, setSrcSel] = useState(() => store.get('sg-sfxsrc', 'ov'));
+  useEffect(() => { store.set('sg-sfxsrc', srcSel); }, [srcSel]);
+  const src = srcSel === 'fs' && fsOn ? 'fs' : 'ov';
+  const [pickOv, setPickOv] = useState(FS_SUGGEST[0][1]);
+  const [len, setLen] = useState('');
+  const [dq, setDq] = useState(q.trim());
+  useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 450); return () => clearTimeout(t); }, [q]);
+  const queryOv = dq || pickOv;
+  const ov = useOpenverse('sound_effect', queryOv, len, src === 'ov');
+  if (src === 'ov') return (
+    <div>
+      <PageTitle right={<LayoutToggle value={layout} onChange={setLayout} />} title={dq ? `Hiệu ứng cho “${dq}”` : 'Hiệu ứng dựng phim'} sub="Âm thanh giấy phép mở gom từ Freesound, Wikimedia… qua Openverse, chỉ lấy loại dùng được cho video kiếm tiền." />
+      {fsOn && <div className="mb-4"><Chips items={[['ov', 'Openverse'], ['fs', 'Freesound']]} value={src} onChange={setSrcSel} /></div>}
+      {!dq && <div className="mb-3"><Chips items={FS_SUGGEST.map(([l, v]) => [v, l])} value={pickOv} onChange={setPickOv} /></div>}
+      <div className="mb-8"><Chips items={[['', 'Mọi độ dài'], ['shortest', 'Dưới 30 giây'], ['short', '30 giây – 2 phút']]} value={len} onChange={setLen} /></div>
+      {ov.error ? <Empty title={ov.error} />
+        : ov.loading && !ov.items.length ? <Loading />
+        : !ov.items.length ? <Empty title="Không có kết quả" sub="Tìm bằng tiếng Anh sẽ ra nhiều hơn, ví dụ: whoosh, pop, laugh." />
+        : (<>
+          <SoundGrid items={ov.items} favs={favs} onFav={onFav} notify={notify} />
+          {ov.more && <div className="flex justify-center pt-10"><button type="button" onClick={ov.loadMore} disabled={ov.loading} className="btn-soft">{ov.loading ? 'Đang tải…' : 'Xem thêm'}</button></div>}
+        </>)}
+    </div>
+  );
+  return <FreesoundView q={q} favs={favs} onFav={onFav} notify={notify} openSettings={openSettings} keysVer={keysVer} layout={layout} setLayout={setLayout} switcher={<div className="mb-4"><Chips items={[['ov', 'Openverse'], ['fs', 'Freesound']]} value={src} onChange={setSrcSel} /></div>} />;
+}
+
+function FreesoundView({ q, favs, onFav, notify, openSettings, keysVer, layout, setLayout, switcher }) {
   const [pick, setPick] = useState(FS_SUGGEST[0][1]);
   const enabled = !!freesoundUrl({});
   const query = q.trim() || pick;
@@ -916,6 +977,7 @@ function SfxView({ q, favs, onFav, notify, openSettings, keysVer, layout, setLay
   return (
     <div>
       <PageTitle right={<LayoutToggle value={layout} onChange={setLayout} />} title={q.trim() ? `Hiệu ứng cho “${q.trim()}”` : 'Hiệu ứng dựng phim'} sub="Âm thanh từ Freesound, chỉ lấy loại được dùng cho video kiếm tiền (CC0 hoặc ghi nguồn)." />
+      {switcher}
       {!enabled ? (
         <Empty title="Cần key Freesound" sub="Tạo key miễn phí ở freesound.org/apiv2/apply rồi dán vào Cài đặt." action={<button type="button" onClick={openSettings} className="btn-primary"><Settings size={18} />Mở cài đặt</button>} />
       ) : (<>
@@ -956,6 +1018,32 @@ function useGiphy(kind, q, enabled) {
   }, [kind, q]);
   useEffect(() => { if (enabled) load(0); }, [load, enabled]);
   return { ...st, more: () => load(st.offset) };
+}
+
+/* ---------- KLIPY (GIF/sticker miễn phí, hạn mức cao hơn GIPHY) ---------- */
+function useKlipy(kind, q, enabled) {
+  const [st, set] = useState({ items: [], loading: false, error: '', page: 1, more: false });
+  const load = useCallback(async (page) => {
+    const key = cfg().klipyKey; if (!key) return;
+    const qs = new URLSearchParams({ page: String(page), per_page: '24', rating: 'pg-13', locale: 'vi_VN' });
+    if (q) qs.set('q', q);
+    set(s => ({ ...s, loading: true, error: '' }));
+    try {
+      const r = await fetch(`https://api.klipy.com/api/v1/${encodeURIComponent(key)}/${kind}/${q ? 'search' : 'trending'}?` + qs);
+      if (r.status === 401 || r.status === 403) throw Object.assign(new Error('key'), { key: true });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json(); if (d.result === false) throw Object.assign(new Error('key'), { key: true });
+      const box = d.data || {}, rows = box.data || [];
+      const pickF = (f, sizes, fmts) => { for (const z of sizes) for (const t of fmts) { const v = f && f[z] && f[z][t]; if (v && v.url) return v; } return null; };
+      const items = rows.filter(x => x && x.file).map(x => {
+        const pv = pickF(x.file, ['sm', 'xs', 'md'], ['webp', 'gif']) || {}, gif = pickF(x.file, ['hd', 'md'], ['gif']) || {}, mp4 = pickF(x.file, ['hd', 'md', 'sm'], ['mp4']) || {};
+        return { id: 'k-' + (x.slug || x.id), title: x.title || 'GIF', preview: pv.url, w: +pv.width || 200, h: +pv.height || 150, gif: gif.url, mp4: mp4.url, page: null };
+      }).filter(x => x.preview);
+      set(s => ({ items: page > 1 ? [...s.items, ...items] : items, loading: false, error: '', page, more: !!box.has_next }));
+    } catch (e) { set(s => ({ ...s, loading: false, error: e.key ? 'Key KLIPY không đúng' : 'Không gọi được KLIPY, thử lại sau nhé' })); }
+  }, [kind, q]);
+  useEffect(() => { if (enabled) load(1); }, [load, enabled]);
+  return { ...st, loadMore: () => st.more && load(st.page + 1) };
 }
 
 function GifCard({ g, fav, onFav, notify, kind }) {
@@ -1003,19 +1091,38 @@ function useHomeGifs() {
 }
 
 function GifView({ q, favs, onFav, notify, openSettings, keysVer }) {
-  const [src, setSrc] = useState(() => { const v = store.get('sg-gifsrc', 'home'); return ['home', 'gifs', 'stickers'].includes(v) ? v : 'home'; });
+  const hasKlipy = !!cfg().klipyKey, hasGiphy = !!giphyUrl('gifs/trending', {});
+  const SRCS = [['home', 'Kho nhà làm'], ...(hasKlipy ? [['kgifs', 'GIF KLIPY'], ['kstickers', 'Sticker KLIPY']] : []), ...(hasGiphy || !hasKlipy ? [['gifs', 'GIF GIPHY'], ['stickers', 'Sticker GIPHY']] : [])];
+  const [src, setSrc] = useState(() => { const v = store.get('sg-gifsrc', 'home'); return SRCS.some(x => x[0] === v) ? v : 'home'; });
   useEffect(() => { store.set('sg-gifsrc', src); }, [src]);
   const [dq, setDq] = useState(q.trim());
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 400); return () => clearTimeout(t); }, [q]);
   const home = useHomeGifs();
-  const isGiphy = src !== 'home';
-  const enabled = isGiphy && !!giphyUrl('gifs/trending', {}) && keysVer >= 0;
+  const isKlipy = src === 'kgifs' || src === 'kstickers';
+  const isGiphy = src === 'gifs' || src === 'stickers';
+  const enabled = isGiphy && hasGiphy && keysVer >= 0;
   const gp = useGiphy(isGiphy ? src : 'gifs', dq, enabled);
+  const kp = useKlipy(src === 'kstickers' ? 'stickers' : 'gifs', dq, isKlipy && hasKlipy);
   const tagged = gp.items.map(g => ({ ...g, kind: src }));
   const words = norm(dq).split(/\s+/).filter(Boolean);
   const [greenOnly, setGreenOnly] = useState(false);
   const homeList = home.items.filter(g => words.every(w => g._h.includes(w)) && (!greenOnly || g.green));
-  const chips = <div className="mb-8"><Chips items={[['home', 'Kho nhà làm'], ['gifs', 'GIF GIPHY'], ['stickers', 'Sticker GIPHY']]} value={src} onChange={setSrc} /></div>;
+  const chips = <div className="mb-8"><Chips items={SRCS} value={src} onChange={setSrc} /></div>;
+  if (isKlipy) return (
+    <div>
+      <PageTitle title={dq ? `KLIPY cho “${dq}”` : src === 'kstickers' ? 'Sticker thịnh hành' : 'GIF thịnh hành'} sub="Tải MP4 để kéo thẳng vào CapCut hay Premiere. Sticker có nền trong suốt."
+        right={<span className="hidden sm:block text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">Powered by KLIPY</span>} />
+      {chips}
+      {kp.error ? <Empty title={kp.error} action={<button type="button" onClick={openSettings} className="btn-soft">Kiểm tra cài đặt</button>} />
+        : kp.loading && !kp.items.length ? <Loading />
+        : !kp.items.length ? <Empty title="Không có GIF nào" sub="Thử từ khoá khác, tiếng Anh thường ra nhiều hơn." />
+        : (<>
+          <GifGrid items={kp.items.map(g => ({ ...g, kind: src === 'kstickers' ? 'stickers' : 'gifs' }))} favs={favs} onFav={(g) => onFav(g)} notify={notify} kind={src === 'kstickers' ? 'stickers' : 'gifs'} />
+          {kp.more && <div className="flex justify-center pt-6"><button type="button" onClick={kp.loadMore} disabled={kp.loading} className="btn-soft">{kp.loading ? 'Đang tải…' : 'Xem thêm'}</button></div>}
+        </>)}
+      <p className="sm:hidden text-center text-[11px] font-semibold tracking-wide text-zinc-400 uppercase mt-8">Powered by KLIPY</p>
+    </div>
+  );
   if (!isGiphy) return (
     <div>
       <PageTitle title={dq ? `GIF cho “${dq}”` : 'Kho GIF nhà làm'} sub="GIF và clip phông xanh của kênh, tải về chèn thẳng vào video. Phông xanh thì dùng Chroma Key trong CapCut để xoá nền." />
@@ -1032,7 +1139,7 @@ function GifView({ q, favs, onFav, notify, openSettings, keysVer }) {
         right={<span className="hidden sm:block text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">Powered by GIPHY</span>} />
       {chips}
       {!enabled ? (
-        <Empty title="Cần key GIPHY" sub="Tạo key miễn phí ở developers.giphy.com rồi dán vào Cài đặt." action={<button type="button" onClick={openSettings} className="btn-primary"><Settings size={18} />Mở cài đặt</button>} />
+        <Empty title="Cần key GIPHY hoặc KLIPY" sub="Tạo key miễn phí (xem hướng dẫn Bước 8) rồi điền vào config.js, hoặc dán vào Cài đặt để dùng riêng trên máy này." action={<button type="button" onClick={openSettings} className="btn-primary"><Settings size={18} />Mở cài đặt</button>} />
       ) : gp.error ? <Empty title={gp.error} action={<button type="button" onClick={openSettings} className="btn-soft">Kiểm tra cài đặt</button>} />
         : gp.loading && !gp.items.length ? <Loading />
         : !gp.items.length ? <Empty title="Không có GIF nào" sub="Thử từ khoá khác, tiếng Anh thường ra nhiều hơn." />
@@ -1046,30 +1153,26 @@ function GifView({ q, favs, onFav, notify, openSettings, keysVer }) {
 }
 
 /* ---------- Nhạc nền ---------- */
-function useBgmCatalog() {
-  const [st, set] = useState({ items: [], ready: false });
-  useEffect(() => { getJSON('data/bgm.json').then(d => set({ ready: true, items: (d.items || []).map(x => ({ ...x, name: x.n, artist: x.a, url: x.u, dur: x.d, src: 'cc' })) })).catch(() => set({ items: [], ready: true })); }, []);
-  return st;
-}
-
 function TrackRow({ it, notify }) {
   const sp = useSP(), on = sp.isOn(it.id);
-  const credit = `"${it.name}" by ${it.artist} (${it.page}) – ${it.lic.replace('Attribution', 'CC BY')}`;
+  const credit = it.creditLine || `"${it.name}" by ${it.artist}${it.page ? ' (' + it.page + ')' : ''} – ${it.lic}`;
   const dl = () => {
     const p = proxyBase();
-    if (p) return fetchBlob(p + '/file?u=' + encodeURIComponent(it.url)).then(b => saveFile(slug(it.name) + '.mp3', b, notify)).catch(() => window.open(it.page, '_blank', 'noopener'));
-    window.open(it.page, '_blank', 'noopener'); notify('Đã mở trang bài nhạc, bấm Download ở đó nhé');
+    const ext = ((it.url.split('?')[0].match(/\.(mp3|ogg|wav|flac|m4a)$/i) || [])[1] || 'mp3').toLowerCase();
+    fetchBlob(it.url).then(b => saveFile(slug(it.name) + '.' + ext, b, notify))
+      .catch(() => p ? fetchBlob(p + '/file?u=' + encodeURIComponent(it.url)).then(b => saveFile(slug(it.name) + '.' + ext, b, notify)) : Promise.reject())
+      .catch(() => { window.open(it.page || it.url, '_blank', 'noopener'); notify('Đã mở trang bài nhạc, bấm Download ở đó nhé'); });
   };
   return (
     <div className={`srow ${on ? 'is-on' : ''}`} style={{ '--c': btnColor(it) }}>
       <PlayButton item={it} onError={() => notify('Không phát được bài này, thử mở trang gốc nhé')} />
       <div className="min-w-0 flex-1">
         <div className="srow-name">{it.name}</div>
-        <div className="text-[12.5px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">{it.artist} · {it.cat} · {fmt(it.dur)}</div>
+        <div className="text-[12.5px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">{[it.artist, it.source, it.dur ? fmt(it.dur) : null].filter(Boolean).join(' · ')}</div>
       </div>
-      <span className="hidden sm:inline-flex shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/40 text-emerald-700 dark:text-emerald-300">CC BY</span>
+      <span className="hidden sm:inline-flex shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/40 text-emerald-700 dark:text-emerald-300">{it.lic}</span>
       <div className="flex items-center shrink-0 -mr-2">
-        <IconBtn label="Copy dòng ghi nguồn" onClick={() => copyText(credit, notify, 'Đã copy dòng ghi nguồn, dán vào mô tả video nhé')}><Copy size={17} /></IconBtn>
+        {it.lic !== 'CC 0' && <IconBtn label="Copy dòng ghi nguồn" onClick={() => copyText(credit, notify, 'Đã copy dòng ghi nguồn, dán vào mô tả video nhé')}><Copy size={17} /></IconBtn>}
         <IconBtn label="Tải về" onClick={dl}><Download size={17} /></IconBtn>
       </div>
       {on && <Progress id={it.id} />}
@@ -1077,26 +1180,33 @@ function TrackRow({ it, notify }) {
   );
 }
 
+const BGM_MOODS = [['Chill', 'chill'], ['Vui nhộn', 'happy upbeat'], ['Hùng tráng', 'epic cinematic'], ['Lo-fi', 'lofi'], ['Piano', 'piano'], ['Hip-hop', 'hip hop beat'], ['Acoustic', 'acoustic guitar'], ['Buồn', 'sad'], ['Hồi hộp', 'suspense tension'], ['Điện tử', 'electronic']];
+
 function BgmView({ items, curId, playing, onPlay, onDownload, busyId, notify, q = '' }) {
-  const [tab, setTab] = useState(() => store.get('sg-bgmtab', 'cc'));
+  const [tab, setTab] = useState(() => { const v = store.get('sg-bgmtab', 'cc'); return v === 'synth' ? 'synth' : 'cc'; });
   useEffect(() => { store.set('sg-bgmtab', tab); }, [tab]);
-  const cc = useBgmCatalog();
-  const [cat, setCat] = useState('all');
-  const cats = [...new Set(cc.items.map(x => x.cat))];
-  const [len, setLen] = useState('all');
+  const [mood, setMood] = useState(BGM_MOODS[0][1]);
+  const [len, setLen] = useState('');
+  const [dq, setDq] = useState(q.trim());
+  useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 450); return () => clearTimeout(t); }, [q]);
+  const ov = useOpenverse('music', dq || mood, len, tab === 'cc');
   const ws = norm(q).split(/\s+/).filter(Boolean);
   const hitW = (txt) => { const h = norm(txt); return ws.every(w => h.includes(w)); };
-  const lenOk = (d) => len === 'all' || (len === 's' ? d < 60 : len === 'm' ? d >= 60 && d <= 180 : d > 180);
-  const list = cc.items.filter(x => (cat === 'all' || x.cat === cat) && lenOk(x.dur) && hitW(x.name + ' ' + x.artist + ' ' + x.cat));
   const synth = items.filter(x => hitW(x.name + ' ' + x.artist + ' ' + x.cat));
   const chips = <div className="mb-8"><Chips items={[['cc', 'Nhạc có giấy phép'], ['synth', 'Nhạc tự soạn']]} value={tab} onChange={setTab} /></div>;
   if (tab === 'cc') return (
     <div>
-      <PageTitle title="Nhạc nền" sub="Nhạc do người thật sáng tác, giấy phép CC BY: dùng được cho video kiếm tiền, chỉ cần ghi nguồn (bấm nút copy để lấy dòng ghi nguồn)." />
+      <PageTitle title={dq ? `Nhạc cho “${dq}”` : 'Nhạc nền'} sub="Nhạc người thật sáng tác (Jamendo, Wikimedia, Freesound…) qua Openverse, chỉ lấy loại dùng được cho video kiếm tiền. Bài cần ghi nguồn có nút copy dòng ghi nguồn." />
       {chips}
-      {cats.length > 1 && <div className="-mt-4 mb-3"><Chips items={[['all', 'Tất cả thể loại'], ...cats.map(c => [c, c])]} value={cat} onChange={setCat} /></div>}
-      <div className="mb-6"><Chips items={[['all', 'Mọi độ dài'], ['s', 'Dưới 1 phút'], ['m', '1–3 phút'], ['l', 'Trên 3 phút']]} value={len} onChange={setLen} /></div>
-      {!cc.ready ? <Loading /> : !list.length ? <Empty title={ws.length ? 'Không có bài nào khớp' : 'Chưa có bài nào'} sub={ws.length ? 'Thử từ khoá tiếng Anh như chill, piano, happy, epic.' : 'Danh sách nhạc đang được cập nhật.'} /> : <div className="slist">{list.map(it => <TrackRow key={it.id} it={it} notify={notify} />)}</div>}
+      {!dq && <div className="-mt-4 mb-3"><Chips items={BGM_MOODS.map(([l, v]) => [v, l])} value={mood} onChange={setMood} /></div>}
+      <div className="mb-6"><Chips items={[['', 'Mọi độ dài'], ['short', '30 giây – 2 phút'], ['medium', '2 – 10 phút']]} value={len} onChange={setLen} /></div>
+      {ov.error ? <Empty title={ov.error} />
+        : ov.loading && !ov.items.length ? <Loading />
+        : !ov.items.length ? <Empty title="Không có bài nào" sub="Thử từ khoá tiếng Anh như chill, piano, happy, epic." />
+        : (<>
+          <div className="slist">{ov.items.map(it => <TrackRow key={it.id} it={it} notify={notify} />)}</div>
+          {ov.more && <div className="flex justify-center pt-8"><button type="button" onClick={ov.loadMore} disabled={ov.loading} className="btn-soft">{ov.loading ? 'Đang tải…' : 'Xem thêm'}</button></div>}
+        </>)}
     </div>
   );
   return (
@@ -1431,7 +1541,7 @@ function AdminPanel({ gh, who, onLogout, notify }) {
 /* ---------- Cài đặt ---------- */
 function SettingsModal({ onClose, onSave }) {
   const cur = store.get('sg-keys', {}), site = window.SG_CONFIG || {};
-  const [v, setV] = useState({ giphyKey: cur.giphyKey || '', freesoundKey: cur.freesoundKey || '', proxy: cur.proxy || '' });
+  const [v, setV] = useState({ giphyKey: cur.giphyKey || '', klipyKey: cur.klipyKey || '', freesoundKey: cur.freesoundKey || '', proxy: cur.proxy || '' });
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const field = (id, label, hint, ph) => (
     <div className="mb-5">
@@ -1451,6 +1561,7 @@ function SettingsModal({ onClose, onSave }) {
         </div>
         <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6 leading-relaxed">Key chỉ lưu trong trình duyệt này, không gửi đi đâu ngoài GIPHY và Freesound.</p>
         {field('giphyKey', 'Key GIPHY', 'Dùng cho trang GIF. Tạo ở developers.giphy.com (chọn API).', 'Dán key vào đây')}
+        {field('klipyKey', 'Key KLIPY', 'Dùng cho trang GIF, hạn mức cao hơn GIPHY. Tạo ở partner.klipy.com.', 'Dán key vào đây')}
         {field('freesoundKey', 'Key Freesound', 'Dùng cho trang Hiệu ứng. Tạo ở freesound.org/apiv2/apply.', 'Dán key vào đây')}
         {field('proxy', 'Địa chỉ proxy (không bắt buộc)', 'Nếu đã dựng Cloudflare Worker trong thư mục worker/ thì dán link vào đây: tải mp3 MyInstants thẳng về máy, và mọi người dùng chung key Freesound. GIPHY luôn dùng key riêng ở trên.', 'https://sgfinder.ten-anh.workers.dev')}
         <a href="#/admin" onClick={onClose} className="flex items-center gap-2 text-sm font-semibold text-zinc-600 dark:text-zinc-300 hover:text-brand mb-5"><Shield size={16} />Trang quản trị (cho admin)</a>
@@ -1675,8 +1786,8 @@ function App() {
       return n;
     });
     const k0 = kind + ':' + it.id, willOn = !favs.has(k0);
-    Cloud.setFav(kind, it.id, willOn, kind === 'g' ? { id: it.id, title: it.title, preview: it.preview, w: it.w, h: it.h, gif: it.gif, mp4: it.mp4, kind: it.kind, home: it.home, file: it.file, video: it.video, green: it.green } : it.src === 'fs' ? { ...it, blob: undefined } : null);
-    if (kind === 'g' || it.src === 'fs') setFavData(d => { const n = { ...d }; if (n[k]) delete n[k]; else n[k] = kind === 'g' ? { id: it.id, title: it.title, preview: it.preview, w: it.w, h: it.h, gif: it.gif, mp4: it.mp4, kind: it.kind, home: it.home, file: it.file, video: it.video, green: it.green } : { ...it, blob: undefined }; return n; });
+    Cloud.setFav(kind, it.id, willOn, kind === 'g' ? { id: it.id, title: it.title, preview: it.preview, w: it.w, h: it.h, gif: it.gif, mp4: it.mp4, kind: it.kind, home: it.home, file: it.file, video: it.video, green: it.green } : (it.src === 'fs' || it.src === 'ov') ? { ...it, blob: undefined } : null);
+    if (kind === 'g' || it.src === 'fs' || it.src === 'ov') setFavData(d => { const n = { ...d }; if (n[k]) delete n[k]; else n[k] = kind === 'g' ? { id: it.id, title: it.title, preview: it.preview, w: it.w, h: it.h, gif: it.gif, mp4: it.mp4, kind: it.kind, home: it.home, file: it.file, video: it.video, green: it.green } : { ...it, blob: undefined }; return n; });
   };
 
   const importFiles = async (list) => {
@@ -1756,7 +1867,7 @@ function App() {
 
   let content;
   if (view === 'sound') {
-    const it = byId.get(route.id) || FS_CACHE.get(route.id) || favData['s:' + route.id];
+    const it = byId.get(route.id) || FS_CACHE.get(route.id) || OV_CACHE.get(route.id) || favData['s:' + route.id];
     const related = it ? all.filter(x => x.id !== it.id && (it.vn ? x.vn : x.cat === it.cat)).slice(0, 12) : [];
     content = <SoundPage item={it} related={related} favs={favs} onFav={toggleFav} notify={notify} />;
   } else if (view === 'vn' || view === 'world') {

@@ -254,10 +254,16 @@ Hai key này miễn phí, để công khai trong `config.js` (ai mở mã nguồ
 3. App name: `SGFinder`, mô tả: `Thư viện GIF cho người làm video` → tick đồng ý → **Create App**.
 4. Chép **API Key**. Key miễn phí chỉ được 100 lượt tìm mỗi giờ cho cả web.
 
-**Freesound (mục Hiệu ứng):**
+**KLIPY (mục GIF → GIF KLIPY / Sticker KLIPY, nên dùng thay GIPHY):**
+
+1. Vào https://partner.klipy.com → đăng ký bằng email hoặc Google.
+2. Tạo app mới tên `SGFinder`, nền tảng **Web**, link `https://qtienn1410.github.io/sgfinder/`.
+3. Chép **Test API key** (100 lượt mỗi phút, đủ dùng lúc đầu). Khi web đông người, bấm **Request production key** trong trang quản lý (miễn phí cho dự án nhỏ).
+
+**Freesound (mục Hiệu ứng, không bắt buộc vì đã có Openverse):**
 
 1. Tạo tài khoản ở https://freesound.org và xác nhận email.
 2. Vào https://freesound.org/apiv2/apply → Name `SGFinder`, Description `Tìm hiệu ứng âm thanh cho người làm video`, URL `https://qtienn1410.github.io/sgfinder/` → tick đồng ý → **Request new access credentials**.
 3. Chép cột **Client secret/Api key** (không phải Client id).
 
-**Điền vào web:** mở `config.js` trên GitHub → cây bút → dán vào `giphyKey: '...'` và `freesoundKey: '...'` → **Commit changes**. 1–2 phút sau mục GIF và Hiệu ứng chạy cho mọi người.
+**Điền vào web:** mở `config.js` trên GitHub → cây bút → dán vào `klipyKey: '...'`, `giphyKey: '...'`, `freesoundKey: '...'` (key nào không có thì để trống) → **Commit changes**. 1–2 phút sau mục GIF và Hiệu ứng chạy cho mọi người.

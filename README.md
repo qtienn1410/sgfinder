@@ -10,11 +10,11 @@ Chạy trên GitHub Pages. Mã giao diện nằm ở `src/app.jsx` (React + Tail
 
 - **Việt Nam:** hơn 1.800 sound meme tiếng Việt từ MyInstants, xếp theo độ hot.
 - **Thịnh hành:** khoảng 4.000 sound quốc tế, lọc theo Meme, Gaming, Anime, Hiệu ứng…
-- **Hiệu ứng:** tìm SFX dựng phim trên Freesound (whoosh, pop, chuyển cảnh…), chỉ lấy loại CC0 hoặc CC BY nên dùng được cho video kiếm tiền. Loại CC BY có nút copy dòng ghi nguồn.
+- **Hiệu ứng:** tìm SFX qua Openverse (không cần key), hoặc trên Freesound khi có key (whoosh, pop, chuyển cảnh…), chỉ lấy loại CC0 hoặc CC BY nên dùng được cho video kiếm tiền. Loại CC BY có nút copy dòng ghi nguồn.
 - **GIF:** hai nguồn tách riêng:
   - **Kho nhà làm:** GIF/clip lưu ngay trong repo (thư mục `gifs/`), không cần key. Có sẵn 3 GIF phông xanh: Đăng ký kênh, Bấm chuông, Còn tiếp.
-  - **GIPHY:** GIF và sticker nền trong suốt, tải được MP4 để kéo thẳng vào CapCut, Premiere. GIPHY không cho tải về lưu lại trên repo, nên chỉ tìm và tải lẻ từng cái.
-- **Nhạc nền:** nhạc người thật sáng tác từ ccMixter, giấy phép CC BY (dùng được cho video kiếm tiền, nhớ ghi nguồn: có nút copy dòng ghi nguồn), cùng nhạc tự soạn bằng Web Audio tải ra WAV.
+  - **KLIPY / GIPHY:** GIF và sticker nền trong suốt (cần key, KLIPY cho nhiều lượt hơn), tải được MP4 để kéo thẳng vào CapCut, Premiere. GIPHY không cho tải về lưu lại trên repo, nên chỉ tìm và tải lẻ từng cái.
+- **Nhạc nền:** tìm nhạc người thật sáng tác qua Openverse (Jamendo, Wikimedia, Freesound…), chỉ lấy loại dùng được cho video kiếm tiền, có nút copy dòng ghi nguồn; cùng nhạc tự soạn bằng Web Audio tải ra WAV. Không cần key.
 - **Đã lưu:** sound và GIF đã thả tim, cùng mp3 tự thêm từ máy (lưu trong trình duyệt).
 
 Mỗi sound có trang riêng với nút tải mp3, **báo sound lỗi** (khách mở báo lỗi trên GitHub, admin xem và đánh dấu xong ở tab Báo lỗi của Trang quản trị), **cắt sound** (chọn đoạn, nghe thử, tải .wav), chia sẻ, và sound liên quan. Link chia sẻ dạng `…/s/<id>/` hiện đúng tên sound khi gửi qua Messenger/Discord.
@@ -43,7 +43,6 @@ Không bao giờ commit key thật vào repo nếu không muốn người khác 
 - `data/myinstants.json`: danh sách sound MyInstants (tên, file mp3, màu nút). Tạo bằng `python3 scripts/crawl_myinstants.py`; GitHub Action `crawl-myinstants.yml` tự chạy mỗi tuần. File mp3 vẫn nằm trên MyInstants.
 - `sounds/`: hơn 1.600 mp3 tiếng Việt lưu sẵn trong repo (tải về được ngay, không cần Worker). Thêm sound bằng Trang quản trị, hoặc bỏ mp3 vào `sounds/` và thêm một dòng vào `sounds/index.json`.
 - `s/`: trang chia sẻ cho từng sound, tạo bằng `scripts/build_share_pages.py`. `scripts/loudness.py` đo độ to để cân âm lượng. Action `sounds.yml` tự chạy cả hai khi có sound mới.
-- `data/bgm.json`: danh sách nhạc CC BY từ ccMixter, tạo bằng `scripts/crawl_bgm.py`, chạy chung Action hằng tuần.
 
 ## Tài khoản (Supabase)
 

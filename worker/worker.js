@@ -10,7 +10,7 @@
 //    và biến ALLOW_ORIGIN = https://qtienn1410.github.io (địa chỉ trang SGFinder).
 //  - Dán link worker (https://...workers.dev) vào ô "Địa chỉ proxy" trong Cài đặt hoặc config.js.
 
-const FILE_HOSTS = [/^www\.myinstants\.com$/, /^cdn\.freesound\.org$/, /^ccmixter\.org$/];
+const FILE_HOSTS = [/^www\.myinstants\.com$/, /^cdn\.freesound\.org$/, /^prod-\d+\.storage\.jamendo\.com$/, /^upload\.wikimedia\.org$/];
 
 export default {
   async fetch(req, env) {
