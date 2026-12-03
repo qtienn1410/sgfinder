@@ -526,6 +526,7 @@ function parseRoute() {
   const [a, ...rest] = h.split('/');
   if (a === 's' && rest.length) return { view: 'sound', id: rest.join('/') };
   if (a === 'admin') return { view: 'admin' };
+  if (['about', 'credits', 'privacy'].includes(a)) return { view: a };
   if (NAV.some(n => n.id === a)) return { view: a };
   return { view: 'vn' };
 }
@@ -1391,7 +1392,7 @@ function CloudReports({ notify }) {
             {r.note && <div className="text-[13px] mt-1 break-words">{r.note}</div>}
             <div className="text-xs text-zinc-400 mt-1">{new Date(r.created_at).toLocaleString('vi-VN')}</div>
           </div>
-          <a href={'#/s/' + encodeURIComponent(r.sound_id)} className="btn-soft !h-9 !px-3 text-sm shrink-0">Mở sound</a>
+          {r.sound_id !== FEEDBACK_ID && <a href={'#/s/' + encodeURIComponent(r.sound_id)} className="btn-soft !h-9 !px-3 text-sm shrink-0">Mở sound</a>}
           <button type="button" onClick={() => done(r)} className="btn-primary !h-9 !px-3 text-sm shrink-0"><Check size={16} />Xong</button>
         </div>
       ))}
@@ -1925,6 +1926,140 @@ function SeasonBand({ id, all, favs, onFav, notify, fxOn, setFxOn }) {
   );
 }
 
+/* ============ Cuối trang, trang thông tin, góp ý chung ============ */
+const FEEDBACK_ID = 'gop-y';
+const FEEDBACK_REASONS = ['Web bị lỗi', 'Xin thêm sound', 'Gợi ý tính năng', 'Báo bản quyền / xin gỡ', 'Khác'];
+function FeedbackModal({ onClose, notify }) {
+  const [picked, setPicked] = useState([]), [note, setNote] = useState(''), [busy, setBusy] = useState(false);
+  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  const ok = picked.length > 0 && note.trim().length >= 3;
+  const send = async () => {
+    setBusy(true);
+    try { await Cloud.report({ id: FEEDBACK_ID, name: 'Góp ý chung' }, picked, note.trim().slice(0, 500)); notify('Đã gửi, cảm ơn bạn nha!'); onClose(); }
+    catch (e) { setBusy(false); notify('Gửi chưa được, thử lại sau nhé'); }
+  };
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label="Góp ý / báo lỗi" className="w-full sm:max-w-md bg-white dark:bg-[#1a1c22] rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}>
+        <div className="flex items-center justify-between mb-1"><h2 className="text-xl font-bold">Góp ý / báo lỗi</h2><IconBtn label="Đóng" onClick={onClose}><X size={20} /></IconBtn></div>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-5 leading-relaxed">Lỗi ở một sound cụ thể thì mở trang sound đó và bấm <b>Báo sound lỗi</b> sẽ nhanh hơn.</p>
+        <div className="grid grid-cols-2 gap-2 mb-4">
+          {FEEDBACK_REASONS.map(r => { const on = picked.includes(r); return (
+            <button key={r} type="button" aria-pressed={on} onClick={() => setPicked(p => on ? p.filter(x => x !== r) : [...p, r])}
+              className={`text-left text-sm px-3 py-2.5 rounded-xl border transition ${on ? 'border-brand bg-red-50 dark:bg-red-500/10 font-semibold' : 'border-zinc-200 dark:border-white/10'}`}>{r}</button>); })}
+        </div>
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={4} placeholder="Bạn muốn nói gì với SGFinder? Muốn được trả lời thì để lại email hoặc Facebook." className="input !h-auto py-3 mb-5 resize-none" aria-label="Nội dung góp ý" />
+        <button type="button" disabled={!ok || busy} onClick={send} className="btn-primary w-full justify-center disabled:opacity-50">{busy ? 'Đang gửi…' : 'Gửi góp ý'}</button>
+      </div>
+    </div>, document.body);
+}
+
+const INFO_VIEWS = ['about', 'credits', 'privacy'];
+function InfoSection({ title, children }) {
+  return <section className="mb-9"><h2 className="text-[17px] font-bold mb-3">{title}</h2><div className="text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 space-y-3">{children}</div></section>;
+}
+function InfoPage({ kind, onFeedback }) {
+  const fb = <button type="button" onClick={onFeedback} className="text-brand font-semibold underline underline-offset-2">Góp ý / báo lỗi</button>;
+  if (kind === 'credits') return (
+    <div className="max-w-2xl">
+      <PageTitle title="Nguồn & ghi công" sub="SGFinder gom sound, hiệu ứng, GIF và nhạc từ các nguồn dưới đây. Bản quyền thuộc về người tạo." />
+      <InfoSection title="Sound meme">
+        <p><a className="underline" href="https://www.myinstants.com" target="_blank" rel="noopener">MyInstants</a>: danh sách sound meme Việt Nam và thế giới. Mỗi trang sound có link <b>Nguồn: MyInstants</b> về trang gốc. Một phần sound được lưu sẵn trong kho của SGFinder để phát ổn định hơn.</p>
+      </InfoSection>
+      <InfoSection title="Hiệu ứng và nhạc">
+        <p><a className="underline" href="https://freesound.org" target="_blank" rel="noopener">Freesound</a> và <a className="underline" href="https://openverse.org" target="_blank" rel="noopener">Openverse</a>: chỉ lấy âm thanh giấy phép CC0 hoặc CC BY (dùng được cho mục đích thương mại). Sound CC BY có nút copy dòng ghi nguồn, nhớ dán vào mô tả video.</p>
+        <p>Nhạc nền: một phần do SGFinder tự tạo bằng code (dùng thoải mái), phần còn lại ghi rõ tác giả và giấy phép ngay trong danh sách.</p>
+      </InfoSection>
+      <InfoSection title="GIF">
+        <p>Tìm GIF qua <b>Powered by GIPHY</b> và <b>Powered by KLIPY</b>; file vẫn nằm trên máy chủ của họ. Kho GIF nhà làm là GIF của SGFinder.</p>
+      </InfoSection>
+      <InfoSection title="Giao diện">
+        <p>Font Be Vietnam Pro (Google Fonts), icon Lucide, giao diện viết bằng React và Tailwind CSS, chạy trên GitHub Pages và Supabase.</p>
+      </InfoSection>
+      <InfoSection title="Bạn là chủ sở hữu và muốn gỡ?">
+        <p>Gửi qua {fb}, chọn <b>Báo bản quyền / xin gỡ</b> và ghi tên sound hoặc link. SGFinder sẽ gỡ sớm.</p>
+      </InfoSection>
+    </div>
+  );
+  if (kind === 'privacy') return (
+    <div className="max-w-2xl">
+      <PageTitle title="Quyền riêng tư" sub="SGFinder lưu những gì, ở đâu, và cách bạn xoá." />
+      <InfoSection title="Không đăng nhập">
+        <p>Sound đã lưu, mp3 bạn tự thêm, âm lượng và các cài đặt chỉ nằm trong trình duyệt của bạn. Xoá dữ liệu trình duyệt là mất hết.</p>
+        <p>Mỗi lần bấm phát, SGFinder đếm thêm một lượt cho sound đó để làm bảng <b>Top tuần</b>. Lượt đếm không gắn với bạn.</p>
+      </InfoSection>
+      <InfoSection title="Khi đăng nhập Google">
+        <p>SGFinder lưu email, tên và ảnh đại diện Google của bạn, sound đã lưu, mp3 bạn tải lên (tối đa 5 MB mỗi file), lịch sử bấm và cài đặt, để dùng được trên mọi máy và gợi ý sound hợp gu.</p>
+        <p>Dữ liệu nằm trên máy chủ Supabase đặt ở nước ngoài (Nhật Bản). Mỗi người chỉ đọc được dữ liệu của chính mình; mp3 tải lên để riêng tư, không công khai.</p>
+        <p>Mục gợi ý “người cùng gu” chỉ dùng số đếm gộp từ ít nhất 2 người, không cho ai biết bạn đã lưu sound nào.</p>
+      </InfoSection>
+      <InfoSection title="Báo lỗi và góp ý">
+        <p>Báo sound lỗi và góp ý không gắn với tài khoản. Chỉ admin của SGFinder đọc được. Đừng ghi thông tin riêng tư vào đó nếu không cần.</p>
+      </InfoSection>
+      <InfoSection title="Xoá dữ liệu">
+        <p>Bấm ảnh đại diện ở góc trên → <b>Xoá tài khoản và dữ liệu</b>. Toàn bộ dữ liệu trên máy chủ, kể cả mp3 tải lên, bị xoá ngay và không khôi phục được.</p>
+        <p>Có câu hỏi thì gửi qua {fb}.</p>
+      </InfoSection>
+    </div>
+  );
+  return (
+    <div className="max-w-2xl">
+      <PageTitle title="Giới thiệu SGFinder" sub="Bảng nút sound meme, hiệu ứng, GIF và nhạc nền cho người làm video." />
+      <InfoSection title="SGFinder là gì">
+        <p>Chỗ tìm nhanh sound meme tiếng Việt và thế giới, hiệu ứng, GIF và nhạc nền để chèn vào video. Bấm là nghe, bấm <b>Tải mp3</b> là có file. Miễn phí, không cần đăng ký.</p>
+        <p>SGFinder do <b>Tiến</b> và <b>Minto</b> làm và vận hành.</p>
+      </InfoSection>
+      <InfoSection title="Mẹo dùng nhanh">
+        <ul className="list-disc pl-5 space-y-1.5">
+          <li>Bấm nút tròn để nghe, bấm lần nữa để dừng. Phím <kbd className="kbd">Esc</kbd> dừng tất cả.</li>
+          <li>Bấm tim để lưu. 9 sound đã lưu đầu tiên phát được bằng phím <kbd className="kbd">1</kbd> đến <kbd className="kbd">9</kbd>.</li>
+          <li>Kéo thả file mp3 vào trang để thêm sound của riêng bạn.</li>
+          <li>Đăng nhập Google để giữ sound đã lưu trên mọi máy.</li>
+        </ul>
+      </InfoSection>
+      <InfoSection title="Cách báo sound lỗi">
+        <ol className="list-decimal pl-5 space-y-1.5">
+          <li>Bấm vào <b>tên sound</b> để mở trang của sound đó.</li>
+          <li>Bấm <b>Báo sound lỗi</b> ở dưới các nút Tải, Lưu, Chia sẻ.</li>
+          <li>Chọn lý do (không phát được, sai tên, sai thể loại, trùng…), ghi thêm nếu cần, rồi bấm <b>Gửi báo lỗi</b>.</li>
+        </ol>
+        <p>Không cần đăng nhập. Admin sẽ xem và sửa. Lỗi chung của web hay muốn xin thêm sound thì dùng {fb}.</p>
+      </InfoSection>
+    </div>
+  );
+}
+
+function SiteFooter({ onFeedback }) {
+  const col = (title, links) => (
+    <div>
+      <div className="text-xs font-bold tracking-wide text-zinc-400 mb-3">{title}</div>
+      <ul className="space-y-2.5 text-[14px] font-semibold">
+        {links.map(([label, href, onClick]) => <li key={label}>{onClick
+          ? <button type="button" onClick={onClick} className="hover:text-brand text-left">{label}</button>
+          : <a href={href} className="hover:text-brand" {...(/^https?:/.test(href) ? { target: '_blank', rel: 'noopener' } : {})}>{label}</a>}</li>)}
+      </ul>
+    </div>
+  );
+  return (
+    <footer className="mt-20 border-t border-zinc-200/70 dark:border-white/10">
+      <div className="max-w-[1080px] mx-auto px-4 pt-10 pb-8 grid gap-8 grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
+        <div className="col-span-2 lg:col-span-1 max-w-sm">
+          <a href="#/vn" className="inline-flex items-center gap-2 mb-3" aria-label="SGFinder, về trang chính">
+            <img src="favicon.svg" alt="" width="32" height="32" className="w-8 h-8" />
+            <span className="text-[19px] font-black tracking-tight"><span className="text-brand">SG</span>Finder</span>
+          </a>
+          <p className="text-[14px] text-zinc-600 dark:text-zinc-400 leading-relaxed">Sound meme, hiệu ứng, GIF và nhạc nền cho người làm video. Bấm là nghe, tải về dùng ngay.</p>
+          <p className="text-[13px] text-zinc-500 mt-3">Tiến và Minto làm và vận hành. <a href="#/about" className="underline underline-offset-2">Xem thêm</a></p>
+        </div>
+        {col('KHÁM PHÁ', NAV.map(n => [n.label, '#/' + n.id]))}
+        {col('CỘNG ĐỒNG', [['Góp ý / báo lỗi', null, onFeedback], ['Cách báo sound lỗi', '#/about'], ['Mã nguồn trên GitHub', 'https://github.com/qtienn1410/sgfinder']])}
+        {col('THÔNG TIN', [['Giới thiệu', '#/about'], ['Nguồn & ghi công', '#/credits'], ['Quyền riêng tư', '#/privacy']])}
+      </div>
+      <div className="max-w-[1080px] mx-auto px-4 pb-10 text-xs text-zinc-400">© {new Date().getFullYear()} SGFinder · Sound, GIF và nhạc thuộc bản quyền của người tạo, xem <a href="#/credits" className="underline">Nguồn & ghi công</a>.</div>
+    </footer>
+  );
+}
+
 function App() {
   const [route, setRoute] = useState(parseRoute);
   const [vnMode, setVnMode] = useState('hot');
@@ -1935,6 +2070,7 @@ function App() {
   const [limit, setLimit] = useState(PAGE);
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   const season = useSeason();
+  const [feedback, setFeedback] = useState(false);
   const [fxOn, setFxOn] = useState(() => store.get('sg-fx', true) !== false);
   const setFx = (v) => { setFxOn(v); store.set('sg-fx', v); };
   const [favs, setFavs] = useState(() => new Set(store.get('sg-favs2', [])));
@@ -2110,6 +2246,7 @@ function App() {
   } else if (view === 'sfx') content = <SfxView layout={layout} setLayout={setLayout} q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'s' + keysVer} />;
   else if (view === 'gif') content = <GifView q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'g' + keysVer} />;
   else if (view === 'admin') content = <AdminView notify={notify} />;
+  else if (INFO_VIEWS.includes(view)) content = <InfoPage kind={view} onFeedback={() => setFeedback(true)} />;
   else if (view === 'bgm') content = <BgmView q={q} notify={notify} items={BGM} curId={curId} playing={playing} onPlay={toggleTrack} onDownload={downloadBgm} busyId={busyId} />;
   else {
     const savedSounds = savedAll.filter(i => !words.length || hit(i));
@@ -2179,6 +2316,8 @@ function App() {
         {cat_.error && (view === 'vn' || view === 'world') && <p className="text-sm text-zinc-500 mb-6">Chưa tải được danh sách MyInstants, đang hiện sound có sẵn trong kho.</p>}
         {content}
       </main>
+      <SiteFooter onFeedback={() => setFeedback(true)} />
+      {feedback && <FeedbackModal onClose={() => setFeedback(false)} notify={notify} />}
       </LayoutCtx.Provider>
 
 
