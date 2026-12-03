@@ -1474,7 +1474,7 @@ function LoginModal({ onClose, notify }) {
         <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed mb-4">Đăng nhập để giữ sound đã lưu, mp3 của bạn, lịch sử bấm và cài đặt, dùng được trên mọi máy. Sound bạn hay dùng giúp web gợi ý chuẩn hơn.</p>
         <label className="flex items-start gap-3 text-sm leading-relaxed mb-6 cursor-pointer">
           <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-1 w-4 h-4 shrink-0 accent-[#ef3b3b]" />
-          <span>Tôi đồng ý cho SGFinder lưu email, sound đã lưu, mp3 tải lên và lịch sử bấm của tôi trên máy chủ Supabase đặt tại <b>Tokyo (Nhật Bản)</b>. Tôi có thể xoá tài khoản và toàn bộ dữ liệu bất cứ lúc nào.</span>
+          <span>Tôi đồng ý cho SGFinder lưu email, sound đã lưu, mp3 tải lên và lịch sử bấm của tôi. Tôi có thể xoá tài khoản và toàn bộ dữ liệu bất cứ lúc nào.</span>
         </label>
         <button type="button" disabled={!ok || busy} onClick={go} className="btn-primary w-full justify-center disabled:opacity-50">{busy ? 'Đang mở Google…' : 'Đăng nhập bằng Google'}</button>
       </div>
