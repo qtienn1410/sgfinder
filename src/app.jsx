@@ -2064,7 +2064,7 @@ function SiteFooter({ onFeedback }) {
 }
 
 /* ============ Câu hôm nay ============
-   data/quotes.json: { t: 'tip' | 'quote', text, season?, by? } (by mặc định là 'SG Tiến'). Mỗi ngày một câu, ai vào cũng thấy giống nhau.
+   data/quotes.json: { t: 'tip' | 'quote', text, season? }. Mỗi ngày một câu, ai vào cũng thấy giống nhau.
    Ngày chẵn là mẹo edit, ngày lẻ là câu động lực; trong dịp lễ, cứ 3 ngày có 1 ngày dùng câu của mùa đó. */
 function pickDaily(list, season, d = new Date()) {
   const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5);
@@ -2088,7 +2088,6 @@ function DailyLine({ season }) {
       <div className="min-w-0">
         <div className="text-[12.5px] font-semibold text-zinc-500 dark:text-zinc-400">{tip ? 'Mẹo edit hôm nay' : 'Câu hôm nay'}</div>
         <p className="text-[15px] leading-snug mt-0.5 text-balance">{it.text}</p>
-        <div className="text-[12.5px] text-zinc-400 mt-1">— {it.by || 'SG Tiến'}</div>
       </div>
     </div>
   );
