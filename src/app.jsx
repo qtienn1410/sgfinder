@@ -343,6 +343,7 @@ const SP = {
   setVol(v) { this.vol = v; store.set('sg-sfxvol', v); this.map.forEach(a => { a.volume = v * (a._g || 1); }); this.emit(); },
   toggle(item, onErr) {
     if (this.map.has(item.id)) { this.stop(item.id); return; }
+    if (item.src === 'mi' || item.src === 'repo') History.record(item.id);
     const a = new Audio(item.local || item.url);
     a.preload = 'auto';
     a._g = Math.min(1, Math.max(0.05, +item.g || 1));
@@ -402,6 +403,95 @@ function useCatalog() {
     });
   }, []);
   return state;
+}
+
+/* ============ Gợi ý sound theo thói quen ============
+   Tín hiệu: sound đã lưu (nặng nhất) + sound hay bấm (đếm số lần, phai dần theo thời gian, nửa đời 14 ngày).
+   Mỗi sound được tả bằng: các từ trong tên (bỏ dấu), thể loại, có phải sound tiếng Việt không.
+   1. Dựng "khẩu vị": cộng trọng số các từ (nhân IDF để từ hiếm có giá trị hơn), thể loại, tỉ lệ sound Việt.
+   2. Chấm điểm mọi sound chưa lưu: khớp từ (chuẩn hoá theo độ dài tên) + khớp thể loại + khớp Việt/quốc tế + độ hot.
+   3. Chọn ra danh sách đa dạng (MMR): sound nào quá giống sound đã chọn thì bị trừ điểm, để không ra 10 bản "bruh".
+   Chạy hoàn toàn trên máy người dùng; khi có Supabase sẽ đồng bộ lịch sử giữa các máy. */
+const History = {
+  KEY: 'sg-plays', MAX: 400,
+  get() { const h = store.get(this.KEY, {}); return h && typeof h === 'object' ? h : {}; },
+  record(id) {
+    const h = this.get(), now = Date.now(), cur = h[id] || { n: 0, t: 0 };
+    h[id] = { n: cur.n + 1, t: now };
+    const ids = Object.keys(h);
+    if (ids.length > this.MAX) ids.sort((a, b) => h[a].t - h[b].t).slice(0, ids.length - this.MAX).forEach(k => delete h[k]);
+    store.set(this.KEY, h);
+  },
+};
+const STOP = new Set(['the', 'a', 'an', 'of', 'and', 'to', 'in', 'on', 'is', 'it', 'for', 'sound', 'sounds', 'effect', 'effects', 'sfx', 'meme', 'memes', 'hd', 'mp3', 'audio', 'original', 'version', 'remix', 'tiktok', 'full', 'song', 'music', 'la', 'cai', 'cua', 'va', 'thi', 'ma', 'nay', 'do', 'nhe', 'nha', 'oi', 'am', 'thanh', 'nhac', 'hieu', 'ung']);
+const tokens = (name) => [...new Set(norm(name).split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOP.has(w) && !/^\d+$/.test(w)))];
+const HALF_LIFE = 14 * 864e5;
+
+function buildIndex(all) {
+  const df = new Map(), toks = new Map();
+  all.forEach(it => { const t = tokens(it.name); toks.set(it.id, t); t.forEach(w => df.set(w, (df.get(w) || 0) + 1)); });
+  const N = all.length || 1, idf = new Map();
+  df.forEach((c, w) => idf.set(w, Math.log(1 + N / c)));
+  return { toks, idf };
+}
+
+function recommend(all, idx, favIds, hist, k = 12) {
+  const byId = new Map(all.map(it => [it.id, it])), now = Date.now();
+  const signals = [];
+  favIds.forEach(id => byId.has(id) && signals.push([id, 3]));
+  Object.entries(hist).forEach(([id, h]) => { if (byId.has(id)) signals.push([id, Math.log2(1 + h.n) * Math.pow(0.5, (now - h.t) / HALF_LIFE)]); });
+  if (signals.filter(([, w]) => w > 0.2).length < 2) return null;
+  const prof = new Map(), cats = new Map(); let vnW = 0, totW = 0;
+  signals.forEach(([id, w]) => {
+    const it = byId.get(id), t = idx.toks.get(id) || [];
+    t.forEach(x => prof.set(x, (prof.get(x) || 0) + w * (idx.idf.get(x) || 1) / Math.sqrt(t.length || 1)));
+    if (it.cat) cats.set(it.cat, (cats.get(it.cat) || 0) + w);
+    vnW += it.vn ? w : 0; totW += w;
+  });
+  const pmax = Math.max(1e-6, ...prof.values()), cmax = Math.max(1e-6, ...cats.values()), vnRatio = vnW / (totW || 1);
+  const seen = new Set([...favIds, ...Object.keys(hist)]); // đã lưu hoặc đã bấm rồi thì không gợi ý lại
+  const scored = [];
+  for (const it of all) {
+    if (seen.has(it.id)) continue;
+    const t = idx.toks.get(it.id) || [];
+    let m = 0; t.forEach(x => { const v = prof.get(x); if (v) m += v * (idx.idf.get(x) || 1); });
+    m = m / pmax / Math.sqrt(t.length || 1);
+    const c = it.cat ? (cats.get(it.cat) || 0) / cmax : 0;
+    const v = it.vn ? vnRatio : 1 - vnRatio;
+    const rank = it.vn ? it.tvn : it.tg, pop = rank ? 1 / (1 + rank / 15) : 0;
+    const score = 1.0 * Math.min(m, 3) + 0.5 * c + 0.45 * v + 0.35 * pop + 0.05 * Math.random();
+    scored.push([score, it]);
+  }
+  scored.sort((a, b) => b[0] - a[0]);
+  const pool = scored.slice(0, 80), out = [], outT = [];
+  const jac = (a, b) => { if (!a.length || !b.length) return 0; const B = new Set(b); let i = 0; a.forEach(x => B.has(x) && i++); return i / (a.length + b.length - i); };
+  while (out.length < k && pool.length) {
+    let best = 0, bestV = -1e9;
+    pool.forEach(([sc, it], i) => { const t = idx.toks.get(it.id) || []; const sim = Math.max(0, ...outT.map(o => jac(t, o))); const val = sc - 1.2 * sim; if (val > bestV) { bestV = val; best = i; } });
+    const [, it] = pool.splice(best, 1)[0]; out.push(it); outT.push(idx.toks.get(it.id) || []);
+  }
+  const topWord = [...prof.entries()].sort((a, b) => b[1] - a[1]).map(([w]) => w)[0];
+  return { items: out, hint: topWord };
+}
+
+function RecoStrip({ all, favs, notify, onFav, layout }) {
+  const idx = useMemo(() => buildIndex(all), [all]);
+  const [seed, setSeed] = useState(0);
+  const favIds = useMemo(() => [...favs].filter(k => k.startsWith('s:')).map(k => k.slice(2)), [favs]);
+  const res = useMemo(() => all.length ? recommend(all, idx, favIds, History.get()) : null, [all, idx, favIds, seed]);
+  if (!res || !res.items.length) return null;
+  return (
+    <section className="mb-12 pb-10 border-b border-zinc-200/70 dark:border-white/10">
+      <div className="flex items-end justify-between gap-4 mb-6">
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold">Gợi ý cho bạn</h2>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Dựa trên sound bạn đã lưu và hay bấm.</p>
+        </div>
+        <button type="button" onClick={() => setSeed(x => x + 1)} className="btn-soft !h-10 !px-4 shrink-0" title="Đổi gợi ý khác"><RefreshCw size={16} /><span className="hidden sm:inline">Đổi gợi ý</span></button>
+      </div>
+      <SoundGrid items={res.items.slice(0, window.innerWidth < 640 ? 6 : layout === 'list' ? 8 : 12)} favs={favs} onFav={onFav} notify={notify} />
+    </section>
+  );
 }
 
 /* ============ Đường dẫn trong trang (#/vn, #/s/<id>…) ============ */
@@ -1417,6 +1507,7 @@ function App() {
       <PageTitle title={title} sub={sub} right={<div className="flex items-center gap-2">
         <button type="button" className="btn-soft !h-10 !px-4" title="Phát một sound ngẫu nhiên" onClick={() => { if (!list.length) return; const it = list[Math.floor(Math.random() * list.length)]; SP.toggle(it, () => notify('Không phát được "' + it.name + '"')); notify('🎲 ' + it.name); }}><Shuffle size={16} /><span className="hidden sm:inline">Ngẫu nhiên</span></button>
         <LayoutToggle value={layout} onChange={setLayout} /></div>} />
+      {(view === 'vn' && vnMode === 'hot' || view === 'world' && cat === 'all') && !words.length && cat_.ready && <RecoStrip all={all} favs={favs} notify={notify} onFav={toggleFav} layout={layout} />}
       {view === 'vn' && !words.length && <div className="mb-8"><Chips items={[['hot', 'Đang hot'], ['new', 'Trong kho, mới thêm trước']]} value={vnMode} onChange={setVnMode} /></div>}
       {view === 'world' && <div className="mb-8"><Chips items={[['all', 'Tất cả'], ...SOUND_CATS.map(c => [c, c])]} value={cat} onChange={setCat} /></div>}
       {!cat_.ready ? <Loading /> : !list.length ? <Empty title="Không tìm thấy sound nào" sub={view === 'vn' ? 'Thử tìm ở mục Thịnh hành hoặc Hiệu ứng.' : 'Thử từ khoá khác nhé.'} /> : (<>
