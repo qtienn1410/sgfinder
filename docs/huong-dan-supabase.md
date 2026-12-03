@@ -201,4 +201,4 @@ Nhắn "xong Supabase" là được. Phần còn lại (nút đăng nhập, đ�
 ### Lưu ý
 
 - Gói miễn phí: project không ai dùng 7 ngày sẽ bị **tạm dừng**. Web sẽ có GitHub Action ghé thăm định kỳ để tránh. Nếu lỡ bị dừng: vào supabase.com → project → **Restore**.
-- Máy chủ ở Singapore nên dữ liệu người dùng được lưu ở nước ngoài. Web sẽ ghi rõ điều này ở màn hình đăng nhập và cho người dùng tự xoá tài khoản.
+- Project đang chạy ở Tokyo (Nhật Bản, ap-northeast-1) nên dữ liệu người dùng được lưu ở nước ngoài. Web sẽ ghi rõ điều này ở màn hình đăng nhập và cho người dùng tự xoá tài khoản.
