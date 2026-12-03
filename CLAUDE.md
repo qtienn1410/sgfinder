@@ -1,0 +1,33 @@
+# SGFinder – ghi chú cho Claude
+
+Web bảng nút sound meme, hiệu ứng, GIF và nhạc nền cho người làm video. Chủ repo: Tiến (qtienn1410). Admin: Tiến và Minto (mangomint1805). Trả lời bằng tiếng Việt, ngắn gọn.
+
+## Cách làm việc
+
+- Đẩy thẳng lên `main`, không mở PR. Trước khi đẩy: `git pull --rebase`; nếu chỉ xung đột ở `app.js`, `app.css`, `index.html` (file dịch) thì lấy bản trên `main` rồi chạy lại `npm run build`.
+- Sửa giao diện ở `src/app.jsx`, rồi `npm install && npm run build`. Không sửa tay `app.js`, `app.css` (Action `build.yml` cũng tự dịch lại khi đẩy `src/`).
+- Kiểm tra trước khi báo xong: chạy `python3 -m http.server 8000`, mở ở 390px và ~1200px, chụp ảnh, xem console không lỗi.
+- Ghi commit bằng tiếng Việt, nói rõ đổi gì.
+
+## Cấu trúc
+
+- `src/app.jsx`: toàn bộ giao diện React (một file). `index.html`: khung trang, CSS riêng (nút arcade `.mbtn`, `.srow`…).
+- `config.js`: key công khai (KLIPY, GIPHY, Freesound, Supabase URL + publishable key). Chỉ để key miễn phí/công khai ở đây; không bao giờ đưa key `secret`/`service_role`.
+- `data/myinstants.json`: danh sách ~6.000 sound, tạo bằng `scripts/crawl_myinstants.py` (Action hằng tuần). `sounds/`: ~1.600 mp3 trong repo, `sounds/index.json` (có trường `mi` = tên file gốc MyInstants, `g` = hệ số cân âm lượng).
+- `gifs/`: Kho GIF nhà làm; `gifs/index.json` do `scripts/build_gif_index.py` tạo.
+- `s/<id>/`: trang chia sẻ từng sound, do `scripts/build_share_pages.py` tạo.
+- `supabase/functions/file/`: Edge Function tải hộ file (nút Tải). `worker/`: Cloudflare Worker thay thế (không bắt buộc).
+- `docs/huong-dan-supabase.md`: các bước dựng Supabase (SQL, Google login, admins, key, Edge Function).
+
+## Nguồn dữ liệu và luật của họ
+
+- MyInstants: chỉ gom danh sách, file mp3 vẫn nằm bên họ (trừ `sounds/`).
+- GIPHY: phải gọi từ trình duyệt, không cache, không lưu file của họ vào repo, không trộn chung lưới với nguồn khác, ghi "Powered by GIPHY".
+- KLIPY: ghi "Powered by KLIPY". Openverse: gọi thẳng từ trình duyệt, chỉ lấy `license_type=commercial`, có nút copy dòng ghi nguồn.
+- Không tự lấy ảnh nhân vật có bản quyền hay ảnh người thật để làm icon sound.
+
+## Supabase
+
+- Bảng: favorites, settings, my_sounds, plays, history, reports, admins (RLS bật hết). Hàm: count_play, bump_history, top_sounds, also_liked, delete_me, is_admin.
+- Đăng nhập Google, có ô đồng ý trước khi đăng nhập và nút xoá tài khoản. Máy chủ ở Tokyo.
+- Số người online dùng Realtime Presence (kênh `sgfinder-online`), không lưu vào database.
