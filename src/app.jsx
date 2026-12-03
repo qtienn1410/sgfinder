@@ -2048,11 +2048,11 @@ function SiteFooter({ onFeedback }) {
             <img src="favicon.svg" alt="" width="32" height="32" className="w-8 h-8" />
             <span className="text-[19px] font-black tracking-tight"><span className="text-brand">SG</span>Finder</span>
           </a>
-          <p className="text-[14px] text-zinc-600 dark:text-zinc-400 leading-relaxed">Sound meme, hiệu ứng, GIF và nhạc nền cho người làm video. Bấm là nghe, tải về dùng ngay.</p>
+          <p className="text-[14px] text-zinc-600 dark:text-zinc-400 leading-relaxed">Nơi tìm Sound Meme, GIF và nhạc nền cho những ai đam mê làm Video. Bấm là nghe, tải về dùng ngay.</p>
           <p className="text-[13px] text-zinc-500 mt-3">Tiến và Minto làm và vận hành. <a href="#/about" className="underline underline-offset-2">Xem thêm</a></p>
         </div>
         {col('KHÁM PHÁ', NAV.map(n => [n.label, '#/' + n.id]))}
-        {col('CỘNG ĐỒNG', [['Góp ý / báo lỗi', null, onFeedback], ['Cách báo sound lỗi', '#/about'], ['Mã nguồn trên GitHub', 'https://github.com/qtienn1410/sgfinder']])}
+        {col('CỘNG ĐỒNG', [['Góp ý / báo lỗi', null, onFeedback], ['Cách báo sound lỗi', '#/about']])}
         {col('THÔNG TIN', [['Giới thiệu', '#/about'], ['Nguồn & ghi công', '#/credits'], ['Quyền riêng tư', '#/privacy']])}
       </div>
       <div className="max-w-[1080px] mx-auto px-4 pb-10 text-xs text-zinc-400">© {new Date().getFullYear()} SGFinder · Sound, GIF và nhạc thuộc bản quyền của người tạo, xem <a href="#/credits" className="underline">Nguồn & ghi công</a>.</div>
