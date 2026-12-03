@@ -34,7 +34,7 @@ window.SG_CONFIG = {
 
 ## 3. Tạo bảng và quyền (dán một lần)
 
-Vào **SQL Editor → New query**, dán toàn bộ đoạn dưới, bấm **Run**. Thấy `Success` là xong.
+Vào **SQL Editor → New query**, dán toàn bộ đoạn dưới, bấm **Run**. Thấy `Success` là xong. Chỉ chạy một lần; chạy lại sẽ báo trùng `policy`, không sao.
 
 ```sql
 -- Sound / GIF đã thả tim
@@ -97,7 +97,7 @@ grant execute on function public.count_play(text) to anon, authenticated;
 -- Người dùng tự xoá tài khoản (xoá luôn mọi dữ liệu nhờ "on delete cascade")
 create or replace function public.delete_me()
 returns void language sql security definer set search_path = public as $$
-  delete from storage.objects where bucket_id = 'my-sounds' and (storage.foldername(name))[1] = auth.uid()::text;
+  -- file mp3 trong Storage được web xoá trước bằng Storage API, rồi mới gọi hàm này
   delete from auth.users where id = auth.uid();
 $$;
 revoke all on function public.delete_me() from public, anon;
@@ -114,6 +114,53 @@ create policy "own files write" on storage.objects for insert to authenticated
   with check (bucket_id = 'my-sounds' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "own files delete" on storage.objects for delete to authenticated
   using (bucket_id = 'my-sounds' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Lịch sử bấm của từng người (để gợi ý sound, đồng bộ giữa các máy)
+create table if not exists public.history (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  item_id text not null,
+  n integer not null default 1,
+  last_at timestamptz not null default now(),
+  primary key (user_id, item_id)
+);
+alter table public.history enable row level security;
+create policy "own history" on public.history for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+create or replace function public.bump_history(sid text)
+returns void language sql security invoker set search_path = public as $$
+  insert into public.history (user_id, item_id, n, last_at) values (auth.uid(), left(sid, 120), 1, now())
+  on conflict (user_id, item_id) do update set n = public.history.n + 1, last_at = now();
+$$;
+grant execute on function public.bump_history(text) to authenticated;
+
+-- Bảng xếp hạng: sound được bấm nhiều nhất trong N ngày
+create or replace function public.top_sounds(days integer default 7, lim integer default 48)
+returns table (sound_id text, plays bigint) language sql stable security definer set search_path = public as $$
+  select sound_id, sum(count)::bigint from public.plays
+  where day >= current_date - greatest(1, least(days, 365))
+  group by sound_id order by 2 desc limit least(lim, 200);
+$$;
+grant execute on function public.top_sounds(integer, integer) to anon, authenticated;
+
+-- "Người thích mấy sound này cũng hay dùng…": chỉ trả về sound có từ 2 người trở lên, không lộ ai thích gì
+create or replace function public.also_liked(ids text[], lim integer default 30)
+returns table (item_id text, score double precision) language sql stable security definer set search_path = public as $$
+  with sig as (
+    select user_id, item_id from public.favorites where kind = 's'
+    union
+    select user_id, item_id from public.history where n >= 2
+  ), seeds as (
+    select distinct user_id from sig
+    where item_id = any(ids) and user_id is distinct from auth.uid()
+  )
+  select s.item_id, count(distinct s.user_id)::double precision
+  from sig s join seeds using (user_id)
+  where not (s.item_id = any(ids))
+  group by s.item_id having count(distinct s.user_id) >= 2
+  order by 2 desc limit least(lim, 100);
+$$;
+grant execute on function public.also_liked(text[], integer) to anon, authenticated;
 ```
 
 ## 4. Địa chỉ web được phép đăng nhập

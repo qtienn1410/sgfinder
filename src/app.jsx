@@ -1,7 +1,8 @@
 // SGFinder – mã nguồn giao diện. Sửa file này rồi chạy `npm run build` (GitHub Action tự chạy khi đẩy lên main).
 import * as React from 'react';
 import * as ReactDOM from 'react-dom/client';
-import { Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy } from 'lucide-react';
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
 /* ============ IndexedDB: lưu sound nhập từ máy ============ */
@@ -343,7 +344,7 @@ const SP = {
   setVol(v) { this.vol = v; store.set('sg-sfxvol', v); this.map.forEach(a => { a.volume = v * (a._g || 1); }); this.emit(); },
   toggle(item, onErr) {
     if (this.map.has(item.id)) { this.stop(item.id); return; }
-    if (item.src === 'mi' || item.src === 'repo') History.record(item.id);
+    if (item.src === 'mi' || item.src === 'repo') { History.record(item.id); Cloud.played(item.id); }
     const a = new Audio(item.local || item.url);
     a.preload = 'auto';
     a._g = Math.min(1, Math.max(0.05, +item.g || 1));
@@ -435,7 +436,7 @@ function buildIndex(all) {
   return { toks, idf };
 }
 
-function recommend(all, idx, favIds, hist, k = 12) {
+function recommend(all, idx, favIds, hist, k = 12, crowd = null) {
   const byId = new Map(all.map(it => [it.id, it])), now = Date.now();
   const signals = [];
   favIds.forEach(id => byId.has(id) && signals.push([id, 3]));
@@ -449,6 +450,7 @@ function recommend(all, idx, favIds, hist, k = 12) {
     vnW += it.vn ? w : 0; totW += w;
   });
   const pmax = Math.max(1e-6, ...prof.values()), cmax = Math.max(1e-6, ...cats.values()), vnRatio = vnW / (totW || 1);
+  const crowdMax = crowd ? Math.max(1, ...crowd.values()) : 1;
   const seen = new Set([...favIds, ...Object.keys(hist)]); // đã lưu hoặc đã bấm rồi thì không gợi ý lại
   const scored = [];
   for (const it of all) {
@@ -459,7 +461,8 @@ function recommend(all, idx, favIds, hist, k = 12) {
     const c = it.cat ? (cats.get(it.cat) || 0) / cmax : 0;
     const v = it.vn ? vnRatio : 1 - vnRatio;
     const rank = it.vn ? it.tvn : it.tg, pop = rank ? 1 / (1 + rank / 15) : 0;
-    const score = 1.0 * Math.min(m, 3) + 0.5 * c + 0.45 * v + 0.35 * pop + 0.05 * Math.random();
+    const cr = crowd && crowd.get(it.id) ? Math.min(1, crowd.get(it.id) / crowdMax) : 0; // người có cùng gu cũng dùng
+    const score = 1.0 * Math.min(m, 3) + 0.5 * c + 0.45 * v + 0.35 * pop + 1.2 * cr + 0.05 * Math.random();
     scored.push([score, it]);
   }
   scored.sort((a, b) => b[0] - a[0]);
@@ -478,14 +481,20 @@ function RecoStrip({ all, favs, notify, onFav, layout }) {
   const idx = useMemo(() => buildIndex(all), [all]);
   const [seed, setSeed] = useState(0);
   const favIds = useMemo(() => [...favs].filter(k => k.startsWith('s:')).map(k => k.slice(2)), [favs]);
-  const res = useMemo(() => all.length ? recommend(all, idx, favIds, History.get()) : null, [all, idx, favIds, seed]);
+  const [crowd, setCrowd] = useState(null);
+  useEffect(() => {
+    if (!Cloud.enabled) return;
+    const h = History.get(), seeds = [...favIds, ...Object.keys(h).sort((a, b) => h[b].n - h[a].n).slice(0, 15)];
+    Cloud.alsoLiked([...new Set(seeds)]).then(rows => setCrowd(rows.length ? new Map(rows.map(r => [r.item_id, r.score])) : null), () => {});
+  }, [favIds]);
+  const res = useMemo(() => all.length ? recommend(all, idx, favIds, History.get(), 12, crowd) : null, [all, idx, favIds, seed, crowd]);
   if (!res || !res.items.length) return null;
   return (
     <section className="mb-12 pb-10 border-b border-zinc-200/70 dark:border-white/10">
       <div className="flex items-end justify-between gap-4 mb-6">
         <div className="min-w-0">
           <h2 className="text-lg font-bold">Gợi ý cho bạn</h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Dựa trên sound bạn đã lưu và hay bấm.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">{crowd ? 'Dựa trên sound bạn đã lưu, hay bấm, và sound người cùng gu hay dùng.' : 'Dựa trên sound bạn đã lưu và hay bấm.'}</p>
         </div>
         <button type="button" onClick={() => setSeed(x => x + 1)} className="btn-soft !h-10 !px-4 shrink-0" title="Đổi gợi ý khác"><RefreshCw size={16} /><span className="hidden sm:inline">Đổi gợi ý</span></button>
       </div>
@@ -1385,6 +1394,134 @@ function SettingsModal({ onClose, onSave }) {
   );
 }
 
+/* ============ Tài khoản (Supabase) ============
+   Chỉ bật khi config.js có supabaseUrl + supabaseKey. Thư viện Supabase chỉ tải khi bật. */
+const SUPA_SRC = 'https://esm.sh/@supabase/supabase-js@2.120.0';
+const Cloud = {
+  sb: null, user: null, ready: false, subs: new Set(), _init: null, _played: new Map(),
+  get enabled() { const c = cfg(); return !!(c.supabaseUrl && c.supabaseKey); },
+  emit() { this.subs.forEach(f => f()); },
+  init() {
+    if (!this.enabled) return Promise.resolve(null);
+    if (this._init) return this._init;
+    const c = cfg();
+    this._init = import(/* @vite-ignore */ SUPA_SRC).then(({ createClient }) => {
+      this.sb = createClient(c.supabaseUrl, c.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' } });
+      this.sb.auth.onAuthStateChange((_e, session) => { this.user = session ? session.user : null; this.ready = true; this.emit(); });
+      return this.sb.auth.getSession().then(({ data }) => { this.user = data.session ? data.session.user : null; this.ready = true; this.emit(); return this.sb; });
+    }).catch(() => { this.ready = true; this.emit(); return null; });
+    return this._init;
+  },
+  async signIn() { const sb = await this.init(); if (!sb) throw new Error('off'); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) throw error; },
+  async signOut() { if (this.sb) await this.sb.auth.signOut(); this.user = null; this.emit(); },
+  async deleteAccount() {
+    const sb = this.sb, uid = this.user && this.user.id; if (!sb || !uid) return;
+    const { data: files } = await sb.storage.from('my-sounds').list(uid, { limit: 1000 });
+    if (files && files.length) await sb.storage.from('my-sounds').remove(files.map(f => uid + '/' + f.name));
+    const { error } = await sb.rpc('delete_me'); if (error) throw error;
+    await sb.auth.signOut(); this.user = null; this.emit();
+  },
+  // sound đã lưu
+  async pullFavs() { const { data, error } = await this.sb.from('favorites').select('kind,item_id,data'); if (error) throw error; return data || []; },
+  async pushFavs(rows) { if (rows.length) { const { error } = await this.sb.from('favorites').upsert(rows, { onConflict: 'user_id,kind,item_id' }); if (error) throw error; } },
+  setFav(kind, id, on, data) {
+    if (!this.user || !this.sb) return;
+    const q = on ? this.sb.from('favorites').upsert({ kind, item_id: id, data: data || null }, { onConflict: 'user_id,kind,item_id' })
+      : this.sb.from('favorites').delete().eq('kind', kind).eq('item_id', id);
+    q.then(() => {}, () => {});
+  },
+  // cài đặt
+  async pullSettings() { const { data } = await this.sb.from('settings').select('data').maybeSingle(); return (data && data.data) || null; },
+  pushSettings(d) { if (this.user && this.sb) this.sb.from('settings').upsert({ data: d, updated_at: new Date().toISOString() }).then(() => {}, () => {}); },
+  // lịch sử + lượt bấm
+  async pullHistory() { const { data } = await this.sb.from('history').select('item_id,n,last_at').order('last_at', { ascending: false }).limit(400); return data || []; },
+  played(id) {
+    if (!this.sb) return;
+    if (this.user) this.sb.rpc('bump_history', { sid: id }).then(() => {}, () => {});
+    const last = this._played.get(id) || 0; if (Date.now() - last < 60e3) return; this._played.set(id, Date.now());
+    this.sb.rpc('count_play', { sid: id }).then(() => {}, () => {});
+  },
+  async top(days = 7) { const sb = await this.init(); if (!sb) return []; const { data } = await sb.rpc('top_sounds', { days, lim: 96 }); return data || []; },
+  async alsoLiked(ids) { const sb = await this.init(); if (!sb || !ids.length) return []; const { data } = await sb.rpc('also_liked', { ids: ids.slice(0, 30), lim: 40 }); return data || []; },
+  // mp3 của tôi
+  async listMine() {
+    const { data, error } = await this.sb.from('my_sounds').select('id,name,path,created_at').order('created_at', { ascending: false }); if (error) throw error;
+    if (!data || !data.length) return [];
+    const { data: urls } = await this.sb.storage.from('my-sounds').createSignedUrls(data.map(r => r.path), 6 * 3600);
+    const m = new Map((urls || []).map(u => [u.path, u.signedUrl]));
+    return data.map(r => ({ ...r, url: m.get(r.path) }));
+  },
+  async uploadMine(file, name) {
+    const uid = this.user.id, ext = (file.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3';
+    const path = uid + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '.' + ext;
+    const up = await this.sb.storage.from('my-sounds').upload(path, file, { contentType: file.type || 'audio/mpeg', upsert: false }); if (up.error) throw up.error;
+    const { data, error } = await this.sb.from('my_sounds').insert({ name, path }).select('id,name,path,created_at').single(); if (error) throw error;
+    const { data: su } = await this.sb.storage.from('my-sounds').createSignedUrl(path, 6 * 3600);
+    return { ...data, url: su && su.signedUrl };
+  },
+  async removeMine(row) { await this.sb.storage.from('my-sounds').remove([row.path]); await this.sb.from('my_sounds').delete().eq('id', row.id); },
+};
+function useCloud() { const [, f] = useState(0); useEffect(() => { const g = () => f(x => x + 1); Cloud.subs.add(g); Cloud.init(); return () => Cloud.subs.delete(g); }, []); return Cloud; }
+
+function LoginModal({ onClose, notify }) {
+  const [ok, setOk] = useState(false), [busy, setBusy] = useState(false);
+  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  const go = async () => { setBusy(true); try { await Cloud.signIn(); } catch (e) { setBusy(false); notify('Không mở được đăng nhập Google, thử lại sau nhé'); } };
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label="Đăng nhập" className="w-full sm:max-w-md bg-white dark:bg-[#1a1c22] rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}>
+        <div className="flex items-center justify-between mb-2"><h2 className="text-xl font-bold">Đăng nhập</h2><IconBtn label="Đóng" onClick={onClose}><X size={20} /></IconBtn></div>
+        <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed mb-4">Đăng nhập để giữ sound đã lưu, mp3 của bạn, lịch sử bấm và cài đặt, dùng được trên mọi máy. Sound bạn hay dùng giúp web gợi ý chuẩn hơn.</p>
+        <label className="flex items-start gap-3 text-sm leading-relaxed mb-6 cursor-pointer">
+          <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-1 w-4 h-4 shrink-0 accent-[#ef3b3b]" />
+          <span>Tôi đồng ý cho SGFinder lưu email, sound đã lưu, mp3 tải lên và lịch sử bấm của tôi trên máy chủ Supabase đặt tại <b>Singapore</b>. Tôi có thể xoá tài khoản và toàn bộ dữ liệu bất cứ lúc nào.</span>
+        </label>
+        <button type="button" disabled={!ok || busy} onClick={go} className="btn-primary w-full justify-center disabled:opacity-50">{busy ? 'Đang mở Google…' : 'Đăng nhập bằng Google'}</button>
+      </div>
+    </div>
+  );
+}
+
+function AccountMenu({ user, onClose, notify }) {
+  const ref = useRef(null);
+  useEffect(() => { const f = (e) => { if (ref.current && !ref.current.contains(e.target)) onClose(); }; document.addEventListener('pointerdown', f); return () => document.removeEventListener('pointerdown', f); }, [onClose]);
+  const del = async () => {
+    if (!confirm('Xoá tài khoản và toàn bộ dữ liệu (sound đã lưu trên mây, mp3 tải lên, lịch sử)? Không hoàn tác được.')) return;
+    try { await Cloud.deleteAccount(); notify('Đã xoá tài khoản và dữ liệu'); onClose(); } catch (e) { notify('Xoá không thành công, thử lại sau nhé'); }
+  };
+  const name = (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || user.email;
+  return (
+    <div ref={ref} className="absolute right-0 top-12 z-40 w-72 rounded-2xl p-2 bg-[color:var(--surface)] border border-zinc-200 dark:border-white/10 shadow-xl">
+      <div className="px-3 py-2.5">
+        <div className="font-semibold truncate">{name}</div>
+        <div className="text-xs text-zinc-500 truncate">{user.email}</div>
+        <div className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">Đang đồng bộ sound đã lưu và lịch sử</div>
+      </div>
+      <button type="button" onClick={() => { Cloud.signOut(); onClose(); notify('Đã đăng xuất'); }} className="w-full text-left px-3 h-11 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/5 text-sm font-semibold inline-flex items-center gap-2"><LogOut size={16} />Đăng xuất</button>
+      <button type="button" onClick={del} className="w-full text-left px-3 h-11 rounded-xl hover:bg-red-50 dark:hover:bg-red-500/10 text-sm font-semibold text-brand inline-flex items-center gap-2"><Trash2 size={16} />Xoá tài khoản và dữ liệu</button>
+    </div>
+  );
+}
+
+function AccountButton({ notify }) {
+  const cloud = useCloud(); const [open, setOpen] = useState(false), [login, setLogin] = useState(false);
+  if (!cloud.enabled) return null;
+  if (!cloud.ready) return <span className="w-10 h-10 inline-flex items-center justify-center"><span className="spinner !w-4 !h-4 !border-2" /></span>;
+  if (!cloud.user) return (<>
+    <button type="button" onClick={() => setLogin(true)} className="btn-soft !h-9 !px-3 text-sm ml-1"><User size={16} /><span className="hidden sm:inline">Đăng nhập</span></button>
+    {login && createPortal(<LoginModal onClose={() => setLogin(false)} notify={notify} />, document.body)}
+  </>);
+  const meta = cloud.user.user_metadata || {}, pic = meta.avatar_url || meta.picture;
+  return (
+    <div className="relative ml-1">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-label="Tài khoản" className="w-10 h-10 rounded-full inline-flex items-center justify-center overflow-hidden bg-zinc-200 dark:bg-white/10 font-bold">
+        {pic ? <img src={pic} alt="" referrerPolicy="no-referrer" className="w-8 h-8 rounded-full" /> : (cloud.user.email || '?')[0].toUpperCase()}
+      </button>
+      {open && <AccountMenu user={cloud.user} onClose={() => setOpen(false)} notify={notify} />}
+    </div>
+  );
+}
+
 /* ============ App ============ */
 function App() {
   const [route, setRoute] = useState(parseRoute);
@@ -1423,6 +1560,36 @@ function App() {
     IDB.all().then(recs => setMine((recs || []).filter(r => r && r.blob).sort((a, b) => b.added - a.added).map(toMine)));
   }, []);
 
+  /* đồng bộ khi đăng nhập */
+  const cloud = useCloud();
+  const uid = cloud.user && cloud.user.id;
+  const [cloudMine, setCloudMine] = useState([]);
+  const syncedRef = useRef(null);
+  useEffect(() => {
+    if (!uid) { setCloudMine([]); syncedRef.current = null; return; }
+    if (syncedRef.current === uid) return; syncedRef.current = uid;
+    (async () => {
+      try {
+        const rows = await Cloud.pullFavs();
+        const server = new Set(rows.map(r => r.kind + ':' + r.item_id));
+        const local = [...favs];
+        const fd = store.get('sg-favdata', {});
+        await Cloud.pushFavs(local.filter(k => !server.has(k)).map(k => ({ kind: k[0], item_id: k.slice(2), data: fd[k] || null })));
+        setFavs(prev => new Set([...prev, ...server]));
+        setFavData(d => { const n = { ...d }; rows.forEach(r => { if (r.data) n[r.kind + ':' + r.item_id] = r.data; }); return n; });
+        const hist = await Cloud.pullHistory(), h = History.get();
+        hist.forEach(r => { const t = Date.parse(r.last_at) || 0, cur = h[r.item_id]; h[r.item_id] = { n: Math.max(r.n, cur ? cur.n : 0), t: Math.max(t, cur ? cur.t : 0) }; });
+        store.set(History.KEY, h);
+        const st = await Cloud.pullSettings();
+        if (st) { if (st.layout) setLayout(st.layout); if (typeof st.vol === 'number') SP.setVol(st.vol); if (st.theme) { setDark(st.theme === 'dark'); store.set('sg-theme', st.theme); } }
+        setCloudMine((await Cloud.listMine()).map(toCloudMine));
+        notify('Đã đồng bộ với tài khoản');
+      } catch (e) { notify('Đồng bộ chưa được, thử tải lại trang nhé'); }
+    })();
+  }, [uid]);
+  useEffect(() => { if (!uid) return; const t = setTimeout(() => Cloud.pushSettings({ layout, vol: SP.vol, theme: dark ? 'dark' : 'light' }), 1500); return () => clearTimeout(t); }, [uid, layout, dark, sp.vol]);
+  function toCloudMine(r) { return { id: 'c-' + r.id, row: r, name: r.name, url: r.url, src: 'mine', cloud: true, color: PALETTE[r.name.length % PALETTE.length], cat: 'Của tôi', _h: norm(r.name) }; }
+
   function toMine(r) { return { id: r.id, name: r.name, color: r.color || PALETTE[0], blob: r.blob, fileName: r.fileName, url: URL.createObjectURL(r.blob), src: 'mine', cat: 'Của tôi', _h: norm(r.name) }; }
 
   const toggleFav = (it, kind = it.preview ? 'g' : 's') => {
@@ -1433,28 +1600,46 @@ function App() {
       else { n.add(k); notify('Đã lưu "' + (it.name || it.title) + '"'); }
       return n;
     });
+    const k0 = kind + ':' + it.id, willOn = !favs.has(k0);
+    Cloud.setFav(kind, it.id, willOn, kind === 'g' ? { id: it.id, title: it.title, preview: it.preview, w: it.w, h: it.h, gif: it.gif, mp4: it.mp4, kind: it.kind, home: it.home, file: it.file, video: it.video, green: it.green } : it.src === 'fs' ? { ...it, blob: undefined } : null);
     if (kind === 'g' || it.src === 'fs') setFavData(d => { const n = { ...d }; if (n[k]) delete n[k]; else n[k] = kind === 'g' ? { id: it.id, title: it.title, preview: it.preview, w: it.w, h: it.h, gif: it.gif, mp4: it.mp4, kind: it.kind, home: it.home, file: it.file, video: it.video, green: it.green } : { ...it, blob: undefined }; return n; });
   };
 
   const importFiles = async (list) => {
     const files = [...(list || [])].filter(isAudio);
     if (!files.length) { notify('Không thấy file âm thanh nào'); return; }
+    if (uid) {
+      let n = 0;
+      for (const f of files) {
+        if (f.size > 5 * 1024 * 1024) { notify('"' + f.name + '" lớn hơn 5 MB, bỏ qua'); continue; }
+        try { const r = await Cloud.uploadMine(f, prettyName(f.name)); setCloudMine(p => [toCloudMine(r), ...p]); n++; } catch (e) { notify('Tải lên "' + f.name + '" không được'); }
+      }
+      if (n) notify('Đã thêm ' + n + ' sound vào tài khoản');
+      return;
+    }
     const now = Date.now();
     const recs = files.map((f, i) => ({ id: 'm' + now.toString(36) + i, name: prettyName(f.name), color: PALETTE[(mine.length + i) % PALETTE.length], blob: f, fileName: f.name, added: now + i }));
     for (const r of recs) await IDB.put(r);
     setMine(p => [...recs.slice().reverse().map(toMine), ...p]);
     notify('Đã thêm ' + recs.length + ' sound vào "Của tôi"');
   };
-  const removeMine = (it) => { SP.stop(it.id); IDB.del(it.id); setMine(p => p.filter(x => x.id !== it.id)); notify('Đã xoá ' + it.name); };
+  const removeMine = (it) => {
+    SP.stop(it.id);
+    if (it.cloud) { Cloud.removeMine(it.row).then(() => { setCloudMine(p => p.filter(x => x.id !== it.id)); notify('Đã xoá ' + it.name); }, () => notify('Xoá không được, thử lại nhé')); return; }
+    IDB.del(it.id); setMine(p => p.filter(x => x.id !== it.id)); notify('Đã xoá ' + it.name); };
 
   /* lọc */
   const all = cat_.items;
-  const byId = useMemo(() => { const m = new Map(); all.forEach(i => m.set(i.id, i)); mine.forEach(i => m.set(i.id, i)); return m; }, [all, mine]);
+  const byIdAll = useMemo(() => new Map(all.map(i => [i.id, i])), [all]);
+  const [topList, setTopList] = useState([]);
+  useEffect(() => { if (vnMode !== 'top') return; setTopList([]); Cloud.top(7).then(setTopList, () => setTopList([])); }, [vnMode]);
+  const byId = useMemo(() => { const m = new Map(); all.forEach(i => m.set(i.id, i)); mine.forEach(i => m.set(i.id, i)); cloudMine.forEach(i => m.set(i.id, i)); return m; }, [all, mine, cloudMine]);
   const words = norm(q).split(/\s+/).filter(Boolean);
   const hit = (it) => words.every(w => it._h.includes(w));
   const list = useMemo(() => {
     if (route.view === 'vn') {
       if (vnMode === 'new' && !words.length) return all.filter(i => i.ri != null).sort((a, b) => a.ri - b.ri);
+      if (vnMode === 'top' && !words.length) return topList.map(r => byIdAll.get(r.sound_id)).filter(Boolean);
       let l = all.filter(i => i.vn);
       if (words.length) l = l.filter(hit);
       return l.slice().sort((a, b) => (a.tvn || 999) - (b.tvn || 999));
@@ -1465,7 +1650,7 @@ function App() {
       return l.slice().sort((a, b) => (a.tg || 999) - (b.tg || 999));
     }
     return [];
-  }, [route.view, all, q, cat, vnMode]);
+  }, [route.view, all, q, cat, vnMode, topList]);
 
   /* nhạc nền */
   const bgmIdx = Math.max(0, BGM.findIndex(t => t.id === curId));
@@ -1501,16 +1686,16 @@ function App() {
     const related = it ? all.filter(x => x.id !== it.id && (it.vn ? x.vn : x.cat === it.cat)).slice(0, 12) : [];
     content = <SoundPage item={it} related={related} favs={favs} onFav={toggleFav} notify={notify} />;
   } else if (view === 'vn' || view === 'world') {
-    const title = words.length ? `Kết quả cho “${q.trim()}”` : view === 'vn' ? (vnMode === 'new' ? 'Kho sound của SGFinder' : 'Đang hot ở Việt Nam') : 'Thịnh hành thế giới';
+    const title = words.length ? `Kết quả cho “${q.trim()}”` : view === 'vn' ? (vnMode === 'new' ? 'Kho sound của SGFinder' : vnMode === 'top' ? 'Top tuần trên SGFinder' : 'Đang hot ở Việt Nam') : 'Thịnh hành thế giới';
     const sub = words.length ? `${list.length} sound` : view === 'vn' ? 'Meme tiếng Việt. Bấm để nghe, bấm lần nữa để dừng.' : 'Meme và hiệu ứng nổi tiếng khắp nơi.';
     content = (<>
       <PageTitle title={title} sub={sub} right={<div className="flex items-center gap-2">
         <button type="button" className="btn-soft !h-10 !px-4" title="Phát một sound ngẫu nhiên" onClick={() => { if (!list.length) return; const it = list[Math.floor(Math.random() * list.length)]; SP.toggle(it, () => notify('Không phát được "' + it.name + '"')); notify('🎲 ' + it.name); }}><Shuffle size={16} /><span className="hidden sm:inline">Ngẫu nhiên</span></button>
         <LayoutToggle value={layout} onChange={setLayout} /></div>} />
       {(view === 'vn' && vnMode === 'hot' || view === 'world' && cat === 'all') && !words.length && cat_.ready && <RecoStrip all={all} favs={favs} notify={notify} onFav={toggleFav} layout={layout} />}
-      {view === 'vn' && !words.length && <div className="mb-8"><Chips items={[['hot', 'Đang hot'], ['new', 'Trong kho, mới thêm trước']]} value={vnMode} onChange={setVnMode} /></div>}
+      {view === 'vn' && !words.length && <div className="mb-8"><Chips items={[['hot', 'Đang hot'], ...(Cloud.enabled ? [['top', 'Top tuần trên SGFinder']] : []), ['new', 'Trong kho, mới thêm trước']]} value={vnMode} onChange={setVnMode} /></div>}
       {view === 'world' && <div className="mb-8"><Chips items={[['all', 'Tất cả'], ...SOUND_CATS.map(c => [c, c])]} value={cat} onChange={setCat} /></div>}
-      {!cat_.ready ? <Loading /> : !list.length ? <Empty title="Không tìm thấy sound nào" sub={view === 'vn' ? 'Thử tìm ở mục Thịnh hành hoặc Hiệu ứng.' : 'Thử từ khoá khác nhé.'} /> : (<>
+      {!cat_.ready ? <Loading /> : !list.length ? (vnMode === 'top' && view === 'vn' && !words.length ? <Empty title="Chưa có lượt bấm nào tuần này" sub="Bảng xếp hạng đếm lượt bấm của mọi người trên SGFinder, cập nhật liên tục." /> : <Empty title="Không tìm thấy sound nào" sub={view === 'vn' ? 'Thử tìm ở mục Thịnh hành hoặc Hiệu ứng.' : 'Thử từ khoá khác nhé.'} />) : (<>
         <SoundGrid items={list.slice(0, limit)} favs={favs} onFav={toggleFav} notify={notify} />
         <MoreButton shown={Math.min(limit, list.length)} total={list.length} onMore={() => setLimit(l => l + PAGE)} />
       </>)}
@@ -1522,9 +1707,9 @@ function App() {
   else {
     const savedSounds = savedAll.filter(i => !words.length || hit(i));
     const savedGifs = [...favs].filter(k => k.startsWith('g:')).map(k => favData[k]).filter(Boolean);
-    const mineF = mine.filter(i => !words.length || hit(i));
+    const mineF = [...cloudMine, ...mine].filter(i => !words.length || hit(i));
     content = (<>
-      <PageTitle title="Đã lưu" sub="Sound và GIF đã thả tim, cùng sound tự thêm. Chỉ lưu trên trình duyệt này." right={<LayoutToggle value={layout} onChange={setLayout} />} />
+      <PageTitle title="Đã lưu" sub={uid ? 'Sound và GIF đã thả tim, cùng sound tự thêm. Đang đồng bộ với tài khoản của bạn.' : 'Sound và GIF đã thả tim, cùng sound tự thêm. Chỉ lưu trên trình duyệt này, đăng nhập để dùng trên mọi máy.'} right={<LayoutToggle value={layout} onChange={setLayout} />} />
       {savedSounds.length > 0 && <p className="hidden sm:flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400 -mt-2 mb-8"><Keyboard size={16} />Phím <kbd className="kbd">1</kbd>–<kbd className="kbd">9</kbd> phát 9 sound đầu tiên ở bất kỳ trang nào, <kbd className="kbd">Esc</kbd> dừng tất cả.</p>}
       {!savedSounds.length && !savedGifs.length && !mine.length && <Empty title="Chưa lưu gì cả" sub="Bấm trái tim dưới mỗi sound hoặc GIF để gom về đây." />}
       {savedSounds.length > 0 && <section className="mb-14"><h2 className="text-lg font-bold mb-6">Sound</h2><SoundGrid items={savedSounds} favs={favs} onFav={toggleFav} notify={notify} hotkeys={!words.length} /></section>}
@@ -1561,6 +1746,7 @@ function App() {
           <div className="flex items-center gap-0.5 shrink-0">
             <IconBtn label={dark ? 'Giao diện sáng' : 'Giao diện tối'} onClick={() => { const d = !dark; setDark(d); store.set('sg-theme', d ? 'dark' : 'light'); }}>{dark ? <Sun size={19} /> : <Moon size={19} />}</IconBtn>
             <VolumeControl />
+            <AccountButton notify={notify} />
             <IconBtn label="Cài đặt" onClick={() => setShowSettings(true)}><Settings size={19} /></IconBtn>
           </div>
         </div>

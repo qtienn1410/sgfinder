@@ -45,9 +45,9 @@ Không bao giờ commit key thật vào repo nếu không muốn người khác 
 - `s/`: trang chia sẻ cho từng sound, tạo bằng `scripts/build_share_pages.py`. `scripts/loudness.py` đo độ to để cân âm lượng. Action `sounds.yml` tự chạy cả hai khi có sound mới.
 - `data/bgm.json`: danh sách nhạc CC BY từ ccMixter, tạo bằng `scripts/crawl_bgm.py`, chạy chung Action hằng tuần.
 
-## Đăng nhập tài khoản (đang làm)
+## Tài khoản (Supabase)
 
-Hướng dẫn dựng Supabase: [docs/huong-dan-supabase.md](docs/huong-dan-supabase.md).
+Đăng nhập Google để đồng bộ sound đã lưu, mp3 tự thêm, lịch sử bấm và cài đặt giữa các máy; có bảng **Top tuần** và gợi ý “người cùng gu cũng dùng”. Người dùng phải tick đồng ý trước khi đăng nhập và tự xoá được tài khoản. Phần này chỉ bật khi `config.js` có `supabaseUrl` và `supabaseKey`; hướng dẫn dựng: [docs/huong-dan-supabase.md](docs/huong-dan-supabase.md). Action `supabase-keepalive.yml` ghé Supabase mỗi 3 ngày để project không bị tạm dừng.
 
 ## Trang quản trị
 
