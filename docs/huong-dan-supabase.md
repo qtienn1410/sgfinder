@@ -278,3 +278,20 @@ Sound MyInstants chưa có trong kho thì trình duyệt chặn tải thẳng, n
 4. Mở function `file` → **Details** (hoặc **Settings**) → **tắt** "Verify JWT" / "Enforce JWT verification" → **Save**. Web dùng publishable key nên phải tắt mục này; function đã tự chặn, chỉ tải từ MyInstants, Freesound, Jamendo, Wikimedia, KLIPY và chỉ cho trang SGFinder gọi.
 
 Xong là nút Tải trên web tự lưu file mp3 về máy, không phải sửa gì thêm.
+
+## 10. Chỉ chủ web thấy số người online
+
+Số người đang online chỉ hiện với email có trong bảng `owners` (khác bảng `admins`: admin xem báo lỗi, owner xem thêm số online). Chạy một lần trong SQL Editor:
+
+```sql
+create table if not exists public.owners (email text primary key);
+alter table public.owners enable row level security;  -- không ai đọc qua web
+create or replace function public.is_owner()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.owners where lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+$$;
+grant execute on function public.is_owner() to anon, authenticated;
+insert into public.owners (email) values ('email-cua-tien@gmail.com') on conflict do nothing;
+```
+
+Thêm người: `insert into public.owners values ('email@gmail.com');` · Bỏ: `delete from public.owners where email = 'email@gmail.com';`

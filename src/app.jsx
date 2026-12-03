@@ -1645,6 +1645,7 @@ const Cloud = {
   async alsoLiked(ids) { const sb = await this.init(); if (!sb || !ids.length) return []; const { data } = await sb.rpc('also_liked', { ids: ids.slice(0, 30), lim: 40 }); return data || []; },
   // báo sound lỗi
   async report(it, reasons, note) { const sb = await this.init(); if (!sb) throw new Error('off'); const { error } = await sb.from('reports').insert({ sound_id: it.id, sound_name: it.name, reasons, note: note || null }); if (error) throw error; },
+  async isOwner() { if (!this.sb || !this.user) return false; const { data } = await this.sb.rpc('is_owner'); return !!data; },
   async isAdmin() { if (!this.sb || !this.user) return false; const { data } = await this.sb.rpc('is_admin'); return !!data; },
   async listReports() { const { data, error } = await this.sb.from('reports').select('*').eq('done', false).order('created_at', { ascending: false }).limit(200); if (error) throw error; return data || []; },
   async doneReport(id) { const { error } = await this.sb.from('reports').update({ done: true }).eq('id', id); if (error) throw error; },
@@ -2205,6 +2206,9 @@ function App() {
 
   const anyPlaying = sp.map.size > 0;
   const online = useOnline();
+  const cloudNow = useCloud();
+  const [owner, setOwner] = useState(false);  // chỉ chủ web (bảng owners trên Supabase) mới thấy số người online
+  useEffect(() => { setOwner(false); if (cloudNow.user) Cloud.isOwner().then(setOwner, () => setOwner(false)); }, [cloudNow.user && cloudNow.user.id]);
   const savedAll = useMemo(() => [...favs].filter(k => k.startsWith('s:')).map(k => byId.get(k.slice(2)) || favData[k]).filter(Boolean), [favs, byId, favData]);
   const hotRef = useRef([]); hotRef.current = savedAll.slice(0, 9);
   useEffect(() => {
@@ -2306,13 +2310,13 @@ function App() {
               </a>
             );
           })}
-          <OnlineBadge n={online} className="hidden sm:inline-flex ml-auto pl-4 pr-1 shrink-0" />
+          <OnlineBadge n={owner ? online : 0} className="hidden sm:inline-flex ml-auto pl-4 pr-1 shrink-0" />
         </nav>
       </header>
 
       <LayoutCtx.Provider value={layout}>
       <main className="max-w-[1080px] mx-auto px-4 pt-8 sm:pt-10">
-        <OnlineBadge n={online} className="sm:hidden -mt-3 mb-5" />
+        <OnlineBadge n={owner ? online : 0} className="sm:hidden -mt-3 mb-5" />
         {cat_.error && (view === 'vn' || view === 'world') && <p className="text-sm text-zinc-500 mb-6">Chưa tải được danh sách MyInstants, đang hiện sound có sẵn trong kho.</p>}
         {content}
       </main>

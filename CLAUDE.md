@@ -30,4 +30,4 @@ Web bảng nút sound meme, hiệu ứng, GIF và nhạc nền cho người làm
 
 - Bảng: favorites, settings, my_sounds, plays, history, reports, admins (RLS bật hết). Hàm: count_play, bump_history, top_sounds, also_liked, delete_me, is_admin.
 - Đăng nhập Google, có ô đồng ý trước khi đăng nhập và nút xoá tài khoản. Máy chủ ở Tokyo.
-- Số người online dùng Realtime Presence (kênh `sgfinder-online`), không lưu vào database.
+- Số người online dùng Realtime Presence (kênh `sgfinder-online`), không lưu vào database. Chỉ chủ web thấy con số này: bảng `owners` + hàm `is_owner()` (docs mục 10).
