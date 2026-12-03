@@ -335,25 +335,35 @@ function freesoundUrl(params) {
 
 /* ============ Phát sound: bấm lần nữa là dừng ============ */
 const SP = {
-  map: new Map(), subs: new Set(),
+  map: new Map(), subs: new Set(), loading: new Set(), primed: new Map(),
   emit() { this.subs.forEach(f => f()); },
   isOn(id) { return this.map.has(id); },
-  stop(id) { const a = this.map.get(id); if (a) { try { a.pause(); a.currentTime = 0; } catch (e) {} this.map.delete(id); this.emit(); } },
+  isLoading(id) { return this.loading.has(id); },
+  // nạp trước khi rê chuột / chạm vào nút, bấm là phát ngay
+  prime(item) {
+    if (!item || this.map.has(item.id) || this.primed.has(item.id)) return;
+    const a = new Audio(); a.preload = 'auto'; a.src = item.local || item.url;
+    this.primed.set(item.id, a);
+    if (this.primed.size > 12) { const k = this.primed.keys().next().value; this.primed.delete(k); }
+  },
+  stop(id) { const a = this.map.get(id); this.loading.delete(id); if (a) { try { a.pause(); a.currentTime = 0; } catch (e) {} this.map.delete(id); this.emit(); } },
   stopAll() { [...this.map.keys()].forEach(k => this.stop(k)); },
   vol: (() => { const v = store.get('sg-sfxvol', 0.8); return typeof v === 'number' ? v : 0.8; })(),
   setVol(v) { this.vol = v; store.set('sg-sfxvol', v); this.map.forEach(a => { a.volume = v * (a._g || 1); }); this.emit(); },
   toggle(item, onErr) {
     if (this.map.has(item.id)) { this.stop(item.id); return; }
     if (item.src === 'mi' || item.src === 'repo') { History.record(item.id); Cloud.played(item.id); }
-    const a = new Audio(item.local || item.url);
+    const a = this.primed.get(item.id) || new Audio(item.local || item.url);
+    this.primed.delete(item.id);
     a.preload = 'auto';
+    if (a.readyState < 3) { this.loading.add(item.id); a.onplaying = () => { this.loading.delete(item.id); this.emit(); }; }
     a._g = Math.min(1, Math.max(0.05, +item.g || 1));
     a.volume = this.vol * a._g;
     a.onloadedmetadata = () => { if (isFinite(a.duration)) { DUR.set(item.id, a.duration); } };
-    a.onended = () => { this.map.delete(item.id); this.emit(); };
-    a.onerror = () => { this.map.delete(item.id); this.emit(); onErr && onErr(); };
+    a.onended = () => { this.map.delete(item.id); this.loading.delete(item.id); this.emit(); };
+    a.onerror = () => { this.map.delete(item.id); this.loading.delete(item.id); this.emit(); onErr && onErr(); };
     this.map.set(item.id, a); this.emit();
-    const p = a.play(); if (p && p.catch) p.catch(() => { this.map.delete(item.id); this.emit(); onErr && onErr(); });
+    const p = a.play(); if (p && p.catch) p.catch(() => { this.map.delete(item.id); this.loading.delete(item.id); this.emit(); onErr && onErr(); });
   },
 };
 const DUR = new Map();
@@ -563,11 +573,12 @@ function IconBtn({ label, onClick, active, children, className = '' }) {
 }
 
 function PlayButton({ item, big = false, onError }) {
-  const sp = useSP(), on = sp.isOn(item.id);
+  const sp = useSP(), on = sp.isOn(item.id), wait = on && sp.isLoading(item.id);
   return (
-    <button type="button" onClick={() => SP.toggle(item, onError)} aria-label={(on ? 'Dừng ' : 'Phát ') + item.name} aria-pressed={on}
+    <button type="button" onClick={() => SP.toggle(item, onError)} onPointerEnter={() => SP.prime(item)} onTouchStart={() => SP.prime(item)}
+      aria-label={(wait ? 'Đang tải ' : on ? 'Dừng ' : 'Phát ') + item.name} aria-pressed={on} aria-busy={wait}
       className={`play ${big ? 'play-lg' : ''} ${on ? 'is-on' : ''}`} style={{ '--c': btnColor(item) }}>
-      {on ? <Square size={big ? 26 : 14} fill="currentColor" strokeWidth={0} /> : <Play size={big ? 30 : 16} fill="currentColor" strokeWidth={0} className={big ? 'ml-1.5' : 'ml-0.5'} />}
+      {wait ? <span className="spinner !w-4 !h-4 !border-2 !border-white/40 !border-t-white" /> : on ? <Square size={big ? 26 : 14} fill="currentColor" strokeWidth={0} /> : <Play size={big ? 30 : 16} fill="currentColor" strokeWidth={0} className={big ? 'ml-1.5' : 'ml-0.5'} />}
     </button>
   );
 }
@@ -628,14 +639,16 @@ function MButton({ item, big = false, onError }) {
   const [pop, setPop] = useState(0);
   return (
     <button type="button" aria-label={(on ? 'Dừng ' : 'Phát ') + item.name} aria-pressed={on}
-      onClick={() => { SP.toggle(item, onError); setPop(k => k + 1); }}
+      onClick={() => { SP.toggle(item, onError); setPop(k => k + 1); }} onPointerEnter={() => SP.prime(item)} onTouchStart={() => SP.prime(item)}
       className={`mbtn ${big ? 'mbtn-lg' : ''} ${on ? 'is-on' : ''}`} style={{ '--c': btnColor(item) }}>
       {on && <RingProgress id={item.id} />}
       {on && <><span className="mbtn-wave" /><span className="mbtn-wave w2" /></>}
       <span className="mbtn-base" />
       <span key={pop} className={`mbtn-face ${pop ? 'pop' : ''}`}>
         <span className="mbtn-shine" />
-        {on
+        {on && sp.isLoading(item.id)
+          ? <span className="spinner !w-6 !h-6 !border-[3px] !border-white/40 !border-t-white" aria-label="Đang tải" />
+          : on
           ? <span className="mbtn-eq"><i /><i /><i /><i /></span>
           : <Play size={big ? 30 : 18} fill="currentColor" strokeWidth={0} className="mbtn-icon" />}
       </span>
