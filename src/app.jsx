@@ -2,7 +2,7 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom/client';
 import { createPortal } from 'react-dom';
-import { Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy } from 'lucide-react';
+import { Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy, Lightbulb, Quote as QuoteIcon } from 'lucide-react';
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
 /* ============ IndexedDB: lưu sound nhập từ máy ============ */
@@ -2063,6 +2063,37 @@ function SiteFooter({ onFeedback }) {
   );
 }
 
+/* ============ Câu hôm nay ============
+   data/quotes.json: { t: 'tip' | 'quote', text, season?, by? } (by mặc định là 'SG Tiến'). Mỗi ngày một câu, ai vào cũng thấy giống nhau.
+   Ngày chẵn là mẹo edit, ngày lẻ là câu động lực; trong dịp lễ, cứ 3 ngày có 1 ngày dùng câu của mùa đó. */
+function pickDaily(list, season, d = new Date()) {
+  const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5);
+  const ok = (list || []).filter(x => x && typeof x.text === 'string' && x.text.trim());
+  const seas = season ? ok.filter(x => x.season === season) : [];
+  const n = Math.abs(day);
+  if (seas.length && n % 3 === 0) return seas[Math.floor(n / 3) % seas.length];
+  const pool = ok.filter(x => !x.season && (n % 2 === 0 ? x.t === 'tip' : x.t !== 'tip'));
+  const any = pool.length ? pool : ok.filter(x => !x.season);
+  return any.length ? any[Math.floor(n / 2) % any.length] : null;
+}
+function DailyLine({ season }) {
+  const [list, setList] = useState(null);
+  useEffect(() => { getJSON('data/quotes.json').then(l => setList(Array.isArray(l) ? l : []), () => setList([])); }, []);
+  const it = useMemo(() => list && pickDaily(list, season), [list, season]);
+  if (!it) return null;
+  const tip = it.t === 'tip';
+  return (
+    <div className="daily mb-8 flex items-start gap-3 rounded-2xl px-4 py-3.5">
+      <span className="daily-ic shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center">{tip ? <Lightbulb size={18} /> : <QuoteIcon size={17} />}</span>
+      <div className="min-w-0">
+        <div className="text-[12.5px] font-semibold text-zinc-500 dark:text-zinc-400">{tip ? 'Mẹo edit hôm nay' : 'Câu hôm nay'}</div>
+        <p className="text-[15px] leading-snug mt-0.5 text-balance">{it.text}</p>
+        <div className="text-[12.5px] text-zinc-400 mt-1">— {it.by || 'SG Tiến'}</div>
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [route, setRoute] = useState(parseRoute);
   const [vnMode, setVnMode] = useState('hot');
@@ -2240,6 +2271,7 @@ function App() {
       <PageTitle title={title} sub={sub} right={<div className="flex items-center gap-2">
         <button type="button" className="btn-soft !h-10 !px-4" title="Phát một sound ngẫu nhiên" onClick={() => { if (!list.length) return; const it = list[Math.floor(Math.random() * list.length)]; SP.toggle(it, () => notify('Không phát được "' + it.name + '"')); notify('🎲 ' + it.name); }}><Shuffle size={16} /><span className="hidden sm:inline">Ngẫu nhiên</span></button>
         <LayoutToggle value={layout} onChange={setLayout} /></div>} />
+      {view === 'vn' && vnMode === 'hot' && !words.length && <DailyLine season={season} />}
       {view === 'vn' && vnMode === 'hot' && !words.length && season && cat_.ready && <SeasonBand id={season} all={all} favs={favs} onFav={toggleFav} notify={notify} fxOn={fxOn} setFxOn={setFx} />}
       {(view === 'vn' && vnMode === 'hot' || view === 'world' && cat === 'all') && !words.length && cat_.ready && <RecoStrip all={all} favs={favs} notify={notify} onFav={toggleFav} layout={layout} />}
       {view === 'vn' && !words.length && <div className="mb-8"><Chips items={[['hot', 'Đang hot'], ...(Cloud.enabled ? [['top', 'Top tuần trên SGFinder']] : []), ['new', 'Sfx mới']]} value={vnMode} onChange={setVnMode} /></div>}
