@@ -548,8 +548,9 @@ async function downloadSound(it, notify) {
       notify('Đã mở file gốc ở tab mới, bấm ⋮ → Tải xuống nhé');
       return;
     }
-    try { return await saveFile(name, await fetchBlob(it.url), notify); }
-    catch (e) { const fp = fileProxy(it.url); if (!fp) throw e; return saveFile(name, await fetchBlob(fp), notify); }
+    const u = it.dlUrl || it.url;
+    try { return await saveFile(name, await fetchBlob(u), notify); }
+    catch (e) { const fp = fileProxy(u); if (!fp) throw e; return saveFile(name, await fetchBlob(fp), notify); }
   } catch (e) {
     window.open(it.url, '_blank', 'noopener');
     notify('Không tải trực tiếp được, đã mở file ở tab mới');
@@ -947,7 +948,7 @@ function useOpenverse(category, query, length, enabled = true) {
       const items = (d.results || []).filter(x => x.url).map((x, i) => {
         const lic = ovLicense(x);
         const it = { id: 'ov-' + x.id, name: (x.title || 'Không tên').replace(/\.(wav|mp3|ogg|flac|aiff?)$/i, ''), artist: x.creator || 'Không rõ',
-          url: x.url, dur: x.duration ? x.duration / 1000 : 0, src: 'ov', page: x.foreign_landing_url, lic, source: x.source,
+          url: String(x.url).replace(/([?&]format=)mp32\b/, '$1mp31'), dlUrl: x.url, dur: x.duration ? x.duration / 1000 : 0, src: 'ov', page: x.foreign_landing_url, lic, source: x.source,
           cat: category === 'music' ? 'Nhạc nền' : 'Hiệu ứng', color: PALETTE[(i + page * 7) % PALETTE.length],
           credit: lic + ' · ' + (x.creator || ''), creditLine: lic === 'CC 0' ? '' : (x.attribution || `"${x.title}" by ${x.creator} – ${lic}`) };
         OV_CACHE.set(it.id, it); return it;
@@ -1178,9 +1179,10 @@ function TrackRow({ it, notify }) {
   const sp = useSP(), on = sp.isOn(it.id);
   const credit = it.creditLine || `"${it.name}" by ${it.artist}${it.page ? ' (' + it.page + ')' : ''} – ${it.lic}`;
   const dl = () => {
-    const ext = ((it.url.split('?')[0].match(/\.(mp3|ogg|wav|flac|m4a)$/i) || [])[1] || 'mp3').toLowerCase();
-    fetchBlob(it.url).then(b => saveFile(slug(it.name) + '.' + ext, b, notify))
-      .catch(() => fileProxy(it.url) ? fetchBlob(fileProxy(it.url)).then(b => saveFile(slug(it.name) + '.' + ext, b, notify)) : Promise.reject())
+    const u = it.dlUrl || it.url;
+    const ext = ((u.split('?')[0].match(/\.(mp3|ogg|wav|flac|m4a)$/i) || [])[1] || 'mp3').toLowerCase();
+    fetchBlob(u).then(b => saveFile(slug(it.name) + '.' + ext, b, notify))
+      .catch(() => fileProxy(u) ? fetchBlob(fileProxy(u)).then(b => saveFile(slug(it.name) + '.' + ext, b, notify)) : Promise.reject())
       .catch(() => { window.open(it.page || it.url, '_blank', 'noopener'); notify('Đã mở trang bài nhạc, bấm Download ở đó nhé'); });
   };
   return (
