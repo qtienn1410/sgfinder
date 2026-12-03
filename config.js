@@ -4,4 +4,6 @@ window.SG_CONFIG = {
   giphyKey: '',
   freesoundKey: '',
   proxy: '', // ví dụ: 'https://sgfinder.ten-anh.workers.dev'
+  supabaseUrl: 'https://skhbzjjozeqthaxnvbxq.supabase.co',
+  supabaseKey: 'sb_publishable_k1mwBcRpeWeQqOFwJEi8pA_25smUfCt',
 };
