@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64">
+  <defs>
+    <radialGradient id="rim" cx="50%" cy="30%" r="75%"><stop offset="0" stop-color="#ff8f8f"/><stop offset=".5" stop-color="#ef3b3b"/><stop offset="1" stop-color="#8f1414"/></radialGradient>
+    <radialGradient id="cap" cx="50%" cy="22%" r="80%"><stop offset="0" stop-color="#ffa3a3"/><stop offset=".5" stop-color="#ef3b3b"/><stop offset="1" stop-color="#a51b1b"/></radialGradient>
+  </defs>
+  <circle cx="30" cy="32" r="27" fill="url(#rim)"/><circle cx="30" cy="33" r="20.5" fill="#3a0707"/>
+  <ellipse cx="30" cy="31" rx="17.5" ry="16.5" fill="#7f1010"/><ellipse cx="30" cy="27.5" rx="17.5" ry="16.5" fill="url(#cap)"/>
+  <ellipse cx="30" cy="18" rx="9" ry="4" fill="#fff" opacity=".55"/>
+  <path d="M62 20 q7 12 0 24" fill="none" stroke="#ef3b3b" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M71 13 q11 19 0 38" fill="none" stroke="#ef3b3b" stroke-width="4.5" stroke-linecap="round" opacity=".55"/>
+  <text x="96" y="45" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-weight="900" font-size="38" letter-spacing="-1.3"><tspan fill="#ef3b3b">SG</tspan><tspan fill="#18181b">Finder</tspan></text>
+</svg>

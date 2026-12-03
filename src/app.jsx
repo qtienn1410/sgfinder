@@ -1701,6 +1701,34 @@ function AccountMenu({ user, onClose, notify }) {
   );
 }
 
+/* Số người đang mở web (Supabase Realtime Presence, không lưu gì vào database) */
+function useOnline() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!Cloud.enabled) return;
+    let ch = null, dead = false;
+    let me = store.get('sg-presence-id', ''); if (!me) { me = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('sg-presence-id', me); }
+    Cloud.init().then(sb => {
+      if (!sb || dead || !sb.channel) return;
+      ch = sb.channel('sgfinder-online', { config: { presence: { key: me } } });
+      ch.on('presence', { event: 'sync' }, () => setN(Object.keys(ch.presenceState()).length));
+      ch.subscribe((status) => { if (status === 'SUBSCRIBED') ch.track({ at: Date.now() }); });
+    });
+    return () => { dead = true; if (ch && Cloud.sb) Cloud.sb.removeChannel(ch); };
+  }, []);
+  return n;
+}
+
+function OnlineBadge({ n, className = '' }) {
+  if (!n) return null;
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap ${className}`} title="Số người đang mở SGFinder">
+      <span className="relative flex w-2 h-2"><span className="absolute inset-0 rounded-full bg-emerald-500 opacity-60 animate-ping" /><span className="relative w-2 h-2 rounded-full bg-emerald-500" /></span>
+      {n.toLocaleString('vi-VN')} người đang online
+    </span>
+  );
+}
+
 function AccountButton({ notify }) {
   const cloud = useCloud(); const [open, setOpen] = useState(false), [login, setLogin] = useState(false);
   if (!cloud.enabled) return null;
@@ -1861,6 +1889,7 @@ function App() {
   };
 
   const anyPlaying = sp.map.size > 0;
+  const online = useOnline();
   const savedAll = useMemo(() => [...favs].filter(k => k.startsWith('s:')).map(k => byId.get(k.slice(2)) || favData[k]).filter(Boolean), [favs, byId, favData]);
   const hotRef = useRef([]); hotRef.current = savedAll.slice(0, 9);
   useEffect(() => {
@@ -1932,8 +1961,8 @@ function App() {
       <header className="sticky top-0 z-30 bg-[color:var(--bg)]/90 backdrop-blur border-b border-zinc-200/70 dark:border-white/10">
         <div className="max-w-[1080px] mx-auto px-4 h-16 flex items-center gap-3 sm:gap-6">
           <a href="#/vn" className="flex items-center gap-2 shrink-0" aria-label="SGFinder, về trang chính">
-            <img src="favicon.svg" alt="" width="32" height="32" className="w-8 h-8" />
-            <span className="text-[19px] font-extrabold tracking-tight hidden sm:inline">SGFinder</span>
+            <img src="favicon.svg" alt="" width="40" height="40" className="w-10 h-10 -mr-1" />
+            <span className="text-[20px] font-black tracking-tight hidden sm:inline"><span className="text-brand">SG</span>Finder</span>
           </a>
           <div className="relative flex-1 max-w-xl">
             <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
@@ -1948,7 +1977,7 @@ function App() {
             <IconBtn label="Cài đặt" onClick={() => setShowSettings(true)}><Settings size={19} /></IconBtn>
           </div>
         </div>
-        <nav className="max-w-[1080px] mx-auto px-2 sm:px-4 flex scrollx" aria-label="Mục">
+        <nav className="max-w-[1080px] mx-auto px-2 sm:px-4 flex items-center scrollx" aria-label="Mục">
           {NAV.map(({ id, label, Icon }) => {
             const on = view === id;
             return (
@@ -1959,11 +1988,13 @@ function App() {
               </a>
             );
           })}
+          <OnlineBadge n={online} className="hidden sm:inline-flex ml-auto pl-4 pr-1 shrink-0" />
         </nav>
       </header>
 
       <LayoutCtx.Provider value={layout}>
       <main className="max-w-[1080px] mx-auto px-4 pt-8 sm:pt-10">
+        <OnlineBadge n={online} className="sm:hidden -mt-3 mb-5" />
         {cat_.error && (view === 'vn' || view === 'world') && <p className="text-sm text-zinc-500 mb-6">Chưa tải được danh sách MyInstants, đang hiện sound có sẵn trong kho.</p>}
         {content}
       </main>

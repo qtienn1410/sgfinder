@@ -1,5 +1,5 @@
 // Service worker của SGFinder: mở được khi mất mạng, sound đã nghe được lưu lại để bấm tiếp.
-const VER = 'sg-v2';
+const VER = 'sg-v3';
 const SHELL = ['./', './index.html', './app.js', './app.css', './config.js', './favicon.svg', './manifest.webmanifest'];
 const CDN = /^(https:\/\/(unpkg\.com|cdn\.tailwindcss\.com|fonts\.googleapis\.com|fonts\.gstatic\.com))/;
 
