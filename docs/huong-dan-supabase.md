@@ -242,3 +242,22 @@ Muốn thêm hay bớt admin sau này: chạy `insert into public.admins values 
 
 - Gói miễn phí: project không ai dùng 7 ngày sẽ bị **tạm dừng**. Web sẽ có GitHub Action ghé thăm định kỳ để tránh. Nếu lỡ bị dừng: vào supabase.com → project → **Restore**.
 - Project đang chạy ở Tokyo (Nhật Bản, ap-northeast-1) nên dữ liệu người dùng được lưu ở nước ngoài. Web sẽ ghi rõ điều này ở màn hình đăng nhập và cho người dùng tự xoá tài khoản.
+
+## 8. Thêm API key cho GIF và Hiệu ứng
+
+Hai key này miễn phí, để công khai trong `config.js` (ai mở mã nguồn web cũng thấy), nên chỉ dùng key miễn phí, không gắn thẻ thanh toán.
+
+**GIPHY (mục GIF → GIF GIPHY / Sticker GIPHY):**
+
+1. Vào https://developers.giphy.com → đăng nhập → **Create an App**.
+2. Chọn **API** (không chọn SDK) → **Next Step**.
+3. App name: `SGFinder`, mô tả: `Thư viện GIF cho người làm video` → tick đồng ý → **Create App**.
+4. Chép **API Key**. Key miễn phí chỉ được 100 lượt tìm mỗi giờ cho cả web.
+
+**Freesound (mục Hiệu ứng):**
+
+1. Tạo tài khoản ở https://freesound.org và xác nhận email.
+2. Vào https://freesound.org/apiv2/apply → Name `SGFinder`, Description `Tìm hiệu ứng âm thanh cho người làm video`, URL `https://qtienn1410.github.io/sgfinder/` → tick đồng ý → **Request new access credentials**.
+3. Chép cột **Client secret/Api key** (không phải Client id).
+
+**Điền vào web:** mở `config.js` trên GitHub → cây bút → dán vào `giphyKey: '...'` và `freesoundKey: '...'` → **Commit changes**. 1–2 phút sau mục GIF và Hiệu ứng chạy cho mọi người.
