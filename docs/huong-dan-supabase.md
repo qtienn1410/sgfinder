@@ -267,3 +267,14 @@ Hai key này miễn phí, để công khai trong `config.js` (ai mở mã nguồ
 3. Chép cột **Client secret/Api key** (không phải Client id).
 
 **Điền vào web:** mở `config.js` trên GitHub → cây bút → dán vào `klipyKey: '...'`, `giphyKey: '...'`, `freesoundKey: '...'` (key nào không có thì để trống) → **Commit changes**. 1–2 phút sau mục GIF và Hiệu ứng chạy cho mọi người.
+
+## 9. Cho nút Tải lưu thẳng mp3 về máy (Edge Function)
+
+Sound MyInstants chưa có trong kho thì trình duyệt chặn tải thẳng, nên nút Tải đang mở link sang MyInstants. Dựng một Edge Function nhỏ trên Supabase để tải hộ (gói miễn phí đủ dùng):
+
+1. Supabase → **Edge Functions** → **Deploy a new function** → **Via Editor**.
+2. Đặt tên đúng là `file`.
+3. Xoá code mẫu, dán toàn bộ nội dung file [`supabase/functions/file/index.ts`](../supabase/functions/file/index.ts) trong repo → **Deploy function**.
+4. Mở function `file` → **Details** (hoặc **Settings**) → **tắt** "Verify JWT" / "Enforce JWT verification" → **Save**. Web dùng publishable key nên phải tắt mục này; function đã tự chặn, chỉ tải từ MyInstants, Freesound, Jamendo, Wikimedia, KLIPY và chỉ cho trang SGFinder gọi.
+
+Xong là nút Tải trên web tự lưu file mp3 về máy, không phải sửa gì thêm.

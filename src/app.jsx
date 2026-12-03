@@ -312,6 +312,13 @@ async function renderBgm(tr) {
 const cfg = () => ({ proxy: '', giphyKey: '', freesoundKey: '', klipyKey: '', ...(window.SG_CONFIG || {}), ...pick(store.get('sg-keys', {})) });
 function pick(o) { const r = {}; Object.keys(o || {}).forEach(k => { if (o[k]) r[k] = String(o[k]).trim(); }); return r; }
 const proxyBase = () => (cfg().proxy || '').replace(/\/+$/, '');
+// Proxy tải file: Cloudflare Worker nếu có, không thì Supabase Edge Function "file" (xem hướng dẫn Bước 9)
+const fileProxy = (u) => {
+  const c = cfg(), p = proxyBase();
+  if (p) return p + '/file?u=' + encodeURIComponent(u);
+  if (c.supabaseUrl) return c.supabaseUrl.replace(/\/+$/, '') + '/functions/v1/file?u=' + encodeURIComponent(u);
+  return null;
+};
 
 async function getJSON(url) {
   const r = await fetch(url);
@@ -534,13 +541,14 @@ async function downloadSound(it, notify) {
     if (it.local) return saveFile(name, await fetchBlob(it.local), notify);
     if (it.blob) return saveFile(it.fileName || name, it.blob, notify);
     if (it.src === 'mi') {
-      const p = proxyBase();
-      if (p) return saveFile(name, await fetchBlob(p + '/file?u=' + encodeURIComponent(it.url)), notify);
+      const fp = fileProxy(it.url);
+      if (fp) { try { return await saveFile(name, await fetchBlob(fp), notify); } catch (e) { /* proxy chưa dựng: mở file gốc */ } }
       window.open(it.url, '_blank', 'noopener');
       notify('Đã mở file gốc ở tab mới, bấm ⋮ → Tải xuống nhé');
       return;
     }
-    return saveFile(name, await fetchBlob(it.url), notify);
+    try { return await saveFile(name, await fetchBlob(it.url), notify); }
+    catch (e) { const fp = fileProxy(it.url); if (!fp) throw e; return saveFile(name, await fetchBlob(fp), notify); }
   } catch (e) {
     window.open(it.url, '_blank', 'noopener');
     notify('Không tải trực tiếp được, đã mở file ở tab mới');
@@ -756,8 +764,7 @@ function Trimmer({ item, notify }) {
   const cv = useRef(null), src = useRef(null);
   useEffect(() => {
     let dead = false;
-    const p = proxyBase();
-    const url = item.local || (item.src === 'mi' ? (p ? p + '/file?u=' + encodeURIComponent(item.url) : null) : item.blob ? null : item.url);
+    const url = item.local || (item.src === 'mi' ? fileProxy(item.url) : item.blob ? null : item.url);
     (async () => {
       try {
         const ctx = AE.init(); if (!ctx) throw new Error('noaudio');
@@ -1170,10 +1177,9 @@ function TrackRow({ it, notify }) {
   const sp = useSP(), on = sp.isOn(it.id);
   const credit = it.creditLine || `"${it.name}" by ${it.artist}${it.page ? ' (' + it.page + ')' : ''} – ${it.lic}`;
   const dl = () => {
-    const p = proxyBase();
     const ext = ((it.url.split('?')[0].match(/\.(mp3|ogg|wav|flac|m4a)$/i) || [])[1] || 'mp3').toLowerCase();
     fetchBlob(it.url).then(b => saveFile(slug(it.name) + '.' + ext, b, notify))
-      .catch(() => p ? fetchBlob(p + '/file?u=' + encodeURIComponent(it.url)).then(b => saveFile(slug(it.name) + '.' + ext, b, notify)) : Promise.reject())
+      .catch(() => fileProxy(it.url) ? fetchBlob(fileProxy(it.url)).then(b => saveFile(slug(it.name) + '.' + ext, b, notify)) : Promise.reject())
       .catch(() => { window.open(it.page || it.url, '_blank', 'noopener'); notify('Đã mở trang bài nhạc, bấm Download ở đó nhé'); });
   };
   return (
