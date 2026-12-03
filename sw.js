@@ -1,6 +1,6 @@
 // Service worker của SGFinder: mở được khi mất mạng, sound đã nghe được lưu lại để bấm tiếp.
-const VER = 'sg-v1';
-const SHELL = ['./', './index.html', './config.js', './favicon.svg', './manifest.webmanifest'];
+const VER = 'sg-v2';
+const SHELL = ['./', './index.html', './app.js', './app.css', './config.js', './favicon.svg', './manifest.webmanifest'];
 const CDN = /^(https:\/\/(unpkg\.com|cdn\.tailwindcss\.com|fonts\.googleapis\.com|fonts\.gstatic\.com))/;
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VER).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -34,6 +34,6 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(fetch(req).then(res => {
       if (res.ok || res.type === 'opaque') { const cp = res.clone(); caches.open(VER).then(c => c.put(req, cp)); }
       return res;
-    }).catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('./index.html'))));
   }
 });

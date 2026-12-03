@@ -1,0 +1,40 @@
+name: Dịch giao diện (app.js, app.css)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "index.html"
+      - "tailwind.config.js"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/build.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Commit nếu có thay đổi
+        run: |
+          git add app.js app.css index.html
+          if git diff --cached --quiet; then echo "Bản dịch đã mới nhất"; exit 0; fi
+          git config user.name "sgfinder-bot"
+          git config user.email "sgfinder-bot@users.noreply.github.com"
+          git commit -m "Dịch lại giao diện"
+          git push
