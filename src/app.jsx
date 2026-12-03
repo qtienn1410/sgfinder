@@ -812,7 +812,33 @@ function reportUrl(it) {
   return `https://github.com/${detectRepo()}/issues/new?` + new URLSearchParams({ title: `${REPORT_PREFIX} ${it.name}`, body });
 }
 
+const REASONS = ['Không phát được', 'Sai tên / khó tìm', 'Sai thể loại', 'Nội dung không phù hợp', 'Bị trùng sound khác', 'Khác'];
+function ReportModal({ item, onClose, notify }) {
+  const [picked, setPicked] = useState([]), [note, setNote] = useState(''), [busy, setBusy] = useState(false);
+  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  const send = async () => {
+    setBusy(true);
+    try { await Cloud.report(item, picked, note.trim().slice(0, 500)); notify('Đã gửi, cảm ơn bạn nha!'); onClose(); }
+    catch (e) { setBusy(false); notify('Gửi chưa được, thử lại sau nhé'); }
+  };
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label="Báo sound lỗi" className="w-full sm:max-w-md bg-white dark:bg-[#1a1c22] rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}>
+        <div className="flex items-center justify-between mb-1"><h2 className="text-xl font-bold">Báo sound lỗi</h2><IconBtn label="Đóng" onClick={onClose}><X size={20} /></IconBtn></div>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-5 truncate">{item.name}</p>
+        <div className="grid grid-cols-2 gap-2 mb-4">
+          {REASONS.map(r => { const on = picked.includes(r); return (
+            <button key={r} type="button" aria-pressed={on} onClick={() => setPicked(p => on ? p.filter(x => x !== r) : [...p, r])}
+              className={`text-left text-sm px-3 py-2.5 rounded-xl border transition ${on ? 'border-brand bg-red-50 dark:bg-red-500/10 font-semibold' : 'border-zinc-200 dark:border-white/10'}`}>{r}</button>); })}
+        </div>
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} placeholder="Ghi chú thêm (không bắt buộc)" className="input !h-auto py-3 mb-5 resize-none" />
+        <button type="button" disabled={!picked.length || busy} onClick={send} className="btn-primary w-full justify-center disabled:opacity-50">{busy ? 'Đang gửi…' : 'Gửi báo lỗi'}</button>
+      </div>
+    </div>, document.body);
+}
+
 function SoundPage({ item, related, favs, onFav, notify }) {
+  const [reporting, setReporting] = useState(false);
   const [trim, setTrim] = useState(false);
   useEffect(() => { setTrim(false); }, [item && item.id]);
   if (!item) return <Empty title="Không tìm thấy sound này" sub="Có thể link đã cũ hoặc sound đến từ một lượt tìm kiếm trước." action={<a href="#/vn" className="btn-soft">Về trang chính</a>} />;
@@ -840,7 +866,10 @@ function SoundPage({ item, related, favs, onFav, notify }) {
         )}
         <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-zinc-400">
           {item.page && <a href={item.page} target="_blank" rel="noopener" className="hover:text-zinc-600 inline-flex items-center gap-1">Nguồn: {item.src === 'fs' ? 'Freesound' : 'MyInstants'}<ExternalLink size={12} /></a>}
-          <a href={reportUrl(item)} target="_blank" rel="noopener" className="hover:text-brand inline-flex items-center gap-1"><Flag size={12} />Báo sound lỗi</a>
+          {Cloud.enabled
+            ? <button type="button" onClick={() => setReporting(true)} className="hover:text-brand inline-flex items-center gap-1"><Flag size={12} />Báo sound lỗi</button>
+            : <a href={reportUrl(item)} target="_blank" rel="noopener" className="hover:text-brand inline-flex items-center gap-1"><Flag size={12} />Báo sound lỗi</a>}
+          {reporting && <ReportModal item={item} onClose={() => setReporting(false)} notify={notify} />}
         </div>
       </div>
       {related.length > 0 && (<>
@@ -984,12 +1013,14 @@ function GifView({ q, favs, onFav, notify, openSettings, keysVer }) {
   const gp = useGiphy(isGiphy ? src : 'gifs', dq, enabled);
   const tagged = gp.items.map(g => ({ ...g, kind: src }));
   const words = norm(dq).split(/\s+/).filter(Boolean);
-  const homeList = home.items.filter(g => words.every(w => g._h.includes(w)));
+  const [greenOnly, setGreenOnly] = useState(false);
+  const homeList = home.items.filter(g => words.every(w => g._h.includes(w)) && (!greenOnly || g.green));
   const chips = <div className="mb-8"><Chips items={[['home', 'Kho nhà làm'], ['gifs', 'GIF GIPHY'], ['stickers', 'Sticker GIPHY']]} value={src} onChange={setSrc} /></div>;
   if (!isGiphy) return (
     <div>
       <PageTitle title={dq ? `GIF cho “${dq}”` : 'Kho GIF nhà làm'} sub="GIF và clip phông xanh của kênh, tải về chèn thẳng vào video. Phông xanh thì dùng Chroma Key trong CapCut để xoá nền." />
       {chips}
+      {home.items.some(g => g.green) && <div className="-mt-4 mb-6"><Chips items={[['all', 'Tất cả'], ['green', 'Chỉ phông xanh']]} value={greenOnly ? 'green' : 'all'} onChange={(v) => setGreenOnly(v === 'green')} /></div>}
       {!home.ready ? <Loading /> : !homeList.length
         ? <Empty title={home.items.length ? 'Không có GIF nào khớp' : 'Kho còn trống'} sub={home.items.length ? 'Thử từ khoá khác hoặc tìm bên GIPHY.' : 'Bỏ file .gif hoặc .mp4 vào thư mục gifs/ trên GitHub là tự hiện ở đây.'} />
         : <GifGrid items={homeList} favs={favs} onFav={(g) => onFav(g)} notify={notify} />}
@@ -1046,20 +1077,26 @@ function TrackRow({ it, notify }) {
   );
 }
 
-function BgmView({ items, curId, playing, onPlay, onDownload, busyId, notify }) {
+function BgmView({ items, curId, playing, onPlay, onDownload, busyId, notify, q = '' }) {
   const [tab, setTab] = useState(() => store.get('sg-bgmtab', 'cc'));
   useEffect(() => { store.set('sg-bgmtab', tab); }, [tab]);
   const cc = useBgmCatalog();
   const [cat, setCat] = useState('all');
   const cats = [...new Set(cc.items.map(x => x.cat))];
-  const list = cc.items.filter(x => cat === 'all' || x.cat === cat);
+  const [len, setLen] = useState('all');
+  const ws = norm(q).split(/\s+/).filter(Boolean);
+  const hitW = (txt) => { const h = norm(txt); return ws.every(w => h.includes(w)); };
+  const lenOk = (d) => len === 'all' || (len === 's' ? d < 60 : len === 'm' ? d >= 60 && d <= 180 : d > 180);
+  const list = cc.items.filter(x => (cat === 'all' || x.cat === cat) && lenOk(x.dur) && hitW(x.name + ' ' + x.artist + ' ' + x.cat));
+  const synth = items.filter(x => hitW(x.name + ' ' + x.artist + ' ' + x.cat));
   const chips = <div className="mb-8"><Chips items={[['cc', 'Nhạc có giấy phép'], ['synth', 'Nhạc tự soạn']]} value={tab} onChange={setTab} /></div>;
   if (tab === 'cc') return (
     <div>
       <PageTitle title="Nhạc nền" sub="Nhạc do người thật sáng tác, giấy phép CC BY: dùng được cho video kiếm tiền, chỉ cần ghi nguồn (bấm nút copy để lấy dòng ghi nguồn)." />
       {chips}
-      {cats.length > 1 && <div className="-mt-4 mb-6"><Chips items={[['all', 'Tất cả thể loại'], ...cats.map(c => [c, c])]} value={cat} onChange={setCat} /></div>}
-      {!cc.ready ? <Loading /> : !list.length ? <Empty title="Chưa có bài nào" sub="Danh sách nhạc đang được cập nhật." /> : <div className="slist">{list.map(it => <TrackRow key={it.id} it={it} notify={notify} />)}</div>}
+      {cats.length > 1 && <div className="-mt-4 mb-3"><Chips items={[['all', 'Tất cả thể loại'], ...cats.map(c => [c, c])]} value={cat} onChange={setCat} /></div>}
+      <div className="mb-6"><Chips items={[['all', 'Mọi độ dài'], ['s', 'Dưới 1 phút'], ['m', '1–3 phút'], ['l', 'Trên 3 phút']]} value={len} onChange={setLen} /></div>
+      {!cc.ready ? <Loading /> : !list.length ? <Empty title={ws.length ? 'Không có bài nào khớp' : 'Chưa có bài nào'} sub={ws.length ? 'Thử từ khoá tiếng Anh như chill, piano, happy, epic.' : 'Danh sách nhạc đang được cập nhật.'} /> : <div className="slist">{list.map(it => <TrackRow key={it.id} it={it} notify={notify} />)}</div>}
     </div>
   );
   return (
@@ -1067,7 +1104,8 @@ function BgmView({ items, curId, playing, onPlay, onDownload, busyId, notify }) 
       <PageTitle title="Nhạc nền" sub="Nhạc tự soạn bằng máy, dùng thoải mái không lo bản quyền. Nhạc vẫn chạy khi chuyển trang." />
       {chips}
       <div className="divide-y divide-zinc-200/70 dark:divide-white/10">
-        {items.map(it => {
+        {!synth.length && <p className="py-6 text-sm text-zinc-500">Không có bài nào khớp.</p>}
+        {synth.map(it => {
           const active = it.id === curId, on = active && playing;
           return (
             <div key={it.id} className="flex items-center gap-4 py-3">
@@ -1201,6 +1239,37 @@ function AdminView({ notify }) {
   return <AdminPanel gh={gh} who={who} onLogout={logout} notify={notify} />;
 }
 
+function CloudReports({ notify }) {
+  const cloud = useCloud(); const [st, setSt] = useState({ admin: null, list: null });
+  const load = useCallback(async () => {
+    const admin = await Cloud.isAdmin(); if (!admin) { setSt({ admin: false, list: null }); return; }
+    try { setSt({ admin: true, list: await Cloud.listReports() }); } catch (e) { setSt({ admin: true, list: [] }); notify('Không tải được báo lỗi'); }
+  }, []);
+  useEffect(() => { if (cloud.user) load(); }, [cloud.user && cloud.user.id]);
+  if (!cloud.ready) return <Loading />;
+  if (!cloud.user) return <Empty title="Đăng nhập Google để xem báo lỗi" sub="Báo lỗi lưu trên Supabase; chỉ email có trong danh sách admin mới xem được. Bấm Đăng nhập ở góc trên." />;
+  if (st.admin === false) return <Empty title="Tài khoản này chưa là admin" sub={`Nhờ Tiến thêm ${cloud.user.email} vào bảng admins trên Supabase (xem hướng dẫn, mục 7).`} />;
+  if (!st.list) return <Loading />;
+  if (!st.list.length) return <Empty title="Không có báo lỗi nào" sub="Khách bấm “Báo sound lỗi” trên trang sound thì sẽ hiện ở đây." />;
+  const done = (r) => Cloud.doneReport(r.id).then(() => { notify('Đã đánh dấu xử lý xong'); load(); }, () => notify('Chưa đánh dấu được'));
+  return (
+    <div className="divide-y divide-zinc-200/70 dark:divide-white/10 max-w-3xl">
+      {st.list.map(r => (
+        <div key={r.id} className="py-4 flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold truncate">{r.sound_name || r.sound_id}</div>
+            <div className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-1">{(r.reasons || []).join(' · ')}</div>
+            {r.note && <div className="text-[13px] mt-1 break-words">{r.note}</div>}
+            <div className="text-xs text-zinc-400 mt-1">{new Date(r.created_at).toLocaleString('vi-VN')}</div>
+          </div>
+          <a href={'#/s/' + encodeURIComponent(r.sound_id)} className="btn-soft !h-9 !px-3 text-sm shrink-0">Mở sound</a>
+          <button type="button" onClick={() => done(r)} className="btn-primary !h-9 !px-3 text-sm shrink-0"><Check size={16} />Xong</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ReportsPanel({ gh, notify }) {
   const [list, setList] = useState(null);
   const load = useCallback(() => gh.issues().then(xs => setList((xs || []).filter(x => !x.pull_request && (x.title || '').startsWith(REPORT_PREFIX))))
@@ -1310,7 +1379,7 @@ function AdminPanel({ gh, who, onLogout, notify }) {
       <PageTitle title="Trang quản trị" sub={`Đăng nhập: @${who.login} · repo ${gh.repo}`}
         right={<button type="button" onClick={onLogout} className="btn-soft"><LogOut size={17} />Đăng xuất</button>} />
       <div className="mb-8"><Chips items={[['sound', 'Sound trong kho'], ['gif', 'Kho GIF'], ['report', 'Báo lỗi']]} value={tab} onChange={(v) => { setTab(v); setUp(u => ({ ...u, files: [] })); }} /></div>
-      {tab === 'report' ? <ReportsPanel gh={gh} notify={notify} /> : (<>
+      {tab === 'report' ? (Cloud.enabled ? <CloudReports notify={notify} /> : <ReportsPanel gh={gh} notify={notify} />) : (<>
 
       <section className="rounded-2xl border border-zinc-200 dark:border-white/10 p-5 mb-10 max-w-2xl">
         <h2 className="font-bold mb-4">{isSound ? 'Thêm sound' : 'Thêm GIF'}</h2>
@@ -1443,6 +1512,11 @@ const Cloud = {
   },
   async top(days = 7) { const sb = await this.init(); if (!sb) return []; const { data } = await sb.rpc('top_sounds', { days, lim: 96 }); return data || []; },
   async alsoLiked(ids) { const sb = await this.init(); if (!sb || !ids.length) return []; const { data } = await sb.rpc('also_liked', { ids: ids.slice(0, 30), lim: 40 }); return data || []; },
+  // báo sound lỗi
+  async report(it, reasons, note) { const sb = await this.init(); if (!sb) throw new Error('off'); const { error } = await sb.from('reports').insert({ sound_id: it.id, sound_name: it.name, reasons, note: note || null }); if (error) throw error; },
+  async isAdmin() { if (!this.sb || !this.user) return false; const { data } = await this.sb.rpc('is_admin'); return !!data; },
+  async listReports() { const { data, error } = await this.sb.from('reports').select('*').eq('done', false).order('created_at', { ascending: false }).limit(200); if (error) throw error; return data || []; },
+  async doneReport(id) { const { error } = await this.sb.from('reports').update({ done: true }).eq('id', id); if (error) throw error; },
   // mp3 của tôi
   async listMine() {
     const { data, error } = await this.sb.from('my_sounds').select('id,name,path,created_at').order('created_at', { ascending: false }); if (error) throw error;
@@ -1678,7 +1752,7 @@ function App() {
   }, [notify]);
   const view = route.view;
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
-  const searchPh = narrow ? (view === 'gif' ? 'Tìm GIF…' : view === 'sfx' ? 'Tìm hiệu ứng…' : 'Tìm sound…') : view === 'gif' ? 'Tìm GIF: cười, wow, mèo…' : view === 'sfx' ? 'Tìm hiệu ứng: whoosh, pop, laugh…' : 'Tìm sound: trời ơi, bruh, vine boom…';
+  const searchPh = narrow ? (view === 'gif' ? 'Tìm GIF…' : view === 'sfx' ? 'Tìm hiệu ứng…' : view === 'bgm' ? 'Tìm nhạc…' : 'Tìm sound…') : view === 'gif' ? 'Tìm GIF: cười, wow, mèo…' : view === 'sfx' ? 'Tìm hiệu ứng: whoosh, pop, laugh…' : view === 'bgm' ? 'Tìm nhạc: chill, piano, happy, tên tác giả…' : 'Tìm sound: trời ơi, bruh, vine boom…';
 
   let content;
   if (view === 'sound') {
@@ -1703,7 +1777,7 @@ function App() {
   } else if (view === 'sfx') content = <SfxView layout={layout} setLayout={setLayout} q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'s' + keysVer} />;
   else if (view === 'gif') content = <GifView q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'g' + keysVer} />;
   else if (view === 'admin') content = <AdminView notify={notify} />;
-  else if (view === 'bgm') content = <BgmView notify={notify} items={BGM} curId={curId} playing={playing} onPlay={toggleTrack} onDownload={downloadBgm} busyId={busyId} />;
+  else if (view === 'bgm') content = <BgmView q={q} notify={notify} items={BGM} curId={curId} playing={playing} onPlay={toggleTrack} onDownload={downloadBgm} busyId={busyId} />;
   else {
     const savedSounds = savedAll.filter(i => !words.length || hit(i));
     const savedGifs = [...favs].filter(k => k.startsWith('g:')).map(k => favData[k]).filter(Boolean);
@@ -1739,13 +1813,13 @@ function App() {
           </a>
           <div className="relative flex-1 max-w-xl">
             <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
-            <input value={q} onChange={(e) => { setQ(e.target.value); if (view === 'sound' || view === 'saved' || view === 'bgm') go('vn'); }} type="search"
+            <input value={q} onChange={(e) => { setQ(e.target.value); if (view === 'sound' || view === 'saved') go('vn'); }} type="search"
               placeholder={searchPh} aria-label="Tìm kiếm" className="search" />
             {q && <button type="button" aria-label="Xoá tìm kiếm" onClick={() => setQ('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full text-zinc-400 hover:text-zinc-700 inline-flex items-center justify-center"><X size={17} /></button>}
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
             <IconBtn label={dark ? 'Giao diện sáng' : 'Giao diện tối'} onClick={() => { const d = !dark; setDark(d); store.set('sg-theme', d ? 'dark' : 'light'); }}>{dark ? <Sun size={19} /> : <Moon size={19} />}</IconBtn>
-            <VolumeControl />
+            <div className="hidden sm:block"><VolumeControl /></div>
             <AccountButton notify={notify} />
             <IconBtn label="Cài đặt" onClick={() => setShowSettings(true)}><Settings size={19} /></IconBtn>
           </div>

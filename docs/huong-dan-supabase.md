@@ -198,6 +198,46 @@ grant execute on function public.also_liked(text[], integer) to anon, authentica
 
 Nhắn "xong Supabase" là được. Phần còn lại (nút đăng nhập, đồng bộ, xoá tài khoản, bảng xếp hạng, giữ project không bị tạm dừng) Claude làm tiếp trong code.
 
+## 7. Báo sound lỗi (thêm sau)
+
+Khách bấm **Báo sound lỗi** trên trang sound sẽ gửi thẳng vào Supabase, không cần tài khoản. Chỉ admin (email có trong bảng `admins`) mới xem được, trong **Trang quản trị → Báo lỗi** sau khi đăng nhập Google trên web.
+
+Vào **SQL Editor → New query**, dán đoạn dưới, **sửa hai email ở cuối** thành email Google của Tiến và Minto, rồi bấm **Run**.
+
+```sql
+-- Báo sound lỗi: ai cũng gửi được (không cần tài khoản), chỉ admin đọc
+create table if not exists public.admins (email text primary key);
+alter table public.admins enable row level security;  -- không ai đọc qua web; chỉ sửa trong SQL Editor
+
+create table if not exists public.reports (
+  id bigint generated always as identity primary key,
+  sound_id text not null check (char_length(sound_id) <= 120),
+  sound_name text check (char_length(sound_name) <= 200),
+  reasons text[] not null default '{}',
+  note text check (char_length(note) <= 500),
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.reports enable row level security;
+
+create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.admins where lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+$$;
+grant execute on function public.is_admin() to anon, authenticated;
+
+create policy "anyone can report" on public.reports for insert to anon, authenticated
+  with check (done = false and cardinality(reasons) <= 6);
+create policy "admins read reports" on public.reports for select to authenticated using (public.is_admin());
+create policy "admins update reports" on public.reports for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- Thêm email Google của admin (sửa lại cho đúng rồi chạy)
+insert into public.admins (email) values ('email-cua-tien@gmail.com'), ('email-cua-minto@gmail.com')
+on conflict do nothing;
+```
+
+Muốn thêm hay bớt admin sau này: chạy `insert into public.admins values ('email@gmail.com');` hoặc `delete from public.admins where email = 'email@gmail.com';`.
+
 ### Lưu ý
 
 - Gói miễn phí: project không ai dùng 7 ngày sẽ bị **tạm dừng**. Web sẽ có GitHub Action ghé thăm định kỳ để tránh. Nếu lỡ bị dừng: vào supabase.com → project → **Restore**.
