@@ -42,7 +42,7 @@
   Chữ: Be Vietnam Pro; cỡ 12 / 14 / 15 / 17 / 22–26.
   Khoảng cách: 4, 8, 12, 16, 24, 32, 40. Bo góc: nút tròn, thẻ 16px, chip 999px.
 */
-:root{--bg:#fafaf9;--surface:#fff;color-scheme:light}
+:root{--bg:#fafaf9;--surface:#fff;--brand-rgb:239 59 59;color-scheme:light}
 .dark{--bg:#0f1115;--surface:#181a20;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);font-family:"Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -50,6 +50,10 @@ body{color:#18181b;font-size:15px}
 .dark body{color:#f4f4f5}
 .boot{display:flex;align-items:center;justify-content:center;min-height:70vh;font:500 15px "Be Vietnam Pro",system-ui,sans-serif;color:#a1a1aa}
 .text-balance{text-wrap:balance}
+/* Giao diện theo mùa: data-season trên <html>, màu nhấn đổi qua --brand-rgb */
+.season-band{border-radius:20px;padding:20px;background:color-mix(in srgb,rgb(var(--brand-rgb)) 7%,var(--surface));border:1px solid color-mix(in srgb,rgb(var(--brand-rgb)) 22%,transparent)}
+[data-season=xmas] .season-band{background:linear-gradient(135deg,color-mix(in srgb,#dc2626 9%,var(--surface)),color-mix(in srgb,#15803d 9%,var(--surface)))}
+[data-season=tet] .season-band{background:linear-gradient(135deg,color-mix(in srgb,#dc2626 10%,var(--surface)),color-mix(in srgb,#eab308 12%,var(--surface)))}
 
 /* Nút kiểu MyInstants (nút arcade: vành ngoài, hốc tối, nắp nổi), có chuyển động */
 .mbtn{--s:84px;--c:#e02424;position:relative;width:var(--s);height:var(--s);border:0;padding:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;isolation:isolate}
@@ -106,13 +110,13 @@ body{color:#18181b;font-size:15px}
 .play:active{transform:scale(.94)}
 .play.is-on{background:var(--c);border-color:var(--c);color:#fff}
 .dark .play{border-color:#3f3f46;color:#f4f4f5}.dark .play:hover{border-color:#f4f4f5}.dark .play.is-on{border-color:var(--c)}
-.play:focus-visible{outline:2px solid #ef3b3b;outline-offset:3px}
+.play:focus-visible{outline:2px solid rgb(var(--brand-rgb));outline-offset:3px}
 .play-lg{width:104px;height:104px;border-width:2px}
 @media (min-width:640px){.play-lg{width:120px;height:120px}}
 
 .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:999px;transition:color .15s,background-color .15s}
 .icon-btn:hover{background:rgba(0,0,0,.04)}.dark .icon-btn:hover{background:rgba(255,255,255,.06)}
-.icon-btn:focus-visible,.chip:focus-visible,.btn-soft:focus-visible,.btn-primary:focus-visible{outline:2px solid #ef3b3b;outline-offset:2px}
+.icon-btn:focus-visible,.chip:focus-visible,.btn-soft:focus-visible,.btn-primary:focus-visible{outline:2px solid rgb(var(--brand-rgb));outline-offset:2px}
 
 .search{width:100%;height:44px;border-radius:999px;padding:0 44px 0 44px;font-size:16px;background:#f0f0ee;border:1px solid transparent;outline:none;color:inherit;transition:background-color .15s,border-color .15s}
 .search::placeholder{color:#a1a1aa}
@@ -127,14 +131,14 @@ body{color:#18181b;font-size:15px}
 .dark .chip-on,.dark .chip-on:hover{background:#f4f4f5;border-color:#f4f4f5;color:#18181b}
 
 .btn-primary,.btn-soft{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:999px;font-weight:600;font-size:15px;transition:transform .08s,background-color .15s}
-.btn-primary{background:#ef3b3b;color:#fff}.btn-primary:hover{background:#dc2f2f}
+.btn-primary{background:rgb(var(--brand-rgb));color:#fff}.btn-primary:hover{filter:brightness(.93)}
 .btn-soft{background:#f0f0ee;color:#18181b}.btn-soft:hover{background:#e7e7e4}
 .dark .btn-soft{background:#1f222a;color:#f4f4f5}.dark .btn-soft:hover{background:#2a2e37}
 .btn-primary:active,.btn-soft:active{transform:scale(.97)}
 .btn-soft:disabled{opacity:.6}
 
 .input{width:100%;height:44px;border-radius:12px;padding:0 14px;font-size:16px;border:1px solid #e4e4e7;background:var(--surface);color:inherit;outline:none}
-.input:focus{border-color:#ef3b3b;box-shadow:0 0 0 4px rgba(239,59,59,.12)}
+.input:focus{border-color:rgb(var(--brand-rgb));box-shadow:0 0 0 4px rgb(var(--brand-rgb) / .12)}
 .dark .input{border-color:#2e323b}
 
 .logo-dot{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#ff8a8a,#ef3b3b 50%,#b91c1c);box-shadow:0 3px 0 #991b1b}
@@ -143,7 +147,7 @@ body{color:#18181b;font-size:15px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);z-index:50;max-width:90vw;padding:10px 16px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;background:#fff;color:#18181b;box-shadow:0 10px 30px rgba(0,0,0,.14);border:1px solid #e4e4e7;margin-bottom:env(safe-area-inset-bottom);animation:rise .2s ease-out}
 .dark .toast{background:#1f222a;color:#f4f4f5;border-color:#2e323b}
 @keyframes rise{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
-.spinner{width:28px;height:28px;border-radius:50%;border:3px solid #e4e4e7;border-top-color:#ef3b3b;animation:spin .8s linear infinite}
+.spinner{width:28px;height:28px;border-radius:50%;border:3px solid #e4e4e7;border-top-color:rgb(var(--brand-rgb));animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .checker{background-color:#fff;background-image:linear-gradient(45deg,#eee 25%,transparent 25%),linear-gradient(-45deg,#eee 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#eee 75%),linear-gradient(-45deg,transparent 75%,#eee 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
 .scrollx{overflow-x:auto;scrollbar-width:none}.scrollx::-webkit-scrollbar{display:none}

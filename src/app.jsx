@@ -806,9 +806,9 @@ function Trimmer({ item, notify }) {
       <canvas ref={cv} className="w-full h-20 rounded-xl bg-zinc-100 dark:bg-white/5" style={{ '--c': btnColor(item) }} aria-hidden="true" />
       <div className="grid grid-cols-2 gap-4 mt-4">
         <label className="text-sm"><span className="flex justify-between font-semibold mb-1">Bắt đầu<span className="tabular-nums text-zinc-400 font-normal">{(a * dur).toFixed(2)}s</span></span>
-          <input type="range" min="0" max="1000" value={Math.round(a * 1000)} onChange={(e) => setA(Math.min(+e.target.value / 1000, b - 0.01))} className="w-full accent-[#ef3b3b]" /></label>
+          <input type="range" min="0" max="1000" value={Math.round(a * 1000)} onChange={(e) => setA(Math.min(+e.target.value / 1000, b - 0.01))} className="w-full accent-brand" /></label>
         <label className="text-sm"><span className="flex justify-between font-semibold mb-1">Kết thúc<span className="tabular-nums text-zinc-400 font-normal">{(b * dur).toFixed(2)}s</span></span>
-          <input type="range" min="0" max="1000" value={Math.round(b * 1000)} onChange={(e) => setB(Math.max(+e.target.value / 1000, a + 0.01))} className="w-full accent-[#ef3b3b]" /></label>
+          <input type="range" min="0" max="1000" value={Math.round(b * 1000)} onChange={(e) => setB(Math.max(+e.target.value / 1000, a + 0.01))} className="w-full accent-brand" /></label>
       </div>
       <div className="flex flex-wrap gap-2 mt-4">
         <button type="button" onClick={preview} className="btn-soft"><Play size={16} fill="currentColor" strokeWidth={0} />Nghe đoạn cắt ({((b - a) * dur).toFixed(1)}s)</button>
@@ -1283,7 +1283,7 @@ function VolumeControl() {
       {open && (
         <div className="absolute right-0 top-12 z-40 w-64 rounded-2xl p-4 bg-[color:var(--surface)] border border-zinc-200 dark:border-white/10 shadow-xl">
           <div className="flex items-center justify-between text-sm font-semibold mb-3"><span>Âm lượng sound</span><span className="tabular-nums text-zinc-400">{Math.round(v * 100)}%</span></div>
-          <input type="range" min="0" max="100" value={Math.round(v * 100)} onChange={(e) => SP.setVol(+e.target.value / 100)} aria-label="Âm lượng sound" className="w-full accent-[#ef3b3b]" />
+          <input type="range" min="0" max="100" value={Math.round(v * 100)} onChange={(e) => SP.setVol(+e.target.value / 100)} aria-label="Âm lượng sound" className="w-full accent-brand" />
         </div>
       )}
     </div>
@@ -1513,12 +1513,12 @@ function AdminPanel({ gh, who, onLogout, notify }) {
         {isSound ? (
           <div className="flex flex-wrap items-center gap-4 mb-4">
             <select value={up.cat} onChange={(e) => setUp({ ...up, cat: e.target.value })} className="input w-auto" aria-label="Thể loại">{SOUND_CATS.map(c => <option key={c}>{c}</option>)}</select>
-            <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={up.vn} onChange={(e) => setUp({ ...up, vn: e.target.checked })} className="w-4 h-4 accent-[#ef3b3b]" />Hiện ở mục Việt Nam</label>
+            <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={up.vn} onChange={(e) => setUp({ ...up, vn: e.target.checked })} className="w-4 h-4 accent-brand" />Hiện ở mục Việt Nam</label>
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-4 mb-4">
             <input value={up.tags} onChange={(e) => setUp({ ...up, tags: e.target.value })} placeholder="Tag, cách nhau bằng dấu phẩy" className="input flex-1 min-w-[200px]" />
-            <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={up.green} onChange={(e) => setUp({ ...up, green: e.target.checked })} className="w-4 h-4 accent-[#ef3b3b]" />Phông xanh</label>
+            <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={up.green} onChange={(e) => setUp({ ...up, green: e.target.checked })} className="w-4 h-4 accent-brand" />Phông xanh</label>
           </div>
         )}
         <button type="button" disabled={!up.files.length || !!busy || !rows} onClick={isSound ? addSounds : addGifs} className="btn-primary disabled:opacity-50">{busy || 'Thêm vào kho'}</button>
@@ -1671,7 +1671,7 @@ function LoginModal({ onClose, notify }) {
         <div className="flex items-center justify-between mb-2"><h2 className="text-xl font-bold">Đăng nhập</h2><IconBtn label="Đóng" onClick={onClose}><X size={20} /></IconBtn></div>
         <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed mb-4">Đăng nhập để giữ sound đã lưu, mp3 của bạn, lịch sử bấm và cài đặt, dùng được trên mọi máy. Sound bạn hay dùng giúp web gợi ý chuẩn hơn.</p>
         <label className="flex items-start gap-3 text-sm leading-relaxed mb-6 cursor-pointer">
-          <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-1 w-4 h-4 shrink-0 accent-[#ef3b3b]" />
+          <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-1 w-4 h-4 shrink-0 accent-brand" />
           <span>Tôi đồng ý cho SGFinder lưu email, sound đã lưu, mp3 tải lên và lịch sử bấm của tôi. Tôi có thể xoá tài khoản và toàn bộ dữ liệu bất cứ lúc nào.</span>
         </label>
         <button type="button" disabled={!ok || busy} onClick={go} className="btn-primary w-full justify-center disabled:opacity-50">{busy ? 'Đang mở Google…' : 'Đăng nhập bằng Google'}</button>
@@ -1749,6 +1749,176 @@ function AccountButton({ notify }) {
 }
 
 /* ============ App ============ */
+/* ============ Giao diện theo mùa ============
+   Lịch các dịp nằm ở data/seasons.json (sửa file đó để thêm, bớt hoặc dời ngày; Tết và Trung thu ghi ngày dương lịch của từng năm).
+   Thử trước một mùa: thêm ?season=tet vào link, hoặc đặt season: 'tet' trong config.js. Đặt 'off' để tắt hẳn. */
+const SEASONS = {
+  xmas: { name: 'Giáng sinh', greet: 'Giáng sinh an lành', brand: '214 40 40', fx: 'snow', hat: true,
+    tags: /christmas|giang sinh|noel|santa|xmas|ho ho ho|jingle bell|merry/ },
+  newyear: { name: 'Năm mới', greet: 'Chúc mừng năm mới', brand: '202 138 4', fx: 'confetti',
+    tags: /new year|nam moi|countdown|firework|phao hoa|auld lang/ },
+  tet: { name: 'Tết', greet: 'Chúc mừng năm mới, vạn sự như ý', brand: '220 38 38', fx: 'mai',
+    tags: /\btet\b|xuan|chuc mung nam moi|li xi|phao|mung xuan|happy new year/ },
+  valentine: { name: 'Valentine', greet: 'Valentine ngọt ngào', brand: '219 39 119', fx: 'hearts',
+    tags: /valentine|romance|tinh yeu|love/ },
+  national: { name: 'ngày lễ', greet: 'Chúc mừng ngày lễ', brand: '218 37 29', fx: 'stars',
+    tags: /viet nam|vietnam|quoc ca|tien quan ca/ },
+  halloween: { name: 'Halloween', greet: 'Halloween rùng rợn', brand: '234 88 12', fx: 'leaves',
+    tags: /halloween|scary|horror|ghost|jumpscare|spooky|scream/ },
+};
+const SEASON_DATES = [
+  { id: 'xmas', from: '12-01', to: '12-26' },
+  { id: 'newyear', from: '12-27', to: '01-02' },
+  { id: 'tet', from: '2027-01-27', to: '2027-02-16' },
+  { id: 'tet', from: '2028-01-17', to: '2028-02-06' },
+  { id: 'valentine', from: '02-10', to: '02-14' },
+  { id: 'national', from: '04-28', to: '05-01' },
+  { id: 'national', from: '08-31', to: '09-02' },
+  { id: 'halloween', from: '10-20', to: '10-31' },
+];
+function seasonFor(d, list) {
+  const p = (n) => String(n).padStart(2, '0');
+  const md = p(d.getMonth() + 1) + '-' + p(d.getDate()), ymd = d.getFullYear() + '-' + md;
+  for (const s of list || []) {
+    if (!s || !SEASONS[s.id] || typeof s.from !== 'string' || typeof s.to !== 'string') continue;
+    const x = s.from.length > 5 ? ymd : md;
+    if (s.from <= s.to ? (x >= s.from && x <= s.to) : (x >= s.from || x <= s.to)) return s.id;
+  }
+  return null;
+}
+function forcedSeason() {
+  let f = '';
+  try { f = new URLSearchParams(location.search).get('season') || ''; } catch (e) {}
+  if (!f) f = String((window.SG_CONFIG || {}).season || '');
+  if (f === 'off') return 'off';
+  return SEASONS[f] ? f : '';
+}
+function useSeason() {
+  const [id, setId] = useState(() => { const f = forcedSeason(); return f === 'off' ? null : f || seasonFor(new Date(), SEASON_DATES); });
+  useEffect(() => {
+    if (forcedSeason()) return;
+    getJSON('data/seasons.json').then(list => { if (Array.isArray(list)) setId(seasonFor(new Date(), list)); }).catch(() => {});
+  }, []);
+  useEffect(() => {
+    const root = document.documentElement, S = id && SEASONS[id];
+    if (S) { root.dataset.season = id; root.style.setProperty('--brand-rgb', S.brand); }
+    else { delete root.dataset.season; root.style.removeProperty('--brand-rgb'); }
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', S ? 'rgb(' + S.brand.split(' ').join(',') + ')' : '#ef3b3b');
+  }, [id]);
+  return id;
+}
+
+const FX_COLORS = {
+  confetti: ['#f59e0b', '#ef4444', '#22c55e', '#3b82f6', '#ec4899', '#eab308'],
+  mai: ['#facc15', '#fde047', '#eab308'],
+  hearts: ['#f43f5e', '#fb7185', '#ec4899'],
+  leaves: ['#ea580c', '#f97316', '#b45309', '#facc15'],
+  stars: ['#facc15', '#fde68a', '#fbbf24'],
+};
+function SeasonFx({ kind }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv || !kind) return;
+    let reduce = false;
+    try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (reduce) return;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    const root = document.documentElement, dpr = Math.min(2, window.devicePixelRatio || 1);
+    let W = 0, H = 0, raf = 0, last = 0;
+    const size = () => { W = window.innerWidth; H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    size();
+    window.addEventListener('resize', size);
+    const cols = FX_COLORS[kind] || ['#ffffff'];
+    const big = kind !== 'snow';
+    const mk = (y) => ({
+      x: Math.random() * W, y: y == null ? Math.random() * H : y,
+      r: big ? 4 + Math.random() * 5 : 1.5 + Math.random() * 3,
+      vy: 0.35 + Math.random() * (kind === 'confetti' ? 1.3 : 0.8), vx: -0.25 + Math.random() * 0.5,
+      a: Math.random() * 6.28, va: -0.03 + Math.random() * 0.06, sw: Math.random() * 6.28,
+      c: cols[Math.floor(Math.random() * cols.length)],
+    });
+    const ps = Array.from({ length: W < 640 ? 18 : 36 }, () => mk());
+    const star = (r) => { ctx.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * 0.45 : r, an = i * Math.PI / 5 - Math.PI / 2; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } ctx.closePath(); ctx.fill(); };
+    const draw = (p, dark) => {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
+      if (kind === 'snow') {
+        ctx.fillStyle = dark ? 'rgba(255,255,255,.85)' : 'rgba(125,170,230,.55)';
+        ctx.beginPath(); ctx.arc(0, 0, p.r, 0, 6.283); ctx.fill();
+      } else if (kind === 'confetti') {
+        ctx.fillStyle = p.c; ctx.fillRect(-p.r * 0.8, -p.r * 0.4, p.r * 1.6, p.r * 0.8);
+      } else if (kind === 'mai') {
+        ctx.fillStyle = p.c;
+        for (let i = 0; i < 5; i++) { ctx.rotate(1.2566); ctx.beginPath(); ctx.ellipse(0, -p.r * 0.55, p.r * 0.38, p.r * 0.55, 0, 0, 6.283); ctx.fill(); }
+        ctx.fillStyle = '#c2410c'; ctx.beginPath(); ctx.arc(0, 0, p.r * 0.2, 0, 6.283); ctx.fill();
+      } else if (kind === 'hearts') {
+        const s = p.r / 8; ctx.scale(s, s); ctx.fillStyle = p.c; ctx.beginPath();
+        ctx.moveTo(0, 4); ctx.bezierCurveTo(-9, -3, -5, -10, 0, -5); ctx.bezierCurveTo(5, -10, 9, -3, 0, 4); ctx.fill();
+      } else if (kind === 'leaves') {
+        ctx.fillStyle = p.c; ctx.beginPath(); ctx.ellipse(0, 0, p.r * 0.45, p.r, 0, 0, 6.283); ctx.fill();
+      } else {
+        ctx.fillStyle = p.c; star(p.r * 0.8);
+      }
+      ctx.restore();
+    };
+    const tick = (t) => {
+      raf = requestAnimationFrame(tick);
+      if (document.hidden) { last = t; return; }
+      const dt = last ? Math.min(3, (t - last) / 16.7) : 1;
+      last = t;
+      const dark = root.classList.contains('dark');
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalAlpha = 0.85;
+      for (const p of ps) {
+        p.sw += 0.02 * dt; p.a += p.va * dt;
+        p.x += (p.vx + Math.sin(p.sw) * 0.4) * dt; p.y += p.vy * dt;
+        if (p.y > H + 14) Object.assign(p, mk(-14));
+        if (p.x < -14) p.x = W + 14; else if (p.x > W + 14) p.x = -14;
+        draw(p, dark);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', size); ctx.clearRect(0, 0, W, H); };
+  }, [kind]);
+  if (!kind) return null;
+  return <canvas ref={ref} aria-hidden="true" className="fixed inset-0 w-full h-full pointer-events-none z-[25]" />;
+}
+
+function SantaHat() {
+  return (
+    <svg viewBox="0 0 40 32" aria-hidden="true" className="absolute -top-3 -left-1.5 w-7 h-6 -rotate-[18deg] pointer-events-none">
+      <path d="M6 24 C10 10 22 2 33 8 C29 11 27 16 27 24 Z" fill="#dc2626" />
+      <rect x="3" y="22" width="27" height="7" rx="3.5" fill="#fff" />
+      <circle cx="34" cy="9" r="4" fill="#fff" />
+    </svg>
+  );
+}
+
+function SeasonBand({ id, all, favs, onFav, notify, fxOn, setFxOn }) {
+  const S = SEASONS[id];
+  const items = useMemo(() => {
+    if (!S) return [];
+    const seen = new Set();
+    return all.filter(i => i._h && S.tags.test(i._h) && !seen.has(i._h) && seen.add(i._h))
+      .sort((a, b) => (b.vn ? 1 : 0) - (a.vn ? 1 : 0)).slice(0, 12);
+  }, [S, all]);
+  if (!S) return null;
+  return (
+    <section className="season-band mb-8">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-1">
+        <h2 className="text-[17px] font-bold">{S.greet}</h2>
+        <button type="button" onClick={() => setFxOn(!fxOn)} className="btn-soft !h-9 !px-3 text-sm ml-auto">{fxOn ? 'Tắt hiệu ứng' : 'Bật hiệu ứng'}</button>
+      </div>
+      {items.length >= 4 ? (<>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-5">Sound hợp mùa {S.name}</p>
+        <SoundGrid items={items} favs={favs} onFav={onFav} notify={notify} />
+      </>) : <p className="text-sm text-zinc-500 dark:text-zinc-400">SGFinder đang khoác áo mùa {S.name}.</p>}
+    </section>
+  );
+}
+
 function App() {
   const [route, setRoute] = useState(parseRoute);
   const [vnMode, setVnMode] = useState('hot');
@@ -1758,6 +1928,9 @@ function App() {
   const [cat, setCat] = useState('all');
   const [limit, setLimit] = useState(PAGE);
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+  const season = useSeason();
+  const [fxOn, setFxOn] = useState(() => store.get('sg-fx', true) !== false);
+  const setFx = (v) => { setFxOn(v); store.set('sg-fx', v); };
   const [favs, setFavs] = useState(() => new Set(store.get('sg-favs2', [])));
   const [favData, setFavData] = useState(() => store.get('sg-favdata', {}));
   const [mine, setMine] = useState([]);
@@ -1919,6 +2092,7 @@ function App() {
       <PageTitle title={title} sub={sub} right={<div className="flex items-center gap-2">
         <button type="button" className="btn-soft !h-10 !px-4" title="Phát một sound ngẫu nhiên" onClick={() => { if (!list.length) return; const it = list[Math.floor(Math.random() * list.length)]; SP.toggle(it, () => notify('Không phát được "' + it.name + '"')); notify('🎲 ' + it.name); }}><Shuffle size={16} /><span className="hidden sm:inline">Ngẫu nhiên</span></button>
         <LayoutToggle value={layout} onChange={setLayout} /></div>} />
+      {view === 'vn' && vnMode === 'hot' && !words.length && season && cat_.ready && <SeasonBand id={season} all={all} favs={favs} onFav={toggleFav} notify={notify} fxOn={fxOn} setFxOn={setFx} />}
       {(view === 'vn' && vnMode === 'hot' || view === 'world' && cat === 'all') && !words.length && cat_.ready && <RecoStrip all={all} favs={favs} notify={notify} onFav={toggleFav} layout={layout} />}
       {view === 'vn' && !words.length && <div className="mb-8"><Chips items={[['hot', 'Đang hot'], ...(Cloud.enabled ? [['top', 'Top tuần trên SGFinder']] : []), ['new', 'Sfx mới']]} value={vnMode} onChange={setVnMode} /></div>}
       {view === 'world' && <div className="mb-8"><Chips items={[['all', 'Tất cả'], ...SOUND_CATS.map(c => [c, c])]} value={cat} onChange={setCat} /></div>}
@@ -1958,10 +2132,11 @@ function App() {
   return (
     <div className="min-h-screen" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (e.dataTransfer.files.length) { importFiles(e.dataTransfer.files); go('saved'); } }}
       style={{ paddingBottom: showPlayer ? 120 : 64 }}>
+      <SeasonFx kind={season && fxOn ? SEASONS[season].fx : null} />
       <header className="sticky top-0 z-30 bg-[color:var(--bg)]/90 backdrop-blur border-b border-zinc-200/70 dark:border-white/10">
         <div className="max-w-[1080px] mx-auto px-4 h-16 flex items-center gap-3 sm:gap-6">
           <a href="#/vn" className="flex items-center gap-2 shrink-0" aria-label="SGFinder, về trang chính">
-            <img src="favicon.svg" alt="" width="40" height="40" className="w-10 h-10 -mr-1" />
+            <span className="relative inline-flex -mr-1"><img src="favicon.svg" alt="" width="40" height="40" className="w-10 h-10" />{season && SEASONS[season].hat && <SantaHat />}</span>
             <span className="text-[20px] font-black tracking-tight hidden sm:inline"><span className="text-brand">SG</span>Finder</span>
           </a>
           <div className="relative flex-1 max-w-xl">

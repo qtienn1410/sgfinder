@@ -1,0 +1,10 @@
+[
+  { "id": "xmas", "from": "12-01", "to": "12-26", "note": "Giáng sinh" },
+  { "id": "newyear", "from": "12-27", "to": "01-02", "note": "Năm mới" },
+  { "id": "tet", "from": "2027-01-27", "to": "2027-02-16", "note": "Tết Đinh Mùi, mùng 1 = 6/2/2027" },
+  { "id": "tet", "from": "2028-01-17", "to": "2028-02-06", "note": "Tết Mậu Thân, mùng 1 = 26/1/2028" },
+  { "id": "valentine", "from": "02-10", "to": "02-14", "note": "Valentine" },
+  { "id": "national", "from": "04-28", "to": "05-01", "note": "30/4 – 1/5" },
+  { "id": "national", "from": "08-31", "to": "09-02", "note": "Quốc khánh 2/9" },
+  { "id": "halloween", "from": "10-20", "to": "10-31", "note": "Halloween" }
+]
