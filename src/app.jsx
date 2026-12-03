@@ -1760,14 +1760,14 @@ function App() {
     const related = it ? all.filter(x => x.id !== it.id && (it.vn ? x.vn : x.cat === it.cat)).slice(0, 12) : [];
     content = <SoundPage item={it} related={related} favs={favs} onFav={toggleFav} notify={notify} />;
   } else if (view === 'vn' || view === 'world') {
-    const title = words.length ? `Kết quả cho “${q.trim()}”` : view === 'vn' ? (vnMode === 'new' ? 'Kho sound của SGFinder' : vnMode === 'top' ? 'Top tuần trên SGFinder' : 'Đang hot ở Việt Nam') : 'Thịnh hành thế giới';
+    const title = words.length ? `Kết quả cho “${q.trim()}”` : view === 'vn' ? (vnMode === 'new' ? 'Sfx mới' : vnMode === 'top' ? 'Top tuần trên SGFinder' : 'Đang hot ở Việt Nam') : 'Thịnh hành thế giới';
     const sub = words.length ? `${list.length} sound` : view === 'vn' ? 'Meme tiếng Việt. Bấm để nghe, bấm lần nữa để dừng.' : 'Meme và hiệu ứng nổi tiếng khắp nơi.';
     content = (<>
       <PageTitle title={title} sub={sub} right={<div className="flex items-center gap-2">
         <button type="button" className="btn-soft !h-10 !px-4" title="Phát một sound ngẫu nhiên" onClick={() => { if (!list.length) return; const it = list[Math.floor(Math.random() * list.length)]; SP.toggle(it, () => notify('Không phát được "' + it.name + '"')); notify('🎲 ' + it.name); }}><Shuffle size={16} /><span className="hidden sm:inline">Ngẫu nhiên</span></button>
         <LayoutToggle value={layout} onChange={setLayout} /></div>} />
       {(view === 'vn' && vnMode === 'hot' || view === 'world' && cat === 'all') && !words.length && cat_.ready && <RecoStrip all={all} favs={favs} notify={notify} onFav={toggleFav} layout={layout} />}
-      {view === 'vn' && !words.length && <div className="mb-8"><Chips items={[['hot', 'Đang hot'], ...(Cloud.enabled ? [['top', 'Top tuần trên SGFinder']] : []), ['new', 'Trong kho, mới thêm trước']]} value={vnMode} onChange={setVnMode} /></div>}
+      {view === 'vn' && !words.length && <div className="mb-8"><Chips items={[['hot', 'Đang hot'], ...(Cloud.enabled ? [['top', 'Top tuần trên SGFinder']] : []), ['new', 'Sfx mới']]} value={vnMode} onChange={setVnMode} /></div>}
       {view === 'world' && <div className="mb-8"><Chips items={[['all', 'Tất cả'], ...SOUND_CATS.map(c => [c, c])]} value={cat} onChange={setCat} /></div>}
       {!cat_.ready ? <Loading /> : !list.length ? (vnMode === 'top' && view === 'vn' && !words.length ? <Empty title="Chưa có lượt bấm nào tuần này" sub="Bảng xếp hạng đếm lượt bấm của mọi người trên SGFinder, cập nhật liên tục." /> : <Empty title="Không tìm thấy sound nào" sub={view === 'vn' ? 'Thử tìm ở mục Thịnh hành hoặc Hiệu ứng.' : 'Thử từ khoá khác nhé.'} />) : (<>
         <SoundGrid items={list.slice(0, limit)} favs={favs} onFav={toggleFav} notify={notify} />
