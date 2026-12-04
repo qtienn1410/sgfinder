@@ -1641,7 +1641,7 @@ function InstallButton({ notify }) {
         <Monitor size={16} />Cài lên máy
       </button>
       <span className="md:hidden"><IconBtn label="Cài SGFinder lên máy" onClick={click}><Monitor size={19} /></IconBtn></span>
-      {open && ReactDOM.createPortal(<InstallModal onClose={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<InstallModal onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }
