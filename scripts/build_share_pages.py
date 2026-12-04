@@ -12,7 +12,7 @@ import shutil
 HERE = os.path.dirname(__file__)
 ROOT = os.path.join(HERE, "..")
 OUT = os.path.join(ROOT, "s")
-SITE = os.environ.get("SITE_URL", "https://qtienn1410.github.io/sgfinder/")
+SITE = os.environ.get("SITE_URL", "https://sgfinder.net/")
 
 TPL = """<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">
 <title>{t} – SGFinder</title>

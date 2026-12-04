@@ -7,7 +7,7 @@
 // Cách dựng (miễn phí):
 //  - Vào dash.cloudflare.com → Workers & Pages → Create → Worker, dán file này vào, bấm Deploy.
 //  - Settings → Variables and Secrets: thêm secret FREESOUND_KEY,
-//    và biến ALLOW_ORIGIN = https://qtienn1410.github.io (địa chỉ trang SGFinder).
+//    và biến ALLOW_ORIGIN = https://sgfinder.net,https://www.sgfinder.net,https://qtienn1410.github.io (các địa chỉ trang SGFinder, cách nhau dấu phẩy).
 //  - Dán link worker (https://...workers.dev) vào ô "Địa chỉ proxy" trong Cài đặt hoặc config.js.
 
 const FILE_HOSTS = [/^www\.myinstants\.com$/, /^cdn\.freesound\.org$/, /^prod-\d+\.storage\.jamendo\.com$/, /^upload\.wikimedia\.org$/];

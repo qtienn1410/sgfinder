@@ -167,8 +167,8 @@ grant execute on function public.also_liked(text[], integer) to anon, authentica
 
 **Authentication → URL Configuration**:
 
-- **Site URL**: `https://qtienn1410.github.io/sgfinder/`
-- **Redirect URLs** → **Add URL**: `https://qtienn1410.github.io/sgfinder/**` (thêm `http://localhost:8000/**` nếu muốn thử trên máy).
+- **Site URL**: `https://sgfinder.net/` (trước đây là `https://qtienn1410.github.io/sgfinder/`)
+- **Redirect URLs** → **Add URL**: `https://sgfinder.net/**` và `https://qtienn1410.github.io/sgfinder/**` (thêm `http://localhost:8000/**` nếu muốn thử trên máy).
 
 ## 5. Bật đăng nhập Google
 
@@ -182,7 +182,7 @@ grant execute on function public.also_liked(text[], integer) to anon, authentica
    - **Audience → Publish app** (chuyển sang In production) để ai cũng đăng nhập được, không chỉ tài khoản test.
 3. **Credentials → Create credentials → OAuth client ID**:
    - Application type: **Web application**.
-   - Authorized JavaScript origins: `https://qtienn1410.github.io`
+   - Authorized JavaScript origins: `https://sgfinder.net`, `https://www.sgfinder.net` và `https://qtienn1410.github.io`
    - Authorized redirect URIs: dán **Callback URL** lấy ở bước 5b (dạng `https://abcdxyz.supabase.co/auth/v1/callback`).
    - Bấm **Create**, chép **Client ID** và **Client secret**.
 
@@ -257,13 +257,13 @@ Hai key này miễn phí, để công khai trong `config.js` (ai mở mã nguồ
 **KLIPY (mục GIF → GIF KLIPY / Sticker KLIPY, nên dùng thay GIPHY):**
 
 1. Vào https://partner.klipy.com → đăng ký bằng email hoặc Google.
-2. Tạo app mới tên `SGFinder`, nền tảng **Web**, link `https://qtienn1410.github.io/sgfinder/`.
+2. Tạo app mới tên `SGFinder`, nền tảng **Web**, link `https://sgfinder.net/`.
 3. Chép **Test API key** (100 lượt mỗi phút, đủ dùng lúc đầu). Khi web đông người, bấm **Request production key** trong trang quản lý (miễn phí cho dự án nhỏ).
 
 **Freesound (mục Hiệu ứng, không bắt buộc vì đã có Openverse):**
 
 1. Tạo tài khoản ở https://freesound.org và xác nhận email.
-2. Vào https://freesound.org/apiv2/apply → Name `SGFinder`, Description `Tìm hiệu ứng âm thanh cho người làm video`, URL `https://qtienn1410.github.io/sgfinder/` → tick đồng ý → **Request new access credentials**.
+2. Vào https://freesound.org/apiv2/apply → Name `SGFinder`, Description `Tìm hiệu ứng âm thanh cho người làm video`, URL `https://sgfinder.net/` → tick đồng ý → **Request new access credentials**.
 3. Chép cột **Client secret/Api key** (không phải Client id).
 
 **Điền vào web:** mở `config.js` trên GitHub → cây bút → dán vào `klipyKey: '...'`, `giphyKey: '...'`, `freesoundKey: '...'` (key nào không có thì để trống) → **Commit changes**. 1–2 phút sau mục GIF và Hiệu ứng chạy cho mọi người.

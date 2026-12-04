@@ -7,4 +7,4 @@ main = "worker.js"
 compatibility_date = "2026-11-01"
 
 [vars]
-ALLOW_ORIGIN = "https://qtienn1410.github.io"
+ALLOW_ORIGIN = "https://sgfinder.net,https://www.sgfinder.net,https://qtienn1410.github.io"

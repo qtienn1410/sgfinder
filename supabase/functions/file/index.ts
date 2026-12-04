@@ -9,7 +9,7 @@ const ALLOW_HOSTS = [
   /^upload\.wikimedia\.org$/,
   /^static\.klipy\.com$/,
 ];
-const ALLOW_ORIGINS = ["https://qtienn1410.github.io", "http://localhost:8000", "http://localhost:8765"];
+const ALLOW_ORIGINS = ["https://sgfinder.net", "https://www.sgfinder.net", "https://qtienn1410.github.io", "http://localhost:8000", "http://localhost:8765"];
 const MAX_BYTES = 30 * 1024 * 1024;
 
 Deno.serve(async (req) => {
