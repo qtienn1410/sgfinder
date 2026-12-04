@@ -1612,7 +1612,7 @@ function InstallModal({ onClose }) {
           <h2 className="text-xl font-bold">Cài SGFinder lên máy</h2>
           <IconBtn label="Đóng" onClick={onClose}><X size={20} /></IconBtn>
         </div>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-5 leading-relaxed">Có lối tắt ngoài màn hình, bấm vào là mở SGFinder trong cửa sổ riêng, không cần gõ địa chỉ. Miễn phí, không tốn dung lượng.</p>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-5 leading-relaxed">Cài xong, SGFinder mở trong cửa sổ riêng như một ứng dụng, không cần gõ địa chỉ. Miễn phí, không tốn dung lượng.</p>
         <ol className="space-y-3 mb-6">
           {steps.map((t, i) => (
             <li key={i} className="flex gap-3 text-[15px] leading-relaxed">
