@@ -1640,7 +1640,7 @@ function InstallButton({ notify }) {
         className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 mr-1 rounded-full text-[13px] font-semibold text-brand bg-brand/10 hover:bg-brand/15 transition-colors">
         <Monitor size={16} />Cài lên máy
       </button>
-      <span className="md:hidden"><IconBtn label="Cài SGFinder lên máy" onClick={click}><Monitor size={19} /></IconBtn></span>
+      <span className="hidden sm:inline-flex md:hidden"><IconBtn label="Cài SGFinder lên máy" onClick={click}><Monitor size={19} /></IconBtn></span>
       {open && createPortal(<InstallModal onClose={() => setOpen(false)} />, document.body)}
     </>
   );
