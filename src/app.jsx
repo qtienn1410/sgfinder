@@ -2,7 +2,7 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom/client';
 import { createPortal } from 'react-dom';
-import { Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy, Lightbulb, Quote as QuoteIcon } from 'lucide-react';
+import { Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy, Lightbulb, Quote as QuoteIcon, Monitor } from 'lucide-react';
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
 /* ============ IndexedDB: lưu sound nhập từ máy ============ */
@@ -1561,6 +1561,91 @@ function AdminPanel({ gh, who, onLogout, notify }) {
 }
 
 /* ---------- Cài đặt ---------- */
+/* ============ Cài web lên máy (PWA) ============
+   Chrome/Edge: bắt sự kiện beforeinstallprompt rồi hiện hộp cài của trình duyệt (tạo lối tắt ngoài màn hình,
+   menu Start/Launchpad, mở ra là cửa sổ SGFinder riêng). Safari/Firefox không có sự kiện này: hiện hướng dẫn từng bước. */
+let installEvt = null;
+const isStandalone = () => { try { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; } catch (e) { return false; } };
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; window.dispatchEvent(new Event('sg-install')); });
+  window.addEventListener('appinstalled', () => { installEvt = null; window.dispatchEvent(new Event('sg-install')); });
+}
+function useInstall() {
+  const [, bump] = useState(0);
+  useEffect(() => { const f = () => bump((x) => x + 1); window.addEventListener('sg-install', f); return () => window.removeEventListener('sg-install', f); }, []);
+  return { can: !!installEvt, installed: isStandalone() };
+}
+async function promptInstall() {
+  const e = installEvt; if (!e) return null;
+  e.prompt();
+  let r = null; try { r = await e.userChoice; } catch (er) {}
+  installEvt = null; window.dispatchEvent(new Event('sg-install'));
+  return r && r.outcome;
+}
+function browserKind() {
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Firefox\//.test(ua)) return 'firefox';
+  if (/Edg\//.test(ua)) return 'edge';
+  if (/OPR\/|Opera/.test(ua)) return 'chrome';
+  if (/Chrome\//.test(ua)) return /Android/.test(ua) ? 'android' : 'chrome';
+  if (/Safari\//.test(ua) && /Macintosh/.test(ua)) return 'mac-safari';
+  return 'other';
+}
+const INSTALL_STEPS = {
+  chrome: ['Bấm biểu tượng cài đặt (màn hình có mũi tên) ở cuối thanh địa chỉ.', 'Hoặc bấm ⋮ góc trên bên phải → Truyền, lưu và chia sẻ → Cài đặt trang dưới dạng ứng dụng.', 'Bấm Cài đặt. SGFinder có lối tắt ngoài màn hình và trong menu Start, bấm vào là mở ra ngay.'],
+  edge: ['Bấm biểu tượng ứng dụng (ba ô vuông có dấu +) ở cuối thanh địa chỉ.', 'Hoặc bấm … góc trên bên phải → Ứng dụng → Cài đặt trang web này dưới dạng ứng dụng.', 'Bấm Cài đặt. SGFinder có lối tắt ngoài màn hình và trong menu Start, bấm vào là mở ra ngay.'],
+  'mac-safari': ['Trên thanh menu, chọn Tệp (File) → Thêm vào Dock.', 'Bấm Thêm. SGFinder nằm trên Dock và trong Launchpad, bấm vào là mở ra ngay.'],
+  ios: ['Bấm nút Chia sẻ (ô vuông có mũi tên lên).', 'Chọn Thêm vào MH chính, rồi bấm Thêm.'],
+  android: ['Bấm ⋮ góc trên bên phải.', 'Chọn Cài đặt ứng dụng (hoặc Thêm vào màn hình chính).'],
+  firefox: ['Firefox trên máy tính chưa cài được web như ứng dụng.', 'Cách nhanh: kéo biểu tượng ổ khoá bên trái thanh địa chỉ thả ra ngoài màn hình để tạo lối tắt.', 'Hoặc mở sgfinder.net bằng Chrome hay Edge rồi bấm lại nút này để cài đầy đủ.'],
+  other: ['Mở sgfinder.net bằng Chrome hoặc Edge.', 'Bấm lại nút Cài SGFinder để cài, hoặc tìm mục Cài đặt ứng dụng trong menu trình duyệt.'],
+};
+function InstallModal({ onClose }) {
+  const kind = browserKind(), steps = INSTALL_STEPS[kind] || INSTALL_STEPS.other;
+  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label="Cài SGFinder lên máy"
+        className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-white dark:bg-[#1a1c22] rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}>
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="text-xl font-bold">Cài SGFinder lên máy</h2>
+          <IconBtn label="Đóng" onClick={onClose}><X size={20} /></IconBtn>
+        </div>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-5 leading-relaxed">Có lối tắt ngoài màn hình, bấm vào là mở SGFinder trong cửa sổ riêng, không cần gõ địa chỉ. Miễn phí, không tốn dung lượng.</p>
+        <ol className="space-y-3 mb-6">
+          {steps.map((t, i) => (
+            <li key={i} className="flex gap-3 text-[15px] leading-relaxed">
+              <span className="shrink-0 w-7 h-7 rounded-full bg-brand text-white text-sm font-bold inline-flex items-center justify-center">{i + 1}</span>
+              <span className="pt-0.5">{t}</span>
+            </li>
+          ))}
+        </ol>
+        <button type="button" onClick={onClose} className="btn-primary w-full justify-center">Đã hiểu</button>
+      </div>
+    </div>
+  );
+}
+function InstallButton({ notify }) {
+  const { can, installed } = useInstall();
+  const [open, setOpen] = useState(false);
+  if (installed) return null;
+  const click = async () => {
+    if (can) { const r = await promptInstall(); if (r === 'accepted') notify('Đã cài SGFinder lên máy'); return; }
+    setOpen(true);
+  };
+  return (
+    <>
+      <button type="button" onClick={click} title="Cài SGFinder lên máy, mở nhanh bằng lối tắt"
+        className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 mr-1 rounded-full text-[13px] font-semibold text-brand bg-brand/10 hover:bg-brand/15 transition-colors">
+        <Monitor size={16} />Cài lên máy
+      </button>
+      <span className="md:hidden"><IconBtn label="Cài SGFinder lên máy" onClick={click}><Monitor size={19} /></IconBtn></span>
+      {open && <InstallModal onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
 function SettingsModal({ onClose, onSave }) {
   const cur = store.get('sg-keys', {}), site = window.SG_CONFIG || {};
   const [v, setV] = useState({ giphyKey: cur.giphyKey || '', klipyKey: cur.klipyKey || '', freesoundKey: cur.freesoundKey || '', proxy: cur.proxy || '' });
@@ -2326,6 +2411,7 @@ function App() {
             {q && <button type="button" aria-label="Xoá tìm kiếm" onClick={() => setQ('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full text-zinc-400 hover:text-zinc-700 inline-flex items-center justify-center"><X size={17} /></button>}
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
+            <InstallButton notify={notify} />
             <IconBtn label={dark ? 'Giao diện sáng' : 'Giao diện tối'} onClick={() => { const d = !dark; setDark(d); store.set('sg-theme', d ? 'dark' : 'light'); }}>{dark ? <Sun size={19} /> : <Moon size={19} />}</IconBtn>
             <div className="hidden sm:block"><VolumeControl /></div>
             <AccountButton notify={notify} />
