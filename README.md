@@ -10,7 +10,6 @@ Chạy trên GitHub Pages. Mã giao diện nằm ở `src/app.jsx` (React + Tail
 
 - **Việt Nam:** hơn 1.800 sound meme tiếng Việt từ MyInstants, xếp theo độ hot.
 - **Thịnh hành:** khoảng 4.000 sound quốc tế, lọc theo Meme, Gaming, Anime, Hiệu ứng…
-- **Hiệu ứng:** tìm SFX qua Openverse (không cần key), hoặc trên Freesound khi có key (whoosh, pop, chuyển cảnh…), chỉ lấy loại CC0 hoặc CC BY nên dùng được cho video kiếm tiền. Loại CC BY có nút copy dòng ghi nguồn.
 - **GIF:** hai nguồn tách riêng:
   - **Kho nhà làm:** GIF/clip lưu ngay trong repo (thư mục `gifs/`), không cần key. Có sẵn 3 GIF phông xanh: Đăng ký kênh, Bấm chuông, Còn tiếp.
   - **KLIPY / GIPHY:** GIF và sticker nền trong suốt (cần key, KLIPY cho nhiều lượt hơn), tải được MP4 để kéo thẳng vào CapCut, Premiere. GIPHY không cho tải về lưu lại trên repo, nên chỉ tìm và tải lẻ từng cái.
@@ -23,7 +22,7 @@ Sound trong kho được **cân âm lượng tự động** (sound quá to đư�
 
 ## Key GIPHY và Freesound
 
-Hai mục GIF và Hiệu ứng cần key (miễn phí):
+Mục GIF và nhạc nền Freesound cần key (miễn phí):
 
 - GIPHY: https://developers.giphy.com → Create an App → API.
 - Freesound: https://freesound.org/apiv2/apply

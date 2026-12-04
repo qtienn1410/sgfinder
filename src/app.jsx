@@ -387,7 +387,6 @@ const FS_SUGGEST = [['Whoosh', 'whoosh'], ['Chuyển cảnh', 'transition swoosh
 const NAV = [
   { id: 'vn', label: 'Việt Nam', Icon: Flame },
   { id: 'world', label: 'Thịnh hành', Icon: Globe },
-  { id: 'sfx', label: 'Hiệu ứng', Icon: Wand2 },
   { id: 'gif', label: 'GIF', Icon: ImageIcon },
   { id: 'bgm', label: 'Nhạc nền', Icon: Music },
   { id: 'saved', label: 'Đã lưu', Icon: Heart },
@@ -2377,7 +2376,7 @@ function App() {
       {(view === 'vn' && vnMode === 'hot' || view === 'world' && cat === 'all') && !words.length && cat_.ready && <RecoStrip all={all} favs={favs} notify={notify} onFav={toggleFav} layout={layout} />}
       {view === 'vn' && !words.length && <div className="mb-8"><Chips items={[['hot', 'Đang hot'], ...(Cloud.enabled ? [['top', 'Top tuần trên SGFinder']] : []), ['new', 'Sfx mới']]} value={vnMode} onChange={setVnMode} /></div>}
       {view === 'world' && <div className="mb-8"><Chips items={[['all', 'Tất cả'], ...SOUND_CATS.map(c => [c, c])]} value={cat} onChange={setCat} /></div>}
-      {!cat_.ready ? <Loading /> : !list.length ? (vnMode === 'top' && view === 'vn' && !words.length ? <Empty title="Chưa có lượt bấm nào tuần này" sub="Bảng xếp hạng đếm lượt bấm của mọi người trên SGFinder, cập nhật liên tục." /> : <Empty title="Không tìm thấy sound nào" sub={view === 'vn' ? 'Thử tìm ở mục Thịnh hành hoặc Hiệu ứng.' : 'Thử từ khoá khác nhé.'} />) : (<>
+      {!cat_.ready ? <Loading /> : !list.length ? (vnMode === 'top' && view === 'vn' && !words.length ? <Empty title="Chưa có lượt bấm nào tuần này" sub="Bảng xếp hạng đếm lượt bấm của mọi người trên SGFinder, cập nhật liên tục." /> : <Empty title="Không tìm thấy sound nào" sub={view === 'vn' ? 'Thử tìm ở mục Thịnh hành nhé.' : 'Thử từ khoá khác nhé.'} />) : (<>
         <SoundGrid items={list.slice(0, limit)} favs={favs} onFav={toggleFav} notify={notify} />
         <MoreButton shown={Math.min(limit, list.length)} total={list.length} onMore={() => setLimit(l => l + PAGE)} />
       </>)}
