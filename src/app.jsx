@@ -1593,8 +1593,8 @@ function browserKind() {
   return 'other';
 }
 const INSTALL_STEPS = {
-  chrome: ['Bấm biểu tượng cài đặt (màn hình có mũi tên) ở cuối thanh địa chỉ.', 'Hoặc bấm ⋮ góc trên bên phải → Truyền, lưu và chia sẻ → Cài đặt trang dưới dạng ứng dụng.', 'Bấm Cài đặt. SGFinder có lối tắt ngoài màn hình và trong menu Start, bấm vào là mở ra ngay.'],
-  edge: ['Bấm biểu tượng ứng dụng (ba ô vuông có dấu +) ở cuối thanh địa chỉ.', 'Hoặc bấm … góc trên bên phải → Ứng dụng → Cài đặt trang web này dưới dạng ứng dụng.', 'Bấm Cài đặt. SGFinder có lối tắt ngoài màn hình và trong menu Start, bấm vào là mở ra ngay.'],
+  chrome: ['Bấm biểu tượng cài đặt (màn hình có mũi tên) ở cuối thanh địa chỉ.', 'Hoặc bấm ⋮ góc trên bên phải → Truyền, lưu và chia sẻ → Cài đặt trang dưới dạng ứng dụng.', 'Bấm Cài đặt. SGFinder nằm trong menu Start (Windows) hoặc Launchpad (Mac), bấm vào là mở ra ngay.'],
+  edge: ['Bấm biểu tượng ứng dụng (ba ô vuông có dấu +) ở cuối thanh địa chỉ.', 'Hoặc bấm … góc trên bên phải → Ứng dụng → Cài đặt trang web này dưới dạng ứng dụng.', 'Bấm Cài đặt, tick thêm Tạo lối tắt trên màn hình nền nếu được hỏi. SGFinder nằm trong menu Start (Windows) hoặc Launchpad (Mac), bấm vào là mở ra ngay.'],
   'mac-safari': ['Trên thanh menu, chọn Tệp (File) → Thêm vào Dock.', 'Bấm Thêm. SGFinder nằm trên Dock và trong Launchpad, bấm vào là mở ra ngay.'],
   ios: ['Bấm nút Chia sẻ (ô vuông có mũi tên lên).', 'Chọn Thêm vào MH chính, rồi bấm Thêm.'],
   android: ['Bấm ⋮ góc trên bên phải.', 'Chọn Cài đặt ứng dụng (hoặc Thêm vào màn hình chính).'],
@@ -1621,17 +1621,25 @@ function InstallModal({ onClose }) {
             </li>
           ))}
         </ol>
+        {(kind === 'chrome' || kind === 'edge') && <DesktopNote />}
         <button type="button" onClick={onClose} className="btn-primary w-full justify-center">Đã hiểu</button>
       </div>
     </div>
   );
 }
+function DesktopNote() {
+  return (
+    <p className="text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300 bg-amber-50 dark:bg-amber-400/10 border border-amber-200/70 dark:border-amber-300/20 rounded-2xl px-4 py-3 mb-5">
+      <b>Lưu ý:</b> Chrome có thể không tự tạo biểu tượng ngoài Desktop. Muốn có, gõ <b>chrome://apps</b> vào thanh địa chỉ (Edge: <b>edge://apps</b>), chuột phải vào SGFinder → <b>Tạo lối tắt</b> → tick <b>Màn hình nền</b>.
+    </p>
+  );
+}
 function InstallButton({ notify }) {
   const { can, installed } = useInstall();
-  const [open, setOpen] = useState(false);
-  if (installed) return null;
+  const [open, setOpen] = useState(false), [note, setNote] = useState(false);
+  if (installed && !note) return null;
   const click = async () => {
-    if (can) { const r = await promptInstall(); if (r === 'accepted') notify('Đã cài SGFinder lên máy'); return; }
+    if (can) { const r = await promptInstall(); if (r === 'accepted') { notify("Đã cài SGFinder lên máy"); if (/Chrome\//.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) setNote(true); } return; }
     setOpen(true);
   };
   return (
@@ -1642,6 +1650,15 @@ function InstallButton({ notify }) {
       </button>
       <span className="hidden sm:inline-flex md:hidden"><IconBtn label="Cài SGFinder lên máy" onClick={click}><Monitor size={19} /></IconBtn></span>
       {open && createPortal(<InstallModal onClose={() => setOpen(false)} />, document.body)}
+      {note && createPortal(
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && setNote(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Đã cài SGFinder" className="w-full sm:max-w-md bg-white dark:bg-[#1a1c22] rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}>
+            <h2 className="text-xl font-bold mb-2">Đã cài SGFinder 🎉</h2>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4 leading-relaxed">Trên Windows: bấm phím Windows rồi gõ SGFinder. Trên Mac: mở Launchpad.</p>
+            <DesktopNote />
+            <button type="button" onClick={() => setNote(false)} className="btn-primary w-full justify-center">Đã hiểu</button>
+          </div>
+        </div>, document.body)}
     </>
   );
 }
