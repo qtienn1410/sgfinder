@@ -1,5 +1,18 @@
 [
  {
+  "id": "2026-12-05-2",
+  "date": "2026-12-05",
+  "title": "Mục mới: Font chữ",
+  "title_en": "New: Fonts",
+  "items": [
+   {
+    "text": "Gần 2.000 font miễn phí từ Google Fonts, chia sẵn font gõ được tiếng Việt và font không dấu. Gõ chữ của bạn để xem thử, bấm Tải font là có file TTF cài vào CapCut, Premiere.",
+    "text_en": "Nearly 2,000 free Google Fonts, split into fonts with and without Vietnamese. Type your text to preview, then download the TTF for CapCut or Premiere.",
+    "go": "#/font"
+   }
+  ]
+ },
+ {
   "id": "2026-12-05",
   "date": "2026-12-05",
   "title": "Thêm Ảnh Meme và bản tiếng Anh",
