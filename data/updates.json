@@ -1,0 +1,14 @@
+[
+ {
+  "id": "2026-12-05",
+  "date": "2026-12-05",
+  "title": "Thêm Ảnh Meme và bản tiếng Anh",
+  "title_en": "Memes and an English version",
+  "items": [
+   { "text": "Mục mới Ảnh Meme: meme đang hot, 100 mẫu meme kinh điển và kho Meme Việt. Tải ảnh về chèn chữ hay đưa thẳng vào video.", "text_en": "New Memes section: trending memes, the 100 classic templates and Vietnamese memes. Download them to add text or drop into a video.", "go": "#/meme" },
+   { "text": "Bấm sound khác thì sound trước tự dừng. Muốn phát chồng nhiều sound thì bật trong nút âm lượng.", "text_en": "Playing a new sound now stops the previous one. To layer sounds, turn it on in the volume button." },
+   { "text": "SGFinder đã có tiếng Anh: bấm nút EN / VI trên thanh trên cùng để đổi.", "text_en": "SGFinder now speaks English: use the EN / VI button at the top to switch." },
+   { "text": "Mỗi ngày một câu nói hoặc mẹo edit nhỏ ở đầu trang.", "text_en": "A new quote or editing tip at the top of the page every day." }
+  ]
+ }
+]

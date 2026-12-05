@@ -2,7 +2,7 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom/client';
 import { createPortal } from 'react-dom';
-import { Laugh, Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy, Lightbulb, Quote as QuoteIcon, Monitor } from 'lucide-react';
+import { Laugh, Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy, Lightbulb, Quote as QuoteIcon, Monitor, Sparkles } from 'lucide-react';
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
 /* ============ IndexedDB: lưu sound nhập từ máy ============ */
@@ -39,6 +39,8 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
+/* Đã từng vào web chưa: đọc trước khi app ghi gì vào localStorage (khách mới thì không hiện bảng Có gì mới). */
+const RETURNING = (() => { try { return Object.keys(localStorage).some(k => k.startsWith('sg-')); } catch (e) { return false; } })();
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const slug = (s) => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'sgfinder';
@@ -2344,6 +2346,54 @@ function pickDaily(list, season, d = new Date()) {
   const any = pool.length ? pool : ok.filter(x => !x.season);
   return any.length ? any[Math.floor(n / 2) % any.length] : null;
 }
+/* ============ Bảng "Có gì mới" ============
+   Đọc data/updates.json (mới nhất ở đầu). Hiện một lần cho người quay lại web khi có bản cập nhật họ chưa xem;
+   xem xong lưu id vào sg-seen-update. Khách mới thì đánh dấu đã xem luôn, không hiện. */
+function WhatsNew({ onGo }) {
+  const [list, setList] = useState(null);
+  useEffect(() => {
+    let t;
+    getJSON('data/updates.json').then(l => {
+      const all = (Array.isArray(l) ? l : []).filter(x => x && x.id && Array.isArray(x.items));
+      if (!all.length) return;
+      const seen = store.get('sg-seen-update', null);
+      if (!seen && !RETURNING) { store.set('sg-seen-update', all[0].id); return; }
+      const fresh = all.filter(x => !seen || String(x.id) > String(seen)).slice(0, 3);
+      if (fresh.length) t = setTimeout(() => setList(fresh), 1200);
+    }).catch(() => {});
+    return () => clearTimeout(t);
+  }, []);
+  const close = useCallback(() => { if (list) store.set('sg-seen-update', list[0].id); setList(null); }, [list]);
+  useEffect(() => { if (!list) return; const k = (e) => e.key === 'Escape' && close(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [list, close]);
+  if (!list) return null;
+  const tx = (o, k) => (LANG === 'en' && o[k + '_en']) || o[k];
+  const fmtD = (d) => { try { return new Date(d + 'T00:00:00').toLocaleDateString(LANG === 'en' ? 'en-US' : 'vi-VN', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <div role="dialog" aria-modal="true" aria-label="Có gì mới" className="w-full sm:max-w-md max-h-[85vh] overflow-y-auto bg-white dark:bg-[#1a1c22] rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}>
+        <div className="flex items-center justify-between mb-5">
+          <h2 className="text-xl font-bold inline-flex items-center gap-2.5"><span className="daily-ic w-9 h-9 rounded-full inline-flex items-center justify-center"><Sparkles size={18} /></span>Có gì mới trên SGFinder</h2>
+          <IconBtn label="Đóng" onClick={close}><X size={20} /></IconBtn>
+        </div>
+        {list.map(u => (
+          <section key={u.id} className="mb-5 last:mb-6">
+            <div className="text-[12.5px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1" translate="no">{fmtD(u.date || u.id)}</div>
+            {u.title && <h3 className="font-bold mb-2" translate="no">{tx(u, 'title')}</h3>}
+            <ul className="space-y-2.5">
+              {u.items.map((it, i) => (
+                <li key={i} className="flex gap-2.5 text-[15px] leading-snug">
+                  <span className="mt-[7px] w-1.5 h-1.5 rounded-full bg-brand shrink-0" />
+                  <span translate="no">{tx(it, 'text')}{it.go && <> <button type="button" onClick={() => { close(); onGo(it.go); }} className="text-brand font-semibold underline underline-offset-2">{LANG === 'en' ? 'Take a look' : 'Xem thử'}</button></>}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <button type="button" onClick={close} className="btn-primary w-full justify-center">Đã hiểu</button>
+      </div>
+    </div>, document.body);
+}
+
 function DailyLine({ season }) {
   const [list, setList] = useState(null);
   useEffect(() => { getJSON('data/quotes.json').then(l => setList(Array.isArray(l) ? l : []), () => setList([])); }, []);
@@ -2627,6 +2677,7 @@ function App() {
       </main>
       <SiteFooter onFeedback={() => setFeedback(true)} />
       {feedback && <FeedbackModal onClose={() => setFeedback(false)} notify={notify} />}
+      <WhatsNew onGo={(h) => { location.hash = h; window.scrollTo(0, 0); }} />
       </LayoutCtx.Provider>
 
 

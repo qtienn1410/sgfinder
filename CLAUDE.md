@@ -41,3 +41,7 @@ Web bảng nút sound meme, hiệu ứng, GIF và nhạc nền cho người làm
 - Tên sound, tên bài, tên GIF: đặt `translate="no"` trên phần tử để giữ nguyên.
 - `data/quotes.json`: mỗi câu có thêm trường `en`.
 - Ngôn ngữ mặc định: tiếng Việt nếu trình duyệt có tiếng Việt hoặc múi giờ Việt Nam, còn lại tiếng Anh (mở mục Thịnh hành). Nút VI/EN trên thanh đầu trang; link `?lang=en` / `?lang=vi` để chia sẻ.
+
+## Bảng "Có gì mới"
+- `data/updates.json`: mỗi lần ra tính năng đáng kể thì **thêm một mục lên đầu danh sách** với `id` mới (dùng ngày `YYYY-MM-DD`, cùng ngày thì thêm hậu tố `-2`), `title`/`title_en`, `items` gồm `text`/`text_en` và `go` (tuỳ chọn, ví dụ `#/meme`).
+- Người quay lại web sẽ thấy bảng một lần cho mỗi `id` mới (lưu ở localStorage `sg-seen-update`). Khách mới không thấy. Sửa lỗi nhỏ thì không cần thêm.
