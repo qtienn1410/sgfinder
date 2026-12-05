@@ -524,6 +524,80 @@ function RecoStrip({ all, favs, notify, onFav, layout }) {
 }
 
 /* ============ Đường dẫn trong trang (#/vn, #/s/<id>…) ============ */
+/* ============ Ngôn ngữ (Tiếng Việt / English) ============
+   Chữ trong code viết bằng tiếng Việt. Khi chọn English, lớp này đổi chữ trên màn hình theo i18n/en.json
+   (khoá là câu tiếng Việt, giá trị là câu tiếng Anh). Khoá kết thúc bằng dấu cách, “ " ( : @ là tiền tố cho câu có phần thay đổi
+   (vd "Đã lưu " + tên sound); khoá bắt đầu bằng dấu cách hoặc " là hậu tố. Phần tử có translate="no" (tên sound…) giữ nguyên.
+   Thêm chữ mới vào giao diện: thêm một dòng "câu tiếng Việt": "English" vào i18n/en.json. */
+const LANG = (() => {
+  let q = '';
+  try { q = new URLSearchParams(location.search).get('lang') || ''; } catch (e) {}
+  if (q === 'en' || q === 'vi') { store.set('sg-lang', q); return q; }
+  const s = store.get('sg-lang', '');
+  if (s === 'en' || s === 'vi') return s;
+  let tz = '';
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  const langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']).join(',');
+  return /(^|,)vi/i.test(langs) || /Ho_Chi_Minh|Saigon/.test(tz) ? 'vi' : 'en';
+})();
+const I18N = {
+  dict: null, pre: [], suf: [], ATTRS: ['aria-label', 'title', 'placeholder', 'alt'],
+  set(l) {
+    store.set('sg-lang', l);
+    const u = new URL(location.href);
+    if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); location.replace(u.href); } else location.reload();
+  },
+  tr(s) {
+    if (!this.dict || typeof s !== 'string') return s;
+    const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s), core = m[2];
+    if (!core) return s;
+    let out = this.dict[core];
+    if (out == null) out = this.affix(core);
+    if (out == null) return s;
+    return (/^[.,;:!?)]/.test(out) ? '' : m[1]) + out + m[3];
+  },
+  affix(t) {
+    for (const p of this.pre) if (t.length > p.length && t.startsWith(p)) { const rest = t.slice(p.length), r = this.suffix(rest); return this.dict[p] + (r == null ? rest : r); }
+    return this.suffix(t);
+  },
+  suffix(t) { for (const x of this.suf) if (t.length > x.length && t.endsWith(x)) return t.slice(0, -x.length) + this.dict[x]; return null; },
+  attrs(el) { for (const a of this.ATTRS) { const v = el.getAttribute(a); if (v) { const t = this.tr(v); if (t !== v) el.setAttribute(a, t); } } },
+  text(n) { const v = n.nodeValue, t = this.tr(v); if (t !== v) n.nodeValue = t; },
+  skip(el) { return !el || /^(SCRIPT|STYLE|TEXTAREA|CODE|PRE)$/.test(el.tagName) || !!el.closest('[translate="no"]'); },
+  node(n) {
+    if (n.nodeType === 3) { if (!this.skip(n.parentElement)) this.text(n); return; }
+    if (n.nodeType !== 1 || this.skip(n)) return;
+    this.attrs(n);
+    const w = document.createTreeWalker(n, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: (x) =>
+      x.nodeType === 1 && (x.getAttribute('translate') === 'no' || /^(SCRIPT|STYLE|TEXTAREA|CODE|PRE)$/.test(x.tagName)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    let x;
+    while ((x = w.nextNode())) { if (x.nodeType === 3) this.text(x); else this.attrs(x); }
+  },
+  boot() {
+    if (LANG !== 'en') return Promise.resolve();
+    document.documentElement.lang = 'en';
+    return fetch('i18n/en.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => {
+      this.dict = d && typeof d === 'object' ? d : {};
+      const ks = Object.keys(this.dict).sort((a, b) => b.length - a.length);
+      this.pre = ks.filter(k => /[ “"(:@]$/.test(k));
+      this.suf = ks.filter(k => /^[ "”]/.test(k));
+      const tt = () => { const t = this.tr(document.title); if (t !== document.title) document.title = t; };
+      tt();
+      const ti = document.querySelector('title');
+      if (ti) new MutationObserver(tt).observe(ti, { childList: true, characterData: true, subtree: true });
+      ['confirm', 'alert', 'prompt'].forEach(f => { const o = window[f].bind(window); window[f] = (msg, ...r) => o(this.tr(msg), ...r); });
+      new MutationObserver(ms => {
+        for (const m of ms) {
+          if (m.type === 'characterData') { if (!this.skip(m.target.parentElement)) this.text(m.target); }
+          else if (m.type === 'attributes') { if (!this.skip(m.target)) this.attrs(m.target); }
+          else m.addedNodes.forEach(n => this.node(n));
+        }
+      }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: this.ATTRS });
+      this.node(document.body);
+    });
+  },
+};
+
 function parseRoute() {
   const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
   const [a, ...rest] = h.split('/');
@@ -531,7 +605,7 @@ function parseRoute() {
   if (a === 'admin') return { view: 'admin' };
   if (['about', 'credits', 'privacy'].includes(a)) return { view: a };
   if (NAV.some(n => n.id === a)) return { view: a };
-  return { view: 'vn' };
+  return { view: LANG === 'en' ? 'world' : 'vn' };
 }
 const go = (path) => { location.hash = '#/' + path; };
 
@@ -616,8 +690,8 @@ function SoundRow({ item, fav, onFav, notify, onDelete }) {
       <PlayButton item={item} onError={err} />
       <div className="min-w-0 flex-1">
         {item.src === 'mine'
-          ? <div className="srow-name">{item.name}</div>
-          : <a href={'#/s/' + encodeURIComponent(item.id)} className="srow-name hover:underline underline-offset-2">{item.name}</a>}
+          ? <div className="srow-name" translate="no">{item.name}</div>
+          : <a href={'#/s/' + encodeURIComponent(item.id)} translate="no" className="srow-name hover:underline underline-offset-2">{item.name}</a>}
         {meta && <div className="text-[12.5px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">{meta}</div>}
       </div>
       <div className="flex items-center shrink-0 -mr-2">
@@ -677,9 +751,9 @@ function SoundCard({ item, fav, onFav, notify, onDelete, hotkey }) {
       {hotkey ? <kbd className="kbd absolute right-1 top-0 hidden sm:inline-flex" title={'Phím tắt ' + hotkey}>{hotkey}</kbd> : null}
       <MButton item={item} onError={err} />
       {item.src === 'mine'
-        ? <div className={`block w-full mt-3 text-[14px] font-semibold leading-snug line-clamp-2 min-h-[2.6em] px-1 ${on ? 'text-[color:var(--c)]' : ''}`} style={{ '--c': btnColor(item) }}>{item.name}</div>
+        ? <div translate="no" className={`block w-full mt-3 text-[14px] font-semibold leading-snug line-clamp-2 min-h-[2.6em] px-1 ${on ? 'text-[color:var(--c)]' : ''}`} style={{ '--c': btnColor(item) }}>{item.name}</div>
         : <a href={'#/s/' + encodeURIComponent(item.id)} style={{ '--c': btnColor(item) }}
-            className={`block w-full mt-3 text-[14px] font-semibold leading-snug line-clamp-2 min-h-[2.6em] px-1 transition-colors hover:underline underline-offset-2 ${on ? 'text-[color:var(--c)]' : ''}`}>{item.name}</a>}
+            translate="no" className={`block w-full mt-3 text-[14px] font-semibold leading-snug line-clamp-2 min-h-[2.6em] px-1 transition-colors hover:underline underline-offset-2 ${on ? 'text-[color:var(--c)]' : ''}`}>{item.name}</a>}
       <div className="flex items-center gap-1 mt-0.5">
         {onFav && <IconBtn label={fav ? 'Bỏ lưu' : 'Lưu'} onClick={() => onFav(item)} active={fav}><Heart size={17} fill={fav ? 'currentColor' : 'none'} /></IconBtn>}
         <IconBtn label="Tải mp3" onClick={() => downloadSound(item, notify)}><Download size={17} /></IconBtn>
@@ -850,7 +924,7 @@ function ReportModal({ item, onClose, notify }) {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label="Báo sound lỗi" className="w-full sm:max-w-md bg-white dark:bg-[#1a1c22] rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}>
         <div className="flex items-center justify-between mb-1"><h2 className="text-xl font-bold">Báo sound lỗi</h2><IconBtn label="Đóng" onClick={onClose}><X size={20} /></IconBtn></div>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-5 truncate">{item.name}</p>
+        <p translate="no" className="text-sm text-zinc-500 dark:text-zinc-400 mb-5 truncate">{item.name}</p>
         <div className="grid grid-cols-2 gap-2 mb-4">
           {REASONS.map(r => { const on = picked.includes(r); return (
             <button key={r} type="button" aria-pressed={on} onClick={() => setPicked(p => on ? p.filter(x => x !== r) : [...p, r])}
@@ -874,7 +948,7 @@ function SoundPage({ item, related, favs, onFav, notify }) {
         className="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-white mb-6"><ArrowLeft size={16} />Quay lại</a>
       <div className="flex flex-col items-center text-center pb-12 border-b border-zinc-200/70 dark:border-white/10">
         <MButton item={item} big onError={() => notify('Không phát được "' + item.name + '"')} />
-        <h1 className="mt-6 text-2xl sm:text-3xl font-bold tracking-tight text-balance max-w-xl">{item.name}</h1>
+        <h1 translate="no" className="mt-6 text-2xl sm:text-3xl font-bold tracking-tight text-balance max-w-xl">{item.name}</h1>
         <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
           {[item.cat, item.vn ? 'Việt Nam' : null, item.dur ? fmt(item.dur) : null].filter(Boolean).join(' · ') || 'Sound'}
           {item.credit && <> · {item.credit}</>}
@@ -1192,7 +1266,7 @@ function TrackRow({ it, notify }) {
     <div className={`srow ${on ? 'is-on' : ''}`} style={{ '--c': btnColor(it) }}>
       <PlayButton item={it} onError={() => notify('Không phát được bài này, thử mở trang gốc nhé')} />
       <div className="min-w-0 flex-1">
-        <div className="srow-name">{it.name}</div>
+        <div className="srow-name" translate="no">{it.name}</div>
         <div className="text-[12.5px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">{[it.artist, it.source, it.dur ? fmt(it.dur) : null].filter(Boolean).join(' · ')}</div>
       </div>
       <span className="hidden sm:inline-flex shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/40 text-emerald-700 dark:text-emerald-300">{it.lic}</span>
@@ -1249,7 +1323,7 @@ function BgmView({ items, curId, playing, onPlay, onDownload, busyId, notify, q 
                 {on ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
               </button>
               <div className="min-w-0 flex-1">
-                <div className={`font-semibold truncate ${active ? 'text-brand' : ''}`}>{it.name}</div>
+                <div translate="no" className={`font-semibold truncate ${active ? 'text-brand' : ''}`}>{it.name}</div>
                 <div className="text-[13px] text-zinc-500 dark:text-zinc-400 truncate">{it.artist} · {it.cat}</div>
               </div>
               <span className="text-sm tabular-nums text-zinc-400">{fmt(trackDur(it))}</span>
@@ -2196,7 +2270,7 @@ function DailyLine({ season }) {
       <span className="daily-ic shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center">{tip ? <Lightbulb size={18} /> : <QuoteIcon size={17} />}</span>
       <div className="min-w-0">
         <div className="text-[12.5px] font-semibold text-zinc-500 dark:text-zinc-400">{tip ? 'Mẹo edit hôm nay' : 'Câu hôm nay'}</div>
-        <p className="text-[15px] leading-snug mt-0.5 text-balance">{it.text}</p>
+        <p className="text-[15px] leading-snug mt-0.5 text-balance" translate="no">{LANG === 'en' && it.en ? it.en : it.text}</p>
       </div>
     </div>
   );
@@ -2436,6 +2510,8 @@ function App() {
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
             <InstallButton notify={notify} />
+            <button type="button" translate="no" onClick={() => I18N.set(LANG === 'en' ? 'vi' : 'en')} aria-label={LANG === 'en' ? 'Chuyển sang tiếng Việt' : 'Switch to English'} title={LANG === 'en' ? 'Tiếng Việt' : 'English'}
+              className="h-9 min-w-[40px] px-2 rounded-full text-[12.5px] font-bold border border-zinc-200 dark:border-white/15 text-zinc-600 dark:text-zinc-300 hover:border-zinc-400 hover:text-zinc-900 dark:hover:text-white transition">{LANG === 'en' ? 'VI' : 'EN'}</button>
             <IconBtn label={dark ? 'Giao diện sáng' : 'Giao diện tối'} onClick={() => { const d = !dark; setDark(d); store.set('sg-theme', d ? 'dark' : 'light'); }}>{dark ? <Sun size={19} /> : <Moon size={19} />}</IconBtn>
             <div className="hidden sm:block"><VolumeControl /></div>
             <AccountButton notify={notify} />
@@ -2490,4 +2566,4 @@ function App() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+I18N.boot().then(() => ReactDOM.createRoot(document.getElementById('root')).render(<App />));

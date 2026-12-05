@@ -31,3 +31,12 @@ Web bảng nút sound meme, hiệu ứng, GIF và nhạc nền cho người làm
 - Bảng: favorites, settings, my_sounds, plays, history, reports, admins (RLS bật hết). Hàm: count_play, bump_history, top_sounds, also_liked, delete_me, is_admin.
 - Đăng nhập Google, có ô đồng ý trước khi đăng nhập và nút xoá tài khoản. Máy chủ ở Tokyo.
 - Số người online dùng Realtime Presence (kênh `sgfinder-online`), không lưu vào database. Chỉ chủ web thấy con số này: bảng `owners` + hàm `is_owner()` (docs mục 10).
+
+## Ngôn ngữ (Tiếng Việt / English)
+
+- Chữ trong code vẫn viết tiếng Việt. Bản tiếng Anh nằm ở `i18n/en.json`: khoá là câu tiếng Việt y nguyên, giá trị là câu tiếng Anh. Lớp `I18N` trong `src/app.jsx` đổi chữ trên màn hình khi người dùng chọn English.
+- **Thêm hoặc sửa chữ trên giao diện thì thêm luôn dòng dịch vào `i18n/en.json`**, nếu không bản tiếng Anh sẽ hiện tiếng Việt chỗ đó.
+- Câu có phần thay đổi (vd `'Đã lưu ' + tên`): khoá kết thúc bằng dấu cách, `“ " ( : @` là tiền tố; khoá bắt đầu bằng dấu cách hoặc `"` là hậu tố.
+- Tên sound, tên bài, tên GIF: đặt `translate="no"` trên phần tử để giữ nguyên.
+- `data/quotes.json`: mỗi câu có thêm trường `en`.
+- Ngôn ngữ mặc định: tiếng Việt nếu trình duyệt có tiếng Việt hoặc múi giờ Việt Nam, còn lại tiếng Anh (mở mục Thịnh hành). Nút VI/EN trên thanh đầu trang; link `?lang=en` / `?lang=vi` để chia sẻ.

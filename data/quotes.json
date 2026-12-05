@@ -1,377 +1,468 @@
 [
  {
   "t": "tip",
-  "text": "Cắt sound meme sớm hơn nhịp hình khoảng 2–3 khung hình, người xem sẽ thấy khớp hơn là cắt đúng khung."
+  "text": "Cắt sound meme sớm hơn nhịp hình khoảng 2–3 khung hình, người xem sẽ thấy khớp hơn là cắt đúng khung.",
+  "en": "Cut a meme sound 2–3 frames before the visual beat; it feels more in sync than cutting exactly on the frame."
  },
  {
   "t": "tip",
-  "text": "Khi có giọng nói, để nhạc nền thấp hơn giọng khoảng 12–15 dB. Nghe rõ lời quan trọng hơn nghe rõ nhạc."
+  "text": "Khi có giọng nói, để nhạc nền thấp hơn giọng khoảng 12–15 dB. Nghe rõ lời quan trọng hơn nghe rõ nhạc.",
+  "en": "When someone is talking, keep background music about 12–15 dB below the voice. Clear words beat loud music."
  },
  {
   "t": "tip",
-  "text": "3 giây đầu quyết định người xem ở lại hay lướt qua: mở bằng câu hỏi, hình lạ, hoặc khoe luôn kết quả cuối."
+  "text": "3 giây đầu quyết định người xem ở lại hay lướt qua: mở bằng câu hỏi, hình lạ, hoặc khoe luôn kết quả cuối.",
+  "en": "The first 3 seconds decide whether people stay or scroll: open with a question, a strange shot, or the final result."
  },
  {
   "t": "tip",
-  "text": "Sound meme dùng vừa đủ: video 60 giây chừng 2–3 lần là đã duyên, nhiều quá thành ồn."
+  "text": "Sound meme dùng vừa đủ: video 60 giây chừng 2–3 lần là đã duyên, nhiều quá thành ồn.",
+  "en": "Use meme sounds sparingly: 2–3 times in a 60-second video is funny, more becomes noise."
  },
  {
   "t": "tip",
-  "text": "Luôn thêm phụ đề. Rất nhiều người xem video khi đang tắt tiếng."
+  "text": "Luôn thêm phụ đề. Rất nhiều người xem video khi đang tắt tiếng.",
+  "en": "Always add captions. Lots of people watch with the sound off."
  },
  {
   "t": "tip",
-  "text": "Đặt marker theo nhịp nhạc trước khi dựng, rồi cắt cảnh vào đúng marker."
+  "text": "Đặt marker theo nhịp nhạc trước khi dựng, rồi cắt cảnh vào đúng marker.",
+  "en": "Drop markers on the music beats before you edit, then cut your shots on those markers."
  },
  {
   "t": "tip",
-  "text": "Fade sound vào và ra chừng 5–10 khung hình để không bị tiếng “bụp” ở chỗ cắt."
+  "text": "Fade sound vào và ra chừng 5–10 khung hình để không bị tiếng “bụp” ở chỗ cắt.",
+  "en": "Fade sounds in and out over 5–10 frames to avoid clicks at the cut."
  },
  {
   "t": "tip",
-  "text": "Zoom nhẹ 105–110% vào khoảnh khắc punchline thường hiệu quả hơn zoom thật mạnh."
+  "text": "Zoom nhẹ 105–110% vào khoảnh khắc punchline thường hiệu quả hơn zoom thật mạnh.",
+  "en": "A gentle 105–110% zoom on the punchline often works better than a big zoom."
  },
  {
   "t": "tip",
-  "text": "Đặt tên thư mục dự án rõ ràng: footage, audio, sfx, export. Một tháng sau bạn sẽ tự cảm ơn mình."
+  "text": "Đặt tên thư mục dự án rõ ràng: footage, audio, sfx, export. Một tháng sau bạn sẽ tự cảm ơn mình.",
+  "en": "Name your project folders clearly: footage, audio, sfx, export. Future you will thank you."
  },
  {
   "t": "tip",
-  "text": "Video cho TikTok, Reels, Shorts nên xuất khung dọc 1080×1920."
+  "text": "Video cho TikTok, Reels, Shorts nên xuất khung dọc 1080×1920.",
+  "en": "Export vertical videos at 1080×1920 for TikTok, Reels and Shorts."
  },
  {
   "t": "tip",
-  "text": "Đừng để chữ sát mép dưới khung dọc: phần đó hay bị che bởi caption và nút bấm của app."
+  "text": "Đừng để chữ sát mép dưới khung dọc: phần đó hay bị che bởi caption và nút bấm của app.",
+  "en": "Keep text away from the bottom edge of vertical video; captions and app buttons cover that area."
  },
  {
   "t": "tip",
-  "text": "Chỉnh cân bằng trắng cho đúng trước, rồi mới áp LUT hay filter màu."
+  "text": "Chỉnh cân bằng trắng cho đúng trước, rồi mới áp LUT hay filter màu.",
+  "en": "Fix white balance first, then apply your LUT or color filter."
  },
  {
   "t": "tip",
-  "text": "Thử L-cut: cho tiếng của cảnh sau vào trước hình nửa giây, chuyển cảnh sẽ mượt hơn hẳn."
+  "text": "Thử L-cut: cho tiếng của cảnh sau vào trước hình nửa giây, chuyển cảnh sẽ mượt hơn hẳn.",
+  "en": "Try an L-cut: let the next scene's audio start half a second before its picture for a smoother transition."
  },
  {
   "t": "tip",
-  "text": "Thu giọng trong phòng có nhiều chăn, rèm, gối sẽ đỡ vang hơn phòng trống."
+  "text": "Thu giọng trong phòng có nhiều chăn, rèm, gối sẽ đỡ vang hơn phòng trống.",
+  "en": "Record voice in a room with blankets, curtains and pillows to cut down echo."
  },
  {
   "t": "tip",
-  "text": "Để micro cách miệng khoảng một gang tay và lệch sang một bên để tránh tiếng phì hơi."
+  "text": "Để micro cách miệng khoảng một gang tay và lệch sang một bên để tránh tiếng phì hơi.",
+  "en": "Keep the mic about a hand's width from your mouth and slightly to the side to avoid pops."
  },
  {
   "t": "tip",
-  "text": "Nghe lại video bằng loa điện thoại trước khi đăng, vì phần lớn người xem nghe bằng loa đó."
+  "text": "Nghe lại video bằng loa điện thoại trước khi đăng, vì phần lớn người xem nghe bằng loa đó.",
+  "en": "Listen back on a phone speaker before posting; that's how most people will hear it."
  },
  {
   "t": "tip",
-  "text": "Làm sẵn một mẫu intro, outro và kiểu chữ quen thuộc để video sau dựng nhanh hơn."
+  "text": "Làm sẵn một mẫu intro, outro và kiểu chữ quen thuộc để video sau dựng nhanh hơn.",
+  "en": "Make a template for your intro, outro and text style so the next video goes faster."
  },
  {
   "t": "tip",
-  "text": "Sao lưu dự án theo quy tắc 3-2-1: 3 bản, trên 2 loại ổ khác nhau, 1 bản để ngoài máy."
+  "text": "Sao lưu dự án theo quy tắc 3-2-1: 3 bản, trên 2 loại ổ khác nhau, 1 bản để ngoài máy.",
+  "en": "Back up with the 3-2-1 rule: 3 copies, on 2 kinds of storage, 1 kept off your computer."
  },
  {
   "t": "tip",
-  "text": "Một video không nên dùng quá 2 kiểu font chữ."
+  "text": "Một video không nên dùng quá 2 kiểu font chữ.",
+  "en": "Use no more than 2 fonts in one video."
  },
  {
   "t": "tip",
-  "text": "Chữ trên màn hình nên đọc xong trong một lần lướt mắt: mỗi dòng ngắn gọn thôi."
+  "text": "Chữ trên màn hình nên đọc xong trong một lần lướt mắt: mỗi dòng ngắn gọn thôi.",
+  "en": "On-screen text should be readable in one glance: keep each line short."
  },
  {
   "t": "tip",
-  "text": "Cắt bỏ khoảng lặng và tiếng “ờ, à” trong đoạn nói, nhịp video sẽ nhanh lên rõ rệt."
+  "text": "Cắt bỏ khoảng lặng và tiếng “ờ, à” trong đoạn nói, nhịp video sẽ nhanh lên rõ rệt.",
+  "en": "Cut silences and filler words from talking sections and the pace picks up noticeably."
  },
  {
   "t": "tip",
-  "text": "Học thuộc 10 phím tắt hay dùng nhất của phần mềm dựng, tiết kiệm được hàng giờ mỗi tuần."
+  "text": "Học thuộc 10 phím tắt hay dùng nhất của phần mềm dựng, tiết kiệm được hàng giờ mỗi tuần.",
+  "en": "Learn the 10 shortcuts you use most in your editor; it saves hours every week."
  },
  {
   "t": "tip",
-  "text": "Dựng xong, nghỉ 15 phút rồi xem lại như một người xem lần đầu."
+  "text": "Dựng xong, nghỉ 15 phút rồi xem lại như một người xem lần đầu.",
+  "en": "When the edit is done, take a 15-minute break, then watch it like a first-time viewer."
  },
  {
   "t": "tip",
-  "text": "Dùng cảnh phụ (B-roll) để che chỗ cắt trong đoạn nói trước camera."
+  "text": "Dùng cảnh phụ (B-roll) để che chỗ cắt trong đoạn nói trước camera.",
+  "en": "Use B-roll to cover cuts in talking-to-camera sections."
  },
  {
   "t": "tip",
-  "text": "Âm thanh xấu làm người xem bỏ đi nhanh hơn hình xấu. Ưu tiên micro trước khi nâng cấp máy quay."
+  "text": "Âm thanh xấu làm người xem bỏ đi nhanh hơn hình xấu. Ưu tiên micro trước khi nâng cấp máy quay.",
+  "en": "Bad audio makes people leave faster than bad video. Upgrade your mic before your camera."
  },
  {
   "t": "tip",
-  "text": "Bật tự động hạ nhạc khi có giọng nói (auto-ducking) nếu phần mềm dựng của bạn có tính năng này."
+  "text": "Bật tự động hạ nhạc khi có giọng nói (auto-ducking) nếu phần mềm dựng của bạn có tính năng này.",
+  "en": "Turn on auto-ducking if your editor has it, so music dips whenever someone speaks."
  },
  {
   "t": "tip",
-  "text": "Khi quay, để dư 2 giây trước và sau mỗi cảnh để có chỗ cắt."
+  "text": "Khi quay, để dư 2 giây trước và sau mỗi cảnh để có chỗ cắt.",
+  "en": "When filming, leave 2 extra seconds before and after each shot so you have room to cut."
  },
  {
   "t": "tip",
-  "text": "Ánh sáng cửa sổ chiếu từ phía trước mặt là chiếc đèn miễn phí tốt nhất."
+  "text": "Ánh sáng cửa sổ chiếu từ phía trước mặt là chiếc đèn miễn phí tốt nhất.",
+  "en": "Window light from in front of you is the best free lamp there is."
  },
  {
   "t": "tip",
-  "text": "Thumbnail dễ bấm: một gương mặt có cảm xúc và không quá 3–4 chữ."
+  "text": "Thumbnail dễ bấm: một gương mặt có cảm xúc và không quá 3–4 chữ.",
+  "en": "Clickable thumbnails: one expressive face and no more than 3–4 words."
  },
  {
   "t": "tip",
-  "text": "Đọc bình luận để tìm ý tưởng cho video tiếp theo. Câu hỏi của người xem chính là đề bài."
+  "text": "Đọc bình luận để tìm ý tưởng cho video tiếp theo. Câu hỏi của người xem chính là đề bài.",
+  "en": "Read the comments for your next video idea. Viewers' questions are your next brief."
  },
  {
   "t": "tip",
-  "text": "Để im lặng nửa giây trước punchline, sound meme sẽ “đập” mạnh hơn nhiều."
+  "text": "Để im lặng nửa giây trước punchline, sound meme sẽ “đập” mạnh hơn nhiều.",
+  "en": "Leave half a second of silence before the punchline and the meme sound hits much harder."
  },
  {
   "t": "tip",
-  "text": "Trước khi đăng, kiểm tra nhạc có được phép dùng không: dùng thư viện nhạc của nền tảng hoặc nhạc ghi rõ giấy phép."
+  "text": "Trước khi đăng, kiểm tra nhạc có được phép dùng không: dùng thư viện nhạc của nền tảng hoặc nhạc ghi rõ giấy phép.",
+  "en": "Before posting, check the music is allowed: use the platform's music library or tracks with a clear license."
  },
  {
   "t": "tip",
-  "text": "Sound giấy phép CC BY phải ghi nguồn trong phần mô tả video. Trên SGFinder có sẵn nút copy dòng ghi nguồn."
+  "text": "Sound giấy phép CC BY phải ghi nguồn trong phần mô tả video. Trên SGFinder có sẵn nút copy dòng ghi nguồn.",
+  "en": "CC BY sounds must be credited in the video description. SGFinder has a button to copy the credit line."
  },
  {
   "t": "tip",
-  "text": "Xuất video với chất lượng cao một chút: nền tảng sẽ nén lại, xuất thấp sẽ vỡ hình hai lần."
+  "text": "Xuất video với chất lượng cao một chút: nền tảng sẽ nén lại, xuất thấp sẽ vỡ hình hai lần.",
+  "en": "Export at slightly higher quality: platforms compress again, and a low export gets crushed twice."
  },
  {
   "t": "tip",
-  "text": "Muốn làm cảnh quay chậm thì quay 60 khung hình/giây trở lên."
+  "text": "Muốn làm cảnh quay chậm thì quay 60 khung hình/giây trở lên.",
+  "en": "For slow motion, shoot at 60 frames per second or more."
  },
  {
   "t": "tip",
-  "text": "Quay cầm tay thì kẹp khuỷu tay sát người, hình sẽ đỡ rung hơn nhiều."
+  "text": "Quay cầm tay thì kẹp khuỷu tay sát người, hình sẽ đỡ rung hơn nhiều.",
+  "en": "Filming handheld? Tuck your elbows against your body and the shot shakes much less."
  },
  {
   "t": "tip",
-  "text": "Đặt chữ dẫn dắt ngay giây đầu tiên, để người xem biết video này nói về gì."
+  "text": "Đặt chữ dẫn dắt ngay giây đầu tiên, để người xem biết video này nói về gì.",
+  "en": "Put a hook line on screen in the very first second so viewers know what the video is about."
  },
  {
   "t": "tip",
-  "text": "Kết video bằng một lời mời rõ ràng: xem phần 2, bình luận, hoặc lưu lại."
+  "text": "Kết video bằng một lời mời rõ ràng: xem phần 2, bình luận, hoặc lưu lại.",
+  "en": "End with one clear ask: watch part 2, comment, or save the video."
  },
  {
   "t": "tip",
-  "text": "Nội dung dài thì chia thành nhiều phần, người xem sẽ quay lại tìm phần tiếp."
+  "text": "Nội dung dài thì chia thành nhiều phần, người xem sẽ quay lại tìm phần tiếp.",
+  "en": "Split long content into parts so viewers come back for the next one."
  },
  {
   "t": "tip",
-  "text": "Trên SGFinder, bấm tim để lưu sound hay dùng. 9 sound đã lưu đầu tiên bấm được bằng phím 1 đến 9."
+  "text": "Trên SGFinder, bấm tim để lưu sound hay dùng. 9 sound đã lưu đầu tiên bấm được bằng phím 1 đến 9.",
+  "en": "On SGFinder, tap the heart to save your go-to sounds. Your first 9 saved sounds play with keys 1 to 9."
  },
  {
   "t": "tip",
-  "text": "Chỉ cần một đoạn trong sound? Dùng nút “Cắt sound” trên trang sound của SGFinder rồi tải đúng đoạn đó."
+  "text": "Chỉ cần một đoạn trong sound? Dùng nút “Cắt sound” trên trang sound của SGFinder rồi tải đúng đoạn đó.",
+  "en": "Only need part of a sound? Use Trim sound on its SGFinder page and download just that bit."
  },
  {
   "t": "tip",
-  "text": "Xem lại video ở tốc độ 1,5x để phát hiện đoạn nào lê thê."
+  "text": "Xem lại video ở tốc độ 1,5x để phát hiện đoạn nào lê thê.",
+  "en": "Watch your edit at 1.5x speed to spot the parts that drag."
  },
  {
   "t": "tip",
-  "text": "Với video ngắn, một cảnh không có gì mới thì đừng giữ quá 3–4 giây."
+  "text": "Với video ngắn, một cảnh không có gì mới thì đừng giữ quá 3–4 giây.",
+  "en": "In short videos, don't hold a shot for more than 3–4 seconds if nothing new happens."
  },
  {
   "t": "tip",
-  "text": "Giữ âm lượng các sound đều nhau, đừng để một tiếng meme to giật mình so với phần còn lại."
+  "text": "Giữ âm lượng các sound đều nhau, đừng để một tiếng meme to giật mình so với phần còn lại.",
+  "en": "Keep sound effects at an even volume; don't let one meme sound blast louder than everything else."
  },
  {
   "t": "tip",
-  "text": "Trước khi quay, viết dàn ý 3 phần: mở, thân, kết. Có khung rồi thì dựng nhanh hơn nhiều."
+  "text": "Trước khi quay, viết dàn ý 3 phần: mở, thân, kết. Có khung rồi thì dựng nhanh hơn nhiều.",
+  "en": "Before filming, write a 3-part outline: opening, middle, ending. With a frame, editing goes much faster."
  },
  {
   "t": "tip",
-  "text": "Bắt trend thì thêm góc nhìn của riêng bạn, đừng chỉ làm lại y hệt."
+  "text": "Bắt trend thì thêm góc nhìn của riêng bạn, đừng chỉ làm lại y hệt.",
+  "en": "When you hop on a trend, add your own angle instead of copying it exactly."
  },
  {
   "t": "tip",
-  "text": "Đọc lại phụ đề một lượt trước khi xuất. Lỗi chính tả rất dễ bị nhắc trong bình luận."
+  "text": "Đọc lại phụ đề một lượt trước khi xuất. Lỗi chính tả rất dễ bị nhắc trong bình luận.",
+  "en": "Proofread your captions before exporting; typos get called out in the comments."
  },
  {
   "t": "tip",
-  "text": "Chữ trên video nên có viền hoặc bóng mờ để đọc được trên mọi nền."
+  "text": "Chữ trên video nên có viền hoặc bóng mờ để đọc được trên mọi nền.",
+  "en": "Give on-screen text an outline or soft shadow so it reads on any background."
  },
  {
   "t": "tip",
-  "text": "Chèn một tiếng “whoosh” khi chuyển cảnh nhanh, chuyển cảnh sẽ có lực hơn."
+  "text": "Chèn một tiếng “whoosh” khi chuyển cảnh nhanh, chuyển cảnh sẽ có lực hơn.",
+  "en": "Add a whoosh on fast transitions and they'll land with more punch."
  },
  {
   "t": "tip",
-  "text": "Màu của chữ và hình nên tương phản: chữ sáng trên nền tối hoặc ngược lại."
+  "text": "Màu của chữ và hình nên tương phản: chữ sáng trên nền tối hoặc ngược lại.",
+  "en": "Make text and picture contrast: light text on dark, or the other way round."
  },
  {
   "t": "quote",
-  "text": "Video đầu tiên không cần hay, chỉ cần xong."
+  "text": "Video đầu tiên không cần hay, chỉ cần xong.",
+  "en": "Your first video doesn't have to be good, it just has to be done."
  },
  {
   "t": "quote",
-  "text": "Người xem không nhớ bạn dùng máy gì, họ nhớ bạn làm họ cười."
+  "text": "Người xem không nhớ bạn dùng máy gì, họ nhớ bạn làm họ cười.",
+  "en": "Viewers won't remember your camera; they'll remember you made them laugh."
  },
  {
   "t": "quote",
-  "text": "Ý tưởng hay thường đến khi bạn đã bắt tay vào làm, không phải khi ngồi chờ."
+  "text": "Ý tưởng hay thường đến khi bạn đã bắt tay vào làm, không phải khi ngồi chờ.",
+  "en": "Good ideas usually show up once you've started, not while you wait."
  },
  {
   "t": "quote",
-  "text": "Edit là kể chuyện bằng cách bỏ bớt."
+  "text": "Edit là kể chuyện bằng cách bỏ bớt.",
+  "en": "Editing is storytelling by taking things away."
  },
  {
   "t": "quote",
-  "text": "Mỗi video dở là một bài học miễn phí."
+  "text": "Mỗi video dở là một bài học miễn phí.",
+  "en": "Every bad video is a free lesson."
  },
  {
   "t": "quote",
-  "text": "Đều đặn thắng hoàn hảo."
+  "text": "Đều đặn thắng hoàn hảo.",
+  "en": "Consistency beats perfection."
  },
  {
   "t": "quote",
-  "text": "Đừng so chương 1 của mình với chương 20 của người khác."
+  "text": "Đừng so chương 1 của mình với chương 20 của người khác.",
+  "en": "Don't compare your chapter 1 with someone else's chapter 20."
  },
  {
   "t": "quote",
-  "text": "Không cần đông người xem mới bắt đầu, cần bắt đầu thì mới có người xem."
+  "text": "Không cần đông người xem mới bắt đầu, cần bắt đầu thì mới có người xem.",
+  "en": "You don't need an audience to start; you need to start to get an audience."
  },
  {
   "t": "quote",
-  "text": "Hài là chuyện thời điểm: trễ một giây là mất một tiếng cười."
+  "text": "Hài là chuyện thời điểm: trễ một giây là mất một tiếng cười.",
+  "en": "Comedy is timing: one second late and the laugh is gone."
  },
  {
   "t": "quote",
-  "text": "Làm cho một người xem cụ thể, đừng cố làm cho tất cả mọi người."
+  "text": "Làm cho một người xem cụ thể, đừng cố làm cho tất cả mọi người.",
+  "en": "Make it for one specific viewer, not for everyone."
  },
  {
   "t": "quote",
-  "text": "Thiết bị xịn không thay được một ý tưởng hay."
+  "text": "Thiết bị xịn không thay được một ý tưởng hay.",
+  "en": "Fancy gear can't replace a good idea."
  },
  {
   "t": "quote",
-  "text": "Nghỉ ngơi cũng là một phần của sáng tạo."
+  "text": "Nghỉ ngơi cũng là một phần của sáng tạo.",
+  "en": "Rest is part of creating too."
  },
  {
   "t": "quote",
-  "text": "Bắt chước để học, sáng tạo để lớn."
+  "text": "Bắt chước để học, sáng tạo để lớn.",
+  "en": "Copy to learn, create to grow."
  },
  {
   "t": "quote",
-  "text": "Một video đã đăng vẫn hơn mười video hoàn hảo nằm trong ổ cứng."
+  "text": "Một video đã đăng vẫn hơn mười video hoàn hảo nằm trong ổ cứng.",
+  "en": "One posted video beats ten perfect ones sitting on your hard drive."
  },
  {
   "t": "quote",
-  "text": "Video hay nhất của bạn là video tiếp theo."
+  "text": "Video hay nhất của bạn là video tiếp theo.",
+  "en": "Your best video is your next one."
  },
  {
   "t": "quote",
-  "text": "Bình luận chê là dữ liệu, không phải bản án."
+  "text": "Bình luận chê là dữ liệu, không phải bản án.",
+  "en": "Negative comments are data, not a verdict."
  },
  {
   "t": "quote",
-  "text": "Sáng tạo giống cơ bắp: tập mỗi ngày mới khỏe."
+  "text": "Sáng tạo giống cơ bắp: tập mỗi ngày mới khỏe.",
+  "en": "Creativity is a muscle: train it every day."
  },
  {
   "t": "quote",
-  "text": "Bớt một cảnh thừa, thêm một người xem đến cuối."
+  "text": "Bớt một cảnh thừa, thêm một người xem đến cuối.",
+  "en": "Cut one extra shot, keep one more viewer to the end."
  },
  {
   "t": "quote",
-  "text": "Kể chuyện thật lòng, người xem sẽ cảm nhận được."
+  "text": "Kể chuyện thật lòng, người xem sẽ cảm nhận được.",
+  "en": "Tell stories honestly and viewers will feel it."
  },
  {
   "t": "quote",
-  "text": "Trend đến rồi đi, phong cách thì ở lại."
+  "text": "Trend đến rồi đi, phong cách thì ở lại.",
+  "en": "Trends come and go; style stays."
  },
  {
   "t": "quote",
-  "text": "Đừng chờ cảm hứng, hãy hẹn lịch với nó."
+  "text": "Đừng chờ cảm hứng, hãy hẹn lịch với nó.",
+  "en": "Don't wait for inspiration, book a meeting with it."
  },
  {
   "t": "quote",
-  "text": "Âm thanh là một nửa của video."
+  "text": "Âm thanh là một nửa của video.",
+  "en": "Sound is half the video."
  },
  {
   "t": "quote",
-  "text": "Hãy làm thứ mà chính bạn muốn xem."
+  "text": "Hãy làm thứ mà chính bạn muốn xem.",
+  "en": "Make the thing you'd want to watch."
  },
  {
   "t": "quote",
-  "text": "Nhỏ mà đều còn hơn lớn mà đứt quãng."
+  "text": "Nhỏ mà đều còn hơn lớn mà đứt quãng.",
+  "en": "Small and steady beats big and patchy."
  },
  {
   "t": "quote",
-  "text": "Mỗi lần bấm xuất video là một lần bạn giỏi hơn."
+  "text": "Mỗi lần bấm xuất video là một lần bạn giỏi hơn.",
+  "en": "Every time you hit export, you get a little better."
  },
  {
   "t": "quote",
-  "text": "Muốn dựng hay thì phải xem nhiều và xem kỹ."
+  "text": "Muốn dựng hay thì phải xem nhiều và xem kỹ.",
+  "en": "To edit well, watch a lot and watch closely."
  },
  {
   "t": "quote",
-  "text": "Ý tưởng chỉ có giá trị khi được dựng xong."
+  "text": "Ý tưởng chỉ có giá trị khi được dựng xong.",
+  "en": "An idea is only worth something once it's edited."
  },
  {
   "t": "quote",
-  "text": "Dám bỏ một bản dựng dở để làm lại tốt hơn cũng là một kỹ năng."
+  "text": "Dám bỏ một bản dựng dở để làm lại tốt hơn cũng là một kỹ năng.",
+  "en": "Scrapping a weak cut to make a better one is a skill too."
  },
  {
   "t": "quote",
-  "text": "Khán giả đầu tiên và khó tính nhất là chính bạn."
+  "text": "Khán giả đầu tiên và khó tính nhất là chính bạn.",
+  "en": "Your first and toughest viewer is you."
  },
  {
   "t": "quote",
-  "text": "Hôm nay dựng một video nhỏ, đừng để ý tưởng nguội."
+  "text": "Hôm nay dựng một video nhỏ, đừng để ý tưởng nguội.",
+  "en": "Make one small video today, before the idea goes cold."
  },
  {
   "t": "tip",
   "text": "Mùa Noel: đặt một tiếng chuông leng keng ở chỗ chuyển cảnh, video ấm lên hẳn.",
-  "season": "xmas"
+  "season": "xmas",
+  "en": "Christmas edits: put a jingle-bell sound on a transition and the video instantly feels warmer."
  },
  {
   "t": "tip",
   "text": "Quay đèn trang trí ở chế độ xoá phông để có những đốm sáng lung linh phía sau.",
-  "season": "xmas"
+  "season": "xmas",
+  "en": "Shoot Christmas lights in portrait / background-blur mode for dreamy sparkles behind your subject."
  },
  {
   "t": "quote",
   "text": "Giáng sinh là mùa kể chuyện: một video nhỏ tặng người thân cũng là món quà.",
-  "season": "xmas"
+  "season": "xmas",
+  "en": "Christmas is storytelling season: a small video for someone you love is a gift too."
  },
  {
   "t": "tip",
   "text": "Cuối năm thử làm video tổng kết 12 tháng: mỗi tháng 1–2 giây, cắt theo nhịp nhạc.",
-  "season": "newyear"
+  "season": "newyear",
+  "en": "End of year? Make a 12-month recap: 1–2 seconds per month, cut to the beat."
  },
  {
   "t": "quote",
   "text": "Năm mới, mục tiêu nhỏ thôi: mỗi tuần một video.",
-  "season": "newyear"
+  "season": "newyear",
+  "en": "New year, small goal: one video a week."
  },
  {
   "t": "tip",
   "text": "Tết quay nhiều, dựng sau: ghi chú ngay khoảnh khắc hay để khỏi lục lại cả trăm clip.",
-  "season": "tet"
+  "season": "tet",
+  "en": "Film lots during Tết, edit later: jot down the great moments so you don't dig through hundreds of clips."
  },
  {
   "t": "tip",
   "text": "Thu riêng tiếng chúc Tết, tiếng cười cả nhà để làm âm thanh nền cho video Tết.",
-  "season": "tet"
+  "season": "tet",
+  "en": "Record Tết greetings and family laughter separately to use as background sound in your Tết video."
  },
  {
   "t": "quote",
   "text": "Năm mới: đăng nhiều hơn, sợ ít hơn.",
-  "season": "tet"
+  "season": "tet",
+  "en": "New year: post more, fear less."
  },
  {
   "t": "tip",
   "text": "Video Valentine: nhạc chậm, cắt ít, để khoảnh khắc tự nói.",
-  "season": "valentine"
+  "season": "valentine",
+  "en": "Valentine's video: slow music, few cuts, let the moments speak."
  },
  {
   "t": "tip",
   "text": "Halloween: để một khoảng lặng ngắn trước tiếng hù, cú giật mình sẽ mạnh hơn hẳn.",
-  "season": "halloween"
+  "season": "halloween",
+  "en": "Halloween: leave a short silence before the scare and the jump hits much harder."
  },
  {
   "t": "tip",
   "text": "Ngày lễ: quay góc thấp hướng lên trời khi phố treo cờ, khung hình sẽ hoành tráng hơn.",
-  "season": "national"
+  "season": "national",
+  "en": "Holidays: shoot from a low angle up at streets full of flags for a grand frame."
  }
 ]
