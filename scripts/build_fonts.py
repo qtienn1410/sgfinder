@@ -16,7 +16,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "data")
-UA_OLD = "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)"
+UA_OLD = "Wget/1.21.4"
 CATS = {"sans-serif": "s", "serif": "r", "display": "d", "handwriting": "h", "monospace": "m"}
 
 
@@ -72,6 +72,10 @@ def main():
         rows.append([f["id"], f["family"], CATS[f["category"]], 1 if "vietnamese" in f.get("subsets", []) else 0, ws])
         ttf_map[f["id"]] = t
     if len(rows) < 500:
+        try:
+            print(get("https://fonts.googleapis.com/css2?family=Anton", ua=UA_OLD)[:600], file=sys.stderr)
+        except Exception as e:  # noqa
+            print("css2 lỗi:", e, file=sys.stderr)
         sys.exit("Quá ít font (%d), có gì đó sai, không ghi file" % len(rows))
     with open(os.path.join(OUT, "fonts.json"), "w", encoding="utf-8") as fh:
         json.dump({"fonts": rows}, fh, ensure_ascii=False, separators=(",", ":"))
