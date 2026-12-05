@@ -9,6 +9,7 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ks => 
 self.addEventListener('fetch', (e) => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.hostname === 'fonts.gstatic.com' && /\.ttf$/i.test(url.pathname)) return; // font tải về ở mục Font chữ: không lưu vào bộ nhớ đệm
   // Âm thanh trong kho: lưu khi nghe lần đầu, lần sau mở ngay kể cả khi mất mạng
   if (url.origin === location.origin && /\/(sounds|gifs)\/[^/]+\.(mp3|wav|ogg|m4a|gif|mp4|webm)$/i.test(url.pathname)) {
     e.respondWith(caches.open('sg-sounds').then(async c => {

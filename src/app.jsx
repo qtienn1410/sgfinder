@@ -2,7 +2,7 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom/client';
 import { createPortal } from 'react-dom';
-import { Laugh, Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy, Lightbulb, Quote as QuoteIcon, Monitor, Sparkles } from 'lucide-react';
+import { Laugh, Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy, Lightbulb, Quote as QuoteIcon, Monitor, Sparkles, Type } from 'lucide-react';
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
 /* ============ IndexedDB: lưu sound nhập từ máy ============ */
@@ -264,6 +264,27 @@ function zipOne(name, u8) {
   return new Blob([lh, nm, u8, cd, nm, end], { type: 'application/zip' });
 }
 
+/* Zip nhiều file, không nén (dùng cho bộ font nhiều độ đậm). */
+function zipFiles(files) {
+  const parts = [], cds = []; let off = 0;
+  for (const f of files) {
+    const nm = new TextEncoder().encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true); lh.setUint32(18, n, true); lh.setUint32(22, n, true); lh.setUint16(26, nm.length, true);
+    const cd = new DataView(new ArrayBuffer(46));
+    cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint16(8, 0x0800, true);
+    cd.setUint16(14, 0x21, true); cd.setUint32(16, crc, true); cd.setUint32(20, n, true); cd.setUint32(24, n, true); cd.setUint16(28, nm.length, true);
+    cd.setUint32(42, off, true);
+    parts.push(lh, nm, f.data); cds.push(cd, nm); off += 30 + nm.length + n;
+  }
+  const cdSize = cds.reduce((a, x) => a + x.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...cds, end], { type: 'application/zip' });
+}
+
 let dlPromise = null;
 function getDownloads() {
   if (!dlPromise) {
@@ -395,6 +416,7 @@ const NAV = [
   { id: 'world', label: 'Thịnh hành', Icon: Globe },
   { id: 'gif', label: 'GIF', Icon: ImageIcon },
   { id: 'meme', label: 'Ảnh Meme', Icon: Laugh },
+  { id: 'font', label: 'Font chữ', Icon: Type },
   { id: 'bgm', label: 'Nhạc nền', Icon: Music },
   { id: 'saved', label: 'Đã lưu', Icon: Heart },
 ];
@@ -1264,6 +1286,96 @@ function MemeView({ q, favs, onFav, notify, openSettings }) {
         : ifl.loading && !ifl.items.length ? <Loading />
         : !list.length ? <Empty title="Không có ảnh nào" sub={hasKlipy ? 'Thử tìm ở mục Đang hot nhé.' : 'Thử từ khoá khác nhé.'} />
         : <GifGrid items={list} favs={favs} onFav={(g) => onFav(g)} notify={notify} kind="memes" />}
+    </div>
+  );
+}
+
+/* ---------- Font chữ: font Google (OFL/Apache), chia gõ được tiếng Việt / không. Dữ liệu từ scripts/build_fonts.py ---------- */
+const FONT_CATS = [['pick', 'Gợi ý cho video'], ['all', 'Tất cả'], ['s', 'Không chân'], ['r', 'Có chân'], ['d', 'Trang trí'], ['h', 'Viết tay'], ['m', 'Đơn cách']];
+const FONT_CAT_NAME = { s: 'Không chân', r: 'Có chân', d: 'Trang trí', h: 'Viết tay', m: 'Đơn cách' };
+const FONT_PICKS = ['be-vietnam-pro', 'montserrat', 'anton', 'bungee', 'oswald', 'baloo-2', 'lexend', 'paytone-one', 'sigmar-one', 'dela-gothic-one', 'pacifico', 'dancing-script', 'lobster', 'patrick-hand', 'chakra-petch', 'bangers', 'nunito', 'playfair-display', 'josefin-sans', 'barlow-condensed', 'archivo-black', 'saira-stencil-one', 'itim', 'mali',
+  'bebas-neue', 'luckiest-guy', 'permanent-marker', 'poppins', 'press-start-2p', 'creepster', 'rubik-mono-one', 'black-ops-one', 'righteous', 'fredoka', 'bowlby-one-sc', 'titan-one', 'monoton', 'bungee-shade', 'shrikhand', 'russo-one', 'caveat', 'kaushan-script', 'satisfy', 'staatliches', 'abril-fatface', 'alfa-slab-one', 'audiowide', 'orbitron'];
+const WEIGHT_NAME = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black' };
+let fontsTtf = null;
+const loadedFontCss = new Set();
+function loadFontCss(id, w) {
+  const k = id + '/' + w; if (loadedFontCss.has(k)) return; loadedFontCss.add(k);
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://cdn.jsdelivr.net/npm/@fontsource/${id}@latest/${w}.css`; document.head.appendChild(l);
+}
+function FontCard({ f, text, notify }) {
+  const [id, family, cat, vi, ws] = f;
+  const ref = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const w = ws.includes(400) ? 400 : ws.reduce((a, b) => Math.abs(b - 400) < Math.abs(a - 400) ? b : a, ws[0]);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const io = new IntersectionObserver((es) => { if (es.some(e => e.isIntersecting)) { loadFontCss(id, w); io.disconnect(); } }, { rootMargin: '300px' });
+    io.observe(el); return () => io.disconnect();
+  }, [id, w]);
+  const download = async () => {
+    if (busy) return; setBusy(true);
+    try {
+      if (!fontsTtf) fontsTtf = getJSON('data/fonts-ttf.json');
+      const map = (await fontsTtf)[id] || {};
+      const list = Object.keys(map).map(Number).sort((a, b) => a - b);
+      if (!list.length) throw new Error('none');
+      const base = family.replace(/[^A-Za-z0-9]+/g, '');
+      const files = await Promise.all(list.map(async (wt) => {
+        const r = await fetch('https://fonts.gstatic.com/' + map[wt]); if (!r.ok) throw new Error('http');
+        return { name: `${base}-${WEIGHT_NAME[wt] || wt}.ttf`, data: new Uint8Array(await r.arrayBuffer()) };
+      }));
+      if (files.length === 1) await saveFile(files[0].name, new Blob([files[0].data], { type: 'font/ttf' }), notify);
+      else await saveFile(base + '.zip', zipFiles(files), notify);
+    } catch (e) { fontsTtf = null; notify('Tải font không thành công, thử lại sau nhé'); }
+    setBusy(false);
+  };
+  return (
+    <div ref={ref} className="rounded-2xl border border-zinc-200 dark:border-white/10 p-4 sm:p-5 flex flex-col min-w-0">
+      <div className="text-[28px] sm:text-[32px] leading-tight break-words min-h-[2.6em] mb-3" style={{ fontFamily: `'${family}', system-ui`, fontWeight: w }} translate="no">{text || family}</div>
+      <div className="mt-auto flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold truncate" translate="no">{family}</div>
+          <div className="text-[12.5px] text-zinc-500 dark:text-zinc-400 truncate">{FONT_CAT_NAME[cat]} · {ws.length} độ đậm{vi ? ' · Tiếng Việt' : ''}</div>
+        </div>
+        <IconBtn label="Xem trên Google Fonts" onClick={() => window.open('https://fonts.google.com/specimen/' + family.replace(/ /g, '+'), '_blank', 'noopener')}><ExternalLink size={16} /></IconBtn>
+        <button type="button" onClick={download} disabled={busy} className="btn-soft !px-3 shrink-0"><Download size={16} />{busy ? 'Đang tải…' : 'Tải font'}</button>
+      </div>
+    </div>
+  );
+}
+function FontView({ q, notify }) {
+  const [data, setData] = useState(null);
+  useEffect(() => { getJSON('data/fonts.json').then(d => setData((d && d.fonts) || []), () => setData([])); }, []);
+  const [vi, setVi] = useState(() => store.get('sg-fontvi', LANG === 'en' ? 'other' : 'vi'));
+  const [cat, setCat] = useState(() => store.get('sg-fontcat', 'pick'));
+  useEffect(() => { store.set('sg-fontvi', vi); store.set('sg-fontcat', cat); }, [vi, cat]);
+  const [text, setText] = useState('');
+  const [lim, setLim] = useState(30);
+  useEffect(() => setLim(30), [vi, cat, q]);
+  const words = norm(q.trim()).split(/\s+/).filter(Boolean);
+  const list = useMemo(() => {
+    if (!data) return [];
+    let l = data.filter(f => (vi === 'vi') === !!f[3]);
+    if (words.length) l = l.filter(f => words.every(w => norm(f[1] + ' ' + FONT_CAT_NAME[f[2]]).includes(w)));
+    else if (cat === 'pick') { const ix = new Map(FONT_PICKS.map((x, i) => [x, i])); l = l.filter(f => ix.has(f[0])).sort((a, b) => ix.get(a[0]) - ix.get(b[0])); }
+    else if (cat !== 'all') l = l.filter(f => f[2] === cat);
+    return l;
+  }, [data, vi, cat, q]);
+  const sample = text || (vi === 'vi' ? 'Hôm nay quay gì đây ta?' : 'Make it pop!');
+  return (
+    <div>
+      <PageTitle title={q.trim() ? `Font cho “${q.trim()}”` : 'Font chữ'} sub="Font miễn phí từ Google Fonts, dùng được cả cho video kiếm tiền. Tải về, cài vào máy rồi chọn trong CapCut hay Premiere."
+        right={<span className="hidden sm:block text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">Nguồn: Google Fonts</span>} />
+      <div className="mb-4"><Chips items={[['vi', 'Gõ được tiếng Việt'], ['other', 'Không có tiếng Việt']]} value={vi} onChange={setVi} /></div>
+      {!words.length && <div className="mb-5"><Chips items={FONT_CATS} value={cat} onChange={setCat} /></div>}
+      <input value={text} onChange={(e) => setText(e.target.value)} maxLength={80} placeholder="Gõ chữ để xem thử…" className="input mb-6 max-w-xl" aria-label="Chữ xem thử" />
+      {!data ? <Loading /> : !list.length ? <Empty title={data.length ? 'Không có font nào khớp' : 'Chưa tải được danh sách font'} sub={data.length ? 'Thử từ khoá khác hoặc đổi nhóm nhé.' : 'Thử lại sau nhé.'} />
+        : (<>
+          <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mb-3">{list.length} font</p>
+          <div className="grid sm:grid-cols-2 gap-3">{list.slice(0, lim).map(f => <FontCard key={f[0]} f={f} text={sample} notify={notify} />)}</div>
+          {list.length > lim && <div className="flex justify-center pt-6"><button type="button" onClick={() => setLim(l => l + 30)} className="btn-soft">Xem thêm</button></div>}
+          {vi === 'other' && <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-8">Font nhóm này không có dấu tiếng Việt: gõ tiếng Việt sẽ bị lỗi chữ, hợp với tiêu đề tiếng Anh hoặc chữ không dấu.</p>}
+        </>)}
     </div>
   );
 }
@@ -2243,6 +2355,9 @@ function InfoPage({ kind, onFeedback }) {
       <InfoSection title="GIF">
         <p>Tìm GIF qua <b>Powered by GIPHY</b> và <b>Powered by KLIPY</b>; file vẫn nằm trên máy chủ của họ. Kho GIF nhà làm là GIF của SGFinder.</p>
       </InfoSection>
+      <InfoSection title="Font chữ">
+        <p>Font lấy từ <a className="underline" href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a> (giấy phép SIL Open Font License hoặc Apache), danh sách qua <a className="underline" href="https://fontsource.org" target="_blank" rel="noopener">Fontsource</a>. Dùng miễn phí cho cả video thương mại; chỉ không được bán lại chính file font.</p>
+      </InfoSection>
       <InfoSection title="Ảnh meme">
         <p>Ảnh meme thịnh hành tìm qua <b>Powered by KLIPY</b>; meme kinh điển lấy từ danh sách mẫu phổ biến của <a className="underline" href="https://imgflip.com" target="_blank" rel="noopener">Imgflip</a>. Ảnh vẫn nằm trên máy chủ của họ. Meme Việt là ảnh do SGFinder gom lại.</p>
       </InfoSection>
@@ -2574,7 +2689,7 @@ function App() {
   }, [notify]);
   const view = route.view;
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
-  const searchPh = view === 'meme' ? (narrow ? 'Tìm ảnh meme…' : 'Tìm ảnh meme: mèo, drake, shocked…') : narrow ? (view === 'gif' ? 'Tìm GIF…' : view === 'sfx' ? 'Tìm hiệu ứng…' : view === 'bgm' ? 'Tìm nhạc…' : 'Tìm sound…') : view === 'gif' ? 'Tìm GIF: cười, wow, mèo…' : view === 'sfx' ? 'Tìm hiệu ứng: whoosh, pop, laugh…' : view === 'bgm' ? 'Tìm nhạc: chill, piano, happy, tên tác giả…' : 'Tìm sound: trời ơi, bruh, vine boom…';
+  const searchPh = view === 'font' ? (narrow ? 'Tìm font…' : 'Tìm font theo tên: montserrat, be vietnam…') : view === 'meme' ? (narrow ? 'Tìm ảnh meme…' : 'Tìm ảnh meme: mèo, drake, shocked…') : narrow ? (view === 'gif' ? 'Tìm GIF…' : view === 'sfx' ? 'Tìm hiệu ứng…' : view === 'bgm' ? 'Tìm nhạc…' : 'Tìm sound…') : view === 'gif' ? 'Tìm GIF: cười, wow, mèo…' : view === 'sfx' ? 'Tìm hiệu ứng: whoosh, pop, laugh…' : view === 'bgm' ? 'Tìm nhạc: chill, piano, happy, tên tác giả…' : 'Tìm sound: trời ơi, bruh, vine boom…';
 
   let content;
   if (view === 'sound') {
@@ -2599,6 +2714,7 @@ function App() {
       </>)}
     </>);
   } else if (view === 'sfx') content = <SfxView layout={layout} setLayout={setLayout} q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'s' + keysVer} />;
+  else if (view === 'font') content = <FontView q={q} notify={notify} />;
   else if (view === 'meme') content = <MemeView q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} />;
   else if (view === 'gif') content = <GifView q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'g' + keysVer} />;
   else if (view === 'admin') content = <AdminView notify={notify} />;

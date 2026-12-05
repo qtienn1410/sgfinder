@@ -45,3 +45,7 @@ Web bảng nút sound meme, hiệu ứng, GIF và nhạc nền cho người làm
 ## Bảng "Có gì mới"
 - `data/updates.json`: mỗi lần ra tính năng đáng kể thì **thêm một mục lên đầu danh sách** với `id` mới (dùng ngày `YYYY-MM-DD`, cùng ngày thì thêm hậu tố `-2`), `title`/`title_en`, `items` gồm `text`/`text_en` và `go` (tuỳ chọn, ví dụ `#/meme`).
 - Người quay lại web sẽ thấy bảng một lần cho mỗi `id` mới (lưu ở localStorage `sg-seen-update`). Khách mới không thấy. Sửa lỗi nhỏ thì không cần thêm.
+
+## Mục Font chữ
+- `data/fonts.json` (danh sách, xếp theo độ phổ biến) và `data/fonts-ttf.json` (link TTF đầy đủ trên fonts.gstatic.com) do `scripts/build_fonts.py` tạo; Action `fonts.yml` chạy hằng tuần. Không sửa tay hai file này.
+- Danh sách "Gợi ý cho video" là mảng `FONT_PICKS` trong `src/app.jsx` (id theo Fontsource).
