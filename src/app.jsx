@@ -357,8 +357,12 @@ const SP = {
   stopAll() { [...this.map.keys()].forEach(k => this.stop(k)); },
   vol: (() => { const v = store.get('sg-sfxvol', 0.8); return typeof v === 'number' ? v : 0.8; })(),
   setVol(v) { this.vol = v; store.set('sg-sfxvol', v); this.map.forEach(a => { a.volume = v * (a._g || 1); }); this.emit(); },
+  // Mặc định mỗi lúc chỉ một sound: bấm sound khác thì sound đang kêu tự dừng. Bật "Phát chồng" trong hộp âm lượng để nghe nhiều sound cùng lúc.
+  overlap: store.get('sg-overlap', false) === true,
+  setOverlap(on) { this.overlap = !!on; store.set('sg-overlap', this.overlap); this.emit(); },
   toggle(item, onErr) {
     if (this.map.has(item.id)) { this.stop(item.id); return; }
+    if (!this.overlap) [...this.map.keys()].forEach(k => this.stop(k));
     if (item.src === 'mi' || item.src === 'repo') { History.record(item.id); Cloud.played(item.id); }
     const a = this.primed.get(item.id) || new Audio(item.local || item.url);
     this.primed.delete(item.id);
@@ -1292,6 +1296,10 @@ function VolumeControl() {
         <div className="absolute right-0 top-12 z-40 w-64 rounded-2xl p-4 bg-[color:var(--surface)] border border-zinc-200 dark:border-white/10 shadow-xl">
           <div className="flex items-center justify-between text-sm font-semibold mb-3"><span>Âm lượng sound</span><span className="tabular-nums text-zinc-400">{Math.round(v * 100)}%</span></div>
           <input type="range" min="0" max="100" value={Math.round(v * 100)} onChange={(e) => SP.setVol(+e.target.value / 100)} aria-label="Âm lượng sound" className="w-full accent-brand" />
+          <label className="flex items-start gap-2.5 mt-4 pt-4 border-t border-zinc-200 dark:border-white/10 text-sm cursor-pointer">
+            <input type="checkbox" checked={sp.overlap} onChange={(e) => SP.setOverlap(e.target.checked)} className="mt-0.5 w-4 h-4 accent-brand" />
+            <span><span className="font-semibold">Phát chồng nhiều sound</span><span className="block text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Tắt: bấm sound khác thì sound đang kêu tự dừng.</span></span>
+          </label>
         </div>
       )}
     </div>
