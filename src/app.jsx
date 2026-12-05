@@ -1161,7 +1161,7 @@ function GifCard({ g, fav, onFav, notify, kind }) {
           : <img src={g.preview} alt={g.title} loading="lazy" width={g.w} height={g.h} className="w-full h-full object-cover" />}
       </div>
       <figcaption className="flex items-center gap-1 mt-2">
-        <span className="text-[13px] text-zinc-500 dark:text-zinc-400 truncate flex-1 pl-1">{g.title}</span>
+        <span translate="no" className="text-[13px] text-zinc-500 dark:text-zinc-400 truncate flex-1 pl-1">{g.title}</span>
         <IconBtn label={fav ? 'Bỏ lưu' : 'Lưu'} onClick={() => onFav(g)} active={fav}><Heart size={16} fill={fav ? 'currentColor' : 'none'} /></IconBtn>
         {!g.home && kind !== 'stickers' && <IconBtn label="Tải MP4 (dễ chèn vào CapCut, Premiere)" onClick={() => dl('mp4')}><Film size={16} /></IconBtn>}
         <IconBtn label={g.home ? 'Tải về' : 'Tải GIF'} onClick={() => dl('gif')}><Download size={16} /></IconBtn>
