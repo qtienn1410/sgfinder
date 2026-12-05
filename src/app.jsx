@@ -2,7 +2,7 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom/client';
 import { createPortal } from 'react-dom';
-import { Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy, Lightbulb, Quote as QuoteIcon, Monitor } from 'lucide-react';
+import { Laugh, Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy, Lightbulb, Quote as QuoteIcon, Monitor } from 'lucide-react';
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
 /* ============ IndexedDB: lưu sound nhập từ máy ============ */
@@ -392,6 +392,7 @@ const NAV = [
   { id: 'vn', label: 'Việt Nam', Icon: Flame },
   { id: 'world', label: 'Thịnh hành', Icon: Globe },
   { id: 'gif', label: 'GIF', Icon: ImageIcon },
+  { id: 'meme', label: 'Ảnh Meme', Icon: Laugh },
   { id: 'bgm', label: 'Nhạc nền', Icon: Music },
   { id: 'saved', label: 'Đã lưu', Icon: Heart },
 ];
@@ -1135,7 +1136,11 @@ function useKlipy(kind, q, enabled) {
       const box = d.data || {}, rows = box.data || [];
       const pickF = (f, sizes, fmts) => { for (const z of sizes) for (const t of fmts) { const v = f && f[z] && f[z][t]; if (v && v.url) return v; } return null; };
       const items = rows.filter(x => x && x.file).map(x => {
-        const pv = pickF(x.file, ['sm', 'xs', 'md'], ['webp', 'gif']) || {}, gif = pickF(x.file, ['hd', 'md'], ['gif']) || {}, mp4 = pickF(x.file, ['hd', 'md', 'sm'], ['mp4']) || {};
+        const pv = pickF(x.file, ['sm', 'xs', 'md'], ['webp', 'gif', 'png', 'jpg']) || {}, gif = pickF(x.file, ['hd', 'md'], ['gif']) || {}, mp4 = pickF(x.file, ['hd', 'md', 'sm'], ['mp4']) || {};
+        if (kind === 'static-memes') {
+          const big = pickF(x.file, ['hd', 'md', 'sm'], ['png', 'jpg', 'webp']) || pv;
+          return { id: 'km-' + (x.slug || x.id), title: x.title || 'Meme', preview: pv.url, w: +pv.width || 300, h: +pv.height || 300, gif: big.url, still: true, ext: ((big.url || '').split('?')[0].split('.').pop() || 'png').toLowerCase(), page: null };
+        }
         return { id: 'k-' + (x.slug || x.id), title: x.title || 'GIF', preview: pv.url, w: +pv.width || 200, h: +pv.height || 150, gif: gif.url, mp4: mp4.url, page: null };
       }).filter(x => x.preview);
       set(s => ({ items: page > 1 ? [...s.items, ...items] : items, loading: false, error: '', page, more: !!box.has_next }));
@@ -1148,6 +1153,7 @@ function useKlipy(kind, q, enabled) {
 function GifCard({ g, fav, onFav, notify, kind }) {
   const dl = async (ext) => {
     if (g.home) { try { await saveFile(g.file, await fetchBlob(g.preview), notify); } catch (e) { notify('Tải không thành công'); } return; }
+    if (g.still) ext = g.ext || 'png';
     const url = ext === 'mp4' ? g.mp4 : g.gif;
     if (!url) { notify('GIF này không có bản ' + ext.toUpperCase()); return; }
     try { await saveFile(slug(g.title) + '.' + ext, await fetchBlob(url), notify); } catch (e) { window.open(url, '_blank', 'noopener'); }
@@ -1163,8 +1169,8 @@ function GifCard({ g, fav, onFav, notify, kind }) {
       <figcaption className="flex items-center gap-1 mt-2">
         <span translate="no" className="text-[13px] text-zinc-500 dark:text-zinc-400 truncate flex-1 pl-1">{g.title}</span>
         <IconBtn label={fav ? 'Bỏ lưu' : 'Lưu'} onClick={() => onFav(g)} active={fav}><Heart size={16} fill={fav ? 'currentColor' : 'none'} /></IconBtn>
-        {!g.home && kind !== 'stickers' && <IconBtn label="Tải MP4 (dễ chèn vào CapCut, Premiere)" onClick={() => dl('mp4')}><Film size={16} /></IconBtn>}
-        <IconBtn label={g.home ? 'Tải về' : 'Tải GIF'} onClick={() => dl('gif')}><Download size={16} /></IconBtn>
+        {!g.home && !g.still && kind !== 'stickers' && <IconBtn label="Tải MP4 (dễ chèn vào CapCut, Premiere)" onClick={() => dl('mp4')}><Film size={16} /></IconBtn>}
+        <IconBtn label={g.home ? 'Tải về' : g.still ? 'Tải ảnh' : 'Tải GIF'} onClick={() => dl('gif')}><Download size={16} /></IconBtn>
       </figcaption>
     </figure>
   );
@@ -1187,6 +1193,60 @@ function useHomeGifs() {
       _h: norm([x.name, x.file, ...(x.tags || [])].join(' ')) })) })).catch(() => set({ items: [], ready: true }));
   }, []);
   return st;
+}
+
+/* ---------- Ảnh meme: KLIPY static-memes (thịnh hành + tìm) và Imgflip (100 mẫu kinh điển) ---------- */
+function useImgflip(enabled) {
+  const [st, set] = useState({ items: [], loading: false, error: '' });
+  useEffect(() => {
+    if (!enabled || st.items.length || st.loading) return;
+    set(s => ({ ...s, loading: true, error: '' }));
+    fetch('https://api.imgflip.com/get_memes').then(r => r.json()).then(d => {
+      const items = ((d && d.data && d.data.memes) || []).filter(m => m && m.url).map(m => ({
+        id: 'if-' + m.id, title: m.name || 'Meme', preview: m.url, w: +m.width || 400, h: +m.height || 400, gif: m.url,
+        still: true, ext: (m.url.split('.').pop() || 'jpg').toLowerCase(), _h: norm(m.name || '') }));
+      set({ items, loading: false, error: '' });
+    }).catch(() => set({ items: [], loading: false, error: 'Không tải được danh sách Imgflip, thử lại sau nhé' }));
+  }, [enabled]);
+  return st;
+}
+
+function MemeView({ q, favs, onFav, notify, openSettings }) {
+  const hasKlipy = !!cfg().klipyKey;
+  const SRCS = [...(hasKlipy ? [['hot', 'Đang hot']] : []), ['classic', 'Kinh điển']];
+  const [src, setSrc] = useState(() => { const v = store.get('sg-memesrc', 'hot'); return SRCS.some(x => x[0] === v) ? v : SRCS[0][0]; });
+  useEffect(() => { store.set('sg-memesrc', src); }, [src]);
+  const [dq, setDq] = useState(q.trim());
+  useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 400); return () => clearTimeout(t); }, [q]);
+  const kp = useKlipy('static-memes', dq, src === 'hot' && hasKlipy);
+  const ifl = useImgflip(src === 'classic');
+  const chips = SRCS.length > 1 ? <div className="mb-8"><Chips items={SRCS} value={src} onChange={setSrc} /></div> : null;
+  const more = (st) => st.more && <div className="flex justify-center pt-6"><button type="button" onClick={st.loadMore} disabled={st.loading} className="btn-soft">{st.loading ? 'Đang tải…' : 'Xem thêm'}</button></div>;
+  if (src === 'hot') return (
+    <div>
+      <PageTitle title={dq ? `Ảnh meme cho “${dq}”` : 'Ảnh meme thịnh hành'} sub="Ảnh meme đang được chia sẻ nhiều. Tìm bằng tiếng Anh sẽ ra nhiều hơn."
+        right={<span className="hidden sm:block text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">Powered by KLIPY</span>} />
+      {chips}
+      {kp.error ? <Empty title={kp.error} action={<button type="button" onClick={openSettings} className="btn-soft">Kiểm tra cài đặt</button>} />
+        : kp.loading && !kp.items.length ? <Loading />
+        : !kp.items.length ? <Empty title="Không có ảnh nào" sub="Thử từ khoá khác, tiếng Anh thường ra nhiều hơn." />
+        : (<><GifGrid items={kp.items} favs={favs} onFav={(g) => onFav(g)} notify={notify} kind="memes" />{more(kp)}</>)}
+      <p className="sm:hidden text-center text-[11px] font-semibold tracking-wide text-zinc-400 uppercase mt-8">Powered by KLIPY</p>
+    </div>
+  );
+  const words = norm(dq).split(/\s+/).filter(Boolean);
+  const list = ifl.items.filter(g => words.every(w => g._h.includes(w)));
+  return (
+    <div>
+      <PageTitle title={dq ? `Ảnh meme cho “${dq}”` : 'Meme kinh điển'} sub="100 mẫu meme được dùng nhiều nhất trên Imgflip. Tải về để chèn chữ hoặc đưa vào video."
+        right={<span className="hidden sm:block text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">Nguồn: Imgflip</span>} />
+      {chips}
+      {ifl.error ? <Empty title={ifl.error} />
+        : ifl.loading && !ifl.items.length ? <Loading />
+        : !list.length ? <Empty title="Không có ảnh nào" sub={hasKlipy ? 'Thử tìm ở mục Đang hot nhé.' : 'Thử từ khoá khác nhé.'} />
+        : <GifGrid items={list} favs={favs} onFav={(g) => onFav(g)} notify={notify} kind="memes" />}
+    </div>
+  );
 }
 
 function GifView({ q, favs, onFav, notify, openSettings, keysVer }) {
@@ -2159,6 +2219,9 @@ function InfoPage({ kind, onFeedback }) {
       <InfoSection title="GIF">
         <p>Tìm GIF qua <b>Powered by GIPHY</b> và <b>Powered by KLIPY</b>; file vẫn nằm trên máy chủ của họ. Kho GIF nhà làm là GIF của SGFinder.</p>
       </InfoSection>
+      <InfoSection title="Ảnh meme">
+        <p>Ảnh meme thịnh hành tìm qua <b>Powered by KLIPY</b>; meme kinh điển lấy từ danh sách mẫu phổ biến của <a className="underline" href="https://imgflip.com" target="_blank" rel="noopener">Imgflip</a>. Ảnh vẫn nằm trên máy chủ của họ.</p>
+      </InfoSection>
       <InfoSection title="Giao diện">
         <p>Font Be Vietnam Pro (Google Fonts), icon Lucide, giao diện viết bằng React và Tailwind CSS, chạy trên GitHub Pages và Supabase.</p>
       </InfoSection>
@@ -2439,7 +2502,7 @@ function App() {
   }, [notify]);
   const view = route.view;
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
-  const searchPh = narrow ? (view === 'gif' ? 'Tìm GIF…' : view === 'sfx' ? 'Tìm hiệu ứng…' : view === 'bgm' ? 'Tìm nhạc…' : 'Tìm sound…') : view === 'gif' ? 'Tìm GIF: cười, wow, mèo…' : view === 'sfx' ? 'Tìm hiệu ứng: whoosh, pop, laugh…' : view === 'bgm' ? 'Tìm nhạc: chill, piano, happy, tên tác giả…' : 'Tìm sound: trời ơi, bruh, vine boom…';
+  const searchPh = view === 'meme' ? (narrow ? 'Tìm ảnh meme…' : 'Tìm ảnh meme: mèo, drake, shocked…') : narrow ? (view === 'gif' ? 'Tìm GIF…' : view === 'sfx' ? 'Tìm hiệu ứng…' : view === 'bgm' ? 'Tìm nhạc…' : 'Tìm sound…') : view === 'gif' ? 'Tìm GIF: cười, wow, mèo…' : view === 'sfx' ? 'Tìm hiệu ứng: whoosh, pop, laugh…' : view === 'bgm' ? 'Tìm nhạc: chill, piano, happy, tên tác giả…' : 'Tìm sound: trời ơi, bruh, vine boom…';
 
   let content;
   if (view === 'sound') {
@@ -2464,6 +2527,7 @@ function App() {
       </>)}
     </>);
   } else if (view === 'sfx') content = <SfxView layout={layout} setLayout={setLayout} q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'s' + keysVer} />;
+  else if (view === 'meme') content = <MemeView q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} />;
   else if (view === 'gif') content = <GifView q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'g' + keysVer} />;
   else if (view === 'admin') content = <AdminView notify={notify} />;
   else if (INFO_VIEWS.includes(view)) content = <InfoPage kind={view} onFeedback={() => setFeedback(true)} />;
