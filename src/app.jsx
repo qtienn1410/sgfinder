@@ -1184,12 +1184,13 @@ function GifGrid({ items, favs, onFav, notify, kind }) {
   );
 }
 
-function useHomeGifs() {
+function useHomeGifs(dir = 'gifs') {
   const [st, set] = useState({ items: [], ready: false });
+  const meme = dir === 'memes';
   useEffect(() => {
-    getJSON('gifs/index.json').then(list => set({ ready: true, items: (list || []).filter(x => x && x.file).map(x => ({
-      id: 'h-' + x.file, title: x.name || x.file, file: x.file, preview: 'gifs/' + encodeURIComponent(x.file),
-      w: x.w || 16, h: x.h || 9, tags: x.tags || [], green: !!x.green, home: true, video: /\.(mp4|webm)$/i.test(x.file),
+    getJSON(dir + '/index.json').then(list => set({ ready: true, items: (list || []).filter(x => x && x.file).map(x => ({
+      id: (meme ? 'hm-' : 'h-') + x.file, title: x.name || x.file, file: x.file, preview: dir + '/' + encodeURIComponent(x.file),
+      w: x.w || (meme ? 1 : 16), h: x.h || (meme ? 1 : 9), tags: x.tags || [], green: !!x.green, home: true, still: meme && !/\.gif$/i.test(x.file), video: /\.(mp4|webm)$/i.test(x.file),
       _h: norm([x.name, x.file, ...(x.tags || [])].join(' ')) })) })).catch(() => set({ items: [], ready: true }));
   }, []);
   return st;
@@ -1213,15 +1214,31 @@ function useImgflip(enabled) {
 
 function MemeView({ q, favs, onFav, notify, openSettings }) {
   const hasKlipy = !!cfg().klipyKey;
-  const SRCS = [...(hasKlipy ? [['hot', 'Đang hot']] : []), ['classic', 'Kinh điển']];
-  const [src, setSrc] = useState(() => { const v = store.get('sg-memesrc', 'hot'); return SRCS.some(x => x[0] === v) ? v : SRCS[0][0]; });
-  useEffect(() => { store.set('sg-memesrc', src); }, [src]);
+  const home = useHomeGifs('memes');
+  const hasHome = home.items.length > 0;
+  const SRCS = [...(hasHome ? [['home', 'Meme Việt']] : []), ...(hasKlipy ? [['hot', 'Đang hot']] : []), ['classic', 'Kinh điển']];
+  const [want, setWant] = useState(() => store.get('sg-memesrc', LANG === 'en' ? 'hot' : 'home'));
+  const setSrc = (v) => { setWant(v); store.set('sg-memesrc', v); };
+  const src = SRCS.some(x => x[0] === want) ? want : SRCS[0][0];
   const [dq, setDq] = useState(q.trim());
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 400); return () => clearTimeout(t); }, [q]);
-  const kp = useKlipy('static-memes', dq, src === 'hot' && hasKlipy);
+  const kp = useKlipy('static-memes', dq, src === 'hot' && hasKlipy && !(want === 'home' && !home.ready));
   const ifl = useImgflip(src === 'classic');
   const chips = SRCS.length > 1 ? <div className="mb-8"><Chips items={SRCS} value={src} onChange={setSrc} /></div> : null;
   const more = (st) => st.more && <div className="flex justify-center pt-6"><button type="button" onClick={st.loadMore} disabled={st.loading} className="btn-soft">{st.loading ? 'Đang tải…' : 'Xem thêm'}</button></div>;
+  if (want === 'home' && !home.ready) return <Loading />;
+  if (src === 'home') {
+    const hw = norm(dq).split(/\s+/).filter(Boolean);
+    const hl = home.items.filter(g => hw.every(w => g._h.includes(w)));
+    return (
+      <div>
+        <PageTitle title={dq ? `Meme Việt cho “${dq}”` : 'Meme Việt'} sub="Ảnh meme Việt do SGFinder gom lại. Tải về chèn chữ hoặc đưa thẳng vào video." />
+        {chips}
+        {!hl.length ? <Empty title="Không có ảnh nào khớp" sub="Thử từ khoá khác hoặc tìm ở mục Đang hot nhé." />
+          : <GifGrid items={hl} favs={favs} onFav={(g) => onFav(g)} notify={notify} kind="memes" />}
+      </div>
+    );
+  }
   if (src === 'hot') return (
     <div>
       <PageTitle title={dq ? `Ảnh meme cho “${dq}”` : 'Ảnh meme thịnh hành'} sub="Ảnh meme đang được chia sẻ nhiều. Tìm bằng tiếng Anh sẽ ra nhiều hơn."
@@ -1578,10 +1595,11 @@ function AdminPanel({ gh, who, onLogout, notify }) {
   const [tab, setTab] = useState('sound');
   const [busy, setBusy] = useState('');
   const [sounds, setSounds] = useState(null);
-  const [gifs, setGifs] = useState(null);
+  const [gifLib, setGifs] = useState(null);
+  const [memeLib, setMemes] = useState(null);
   const load = useCallback(async () => {
-    const [a, b, c] = await Promise.all([gh.getJSON('sounds/index.json', []), gh.getJSON('gifs/index.json', []), gh.getJSON('gifs/meta.json', {})]);
-    setSounds(a); setGifs({ index: b, meta: c });
+    const [a, b, c, d, e] = await Promise.all([gh.getJSON('sounds/index.json', []), gh.getJSON('gifs/index.json', []), gh.getJSON('gifs/meta.json', {}), gh.getJSON('memes/index.json', []), gh.getJSON('memes/meta.json', {})]);
+    setSounds(a); setGifs({ index: b, meta: c }); setMemes({ index: d, meta: e });
   }, [gh]);
   useEffect(() => { load().catch(() => notify('Không tải được danh sách từ GitHub')); }, [load]);
   const run = async (label, fn) => {
@@ -1593,6 +1611,10 @@ function AdminPanel({ gh, who, onLogout, notify }) {
   const [up, setUp] = useState({ files: [], name: '', cat: 'Hài hước', vn: true, green: false, tags: '' });
   const pickRef = useRef(null);
   const isSound = tab === 'sound';
+  const isMeme = tab === 'meme';
+  const dir = isMeme ? 'memes' : 'gifs';
+  const gifs = isMeme ? memeLib : gifLib;
+  const what = isMeme ? 'ảnh meme' : 'GIF';
 
   const addSounds = () => run('Đang thêm sound…', async () => {
     const list = sounds.data.slice(); const used = new Set(list.map(x => x.file));
@@ -1607,7 +1629,7 @@ function AdminPanel({ gh, who, onLogout, notify }) {
     await gh.put('sounds/index.json', b64utf8(JSON.stringify(list, null, 1)), 'Cập nhật danh sách sound', sounds.sha);
     setUp(u => ({ ...u, files: [], name: '' }));
   });
-  const addGifs = () => run('Đang thêm GIF…', async () => {
+  const addGifs = () => run(isMeme ? 'Đang thêm ảnh…' : 'Đang thêm GIF…', async () => {
     const meta = { ...gifs.meta.data }; const index = gifs.index.data.slice(); const used = new Set(index.map(x => x.file));
     for (const f of up.files) {
       const ext = (f.name.split('.').pop() || 'gif').toLowerCase();
@@ -1615,13 +1637,13 @@ function AdminPanel({ gh, who, onLogout, notify }) {
       let fn = safeName(name, ext), i = 2; while (used.has(fn)) fn = safeName(name + '-' + i++, ext);
       used.add(fn);
       const dim = await new Promise(res => { if (/^video\//.test(f.type)) { const v = document.createElement('video'); v.onloadedmetadata = () => res([v.videoWidth, v.videoHeight]); v.onerror = () => res(null); v.src = URL.createObjectURL(f); } else { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = () => res(null); im.src = URL.createObjectURL(f); } });
-      await gh.put('gifs/' + fn, await fileB64(f), 'Thêm GIF: ' + name);
+      await gh.put(dir + '/' + fn, await fileB64(f), 'Thêm ' + what + ': ' + name);
       const tags = up.tags.split(',').map(x => x.trim()).filter(Boolean);
-      meta[fn] = { name, tags, ...(up.green ? { greenscreen: true } : {}), ...(dim ? { w: dim[0], h: dim[1] } : {}) };
-      index.unshift({ file: fn, name, tags, ...(dim ? { w: dim[0], h: dim[1] } : {}), ...(up.green ? { green: true } : {}) });
+      meta[fn] = { name, tags, ...(up.green && !isMeme ? { greenscreen: true } : {}), ...(dim ? { w: dim[0], h: dim[1] } : {}) };
+      index.unshift({ file: fn, name, tags, ...(dim ? { w: dim[0], h: dim[1] } : {}), ...(up.green && !isMeme ? { green: true } : {}) });
     }
-    await gh.put('gifs/meta.json', b64utf8(JSON.stringify(meta, null, 1)), 'Cập nhật thông tin GIF', gifs.meta.sha);
-    await gh.put('gifs/index.json', b64utf8(JSON.stringify(index, null, 1)), 'Cập nhật danh sách GIF', gifs.index.sha);
+    await gh.put(dir + '/meta.json', b64utf8(JSON.stringify(meta, null, 1)), 'Cập nhật thông tin ' + what, gifs.meta.sha);
+    await gh.put(dir + '/index.json', b64utf8(JSON.stringify(index, null, 1)), 'Cập nhật danh sách ' + what, gifs.index.sha);
     setUp(u => ({ ...u, files: [], name: '', tags: '' }));
   });
   const removeSound = (x) => { if (!confirm(`Xoá hẳn "${x.name}" khỏi kho? Không hoàn tác được.`)) return; run('Đang xoá…', async () => {
@@ -1632,15 +1654,15 @@ function AdminPanel({ gh, who, onLogout, notify }) {
     await gh.put('sounds/index.json', b64utf8(JSON.stringify(sounds.data.map(y => y.file === x.file ? { ...y, name: n.trim() } : y), null, 1)), 'Đổi tên sound: ' + n.trim(), sounds.sha);
   }); };
   const removeGif = (x) => { if (!confirm(`Xoá hẳn "${x.name}" khỏi kho? Không hoàn tác được.`)) return; run('Đang xoá…', async () => {
-    const sha = await gh.sha('gifs/' + x.file); if (sha) await gh.del('gifs/' + x.file, sha, 'Xoá GIF: ' + x.name);
+    const sha = await gh.sha(dir + '/' + x.file); if (sha) await gh.del(dir + '/' + x.file, sha, 'Xoá ' + what + ': ' + x.name);
     const meta = { ...gifs.meta.data }; delete meta[x.file];
-    await gh.put('gifs/meta.json', b64utf8(JSON.stringify(meta, null, 1)), 'Cập nhật thông tin GIF', gifs.meta.sha);
-    await gh.put('gifs/index.json', b64utf8(JSON.stringify(gifs.index.data.filter(y => y.file !== x.file), null, 1)), 'Cập nhật danh sách GIF', gifs.index.sha);
+    await gh.put(dir + '/meta.json', b64utf8(JSON.stringify(meta, null, 1)), 'Cập nhật thông tin ' + what, gifs.meta.sha);
+    await gh.put(dir + '/index.json', b64utf8(JSON.stringify(gifs.index.data.filter(y => y.file !== x.file), null, 1)), 'Cập nhật danh sách ' + what, gifs.index.sha);
   }); };
-  const renameGif = (x) => { const n = prompt('Tên mới cho GIF:', x.name); if (!n || n.trim() === x.name) return; run('Đang đổi tên…', async () => {
+  const renameGif = (x) => { const n = prompt(isMeme ? 'Tên mới cho ảnh meme:' : 'Tên mới cho GIF:', x.name); if (!n || n.trim() === x.name) return; run('Đang đổi tên…', async () => {
     const meta = { ...gifs.meta.data, [x.file]: { ...(gifs.meta.data[x.file] || {}), name: n.trim() } };
-    await gh.put('gifs/meta.json', b64utf8(JSON.stringify(meta, null, 1)), 'Đổi tên GIF: ' + n.trim(), gifs.meta.sha);
-    await gh.put('gifs/index.json', b64utf8(JSON.stringify(gifs.index.data.map(y => y.file === x.file ? { ...y, name: n.trim() } : y), null, 1)), 'Cập nhật danh sách GIF', gifs.index.sha);
+    await gh.put(dir + '/meta.json', b64utf8(JSON.stringify(meta, null, 1)), 'Đổi tên ' + what + ': ' + n.trim(), gifs.meta.sha);
+    await gh.put(dir + '/index.json', b64utf8(JSON.stringify(gifs.index.data.map(y => y.file === x.file ? { ...y, name: n.trim() } : y), null, 1)), 'Cập nhật danh sách ' + what, gifs.index.sha);
   }); };
 
   const [f, setF] = useState(''); const [lim, setLim] = useState(100);
@@ -1651,12 +1673,12 @@ function AdminPanel({ gh, who, onLogout, notify }) {
     <div>
       <PageTitle title="Trang quản trị" sub={`Đăng nhập: @${who.login} · repo ${gh.repo}`}
         right={<button type="button" onClick={onLogout} className="btn-soft"><LogOut size={17} />Đăng xuất</button>} />
-      <div className="mb-8"><Chips items={[['sound', 'Sound trong kho'], ['gif', 'Kho GIF'], ['report', 'Báo lỗi']]} value={tab} onChange={(v) => { setTab(v); setUp(u => ({ ...u, files: [] })); }} /></div>
+      <div className="mb-8"><Chips items={[['sound', 'Sound trong kho'], ['gif', 'Kho GIF'], ['meme', 'Kho ảnh meme'], ['report', 'Báo lỗi']]} value={tab} onChange={(v) => { setTab(v); setUp(u => ({ ...u, files: [] })); }} /></div>
       {tab === 'report' ? (Cloud.enabled ? <CloudReports notify={notify} /> : <ReportsPanel gh={gh} notify={notify} />) : (<>
 
       <section className="rounded-2xl border border-zinc-200 dark:border-white/10 p-5 mb-10 max-w-2xl">
-        <h2 className="font-bold mb-4">{isSound ? 'Thêm sound' : 'Thêm GIF'}</h2>
-        <input ref={pickRef} type="file" multiple className="hidden" accept={isSound ? 'audio/*,.mp3,.wav,.ogg,.m4a' : 'image/gif,image/webp,image/png,video/mp4,video/webm'}
+        <h2 className="font-bold mb-4">{isSound ? 'Thêm sound' : isMeme ? 'Thêm ảnh meme' : 'Thêm GIF'}</h2>
+        <input ref={pickRef} type="file" multiple className="hidden" accept={isSound ? 'audio/*,.mp3,.wav,.ogg,.m4a' : isMeme ? 'image/jpeg,image/png,image/webp,image/gif' : 'image/gif,image/webp,image/png,video/mp4,video/webm'}
           onChange={(e) => { setUp(u => ({ ...u, files: [...e.target.files] })); e.target.value = ''; }} />
         <button type="button" onClick={() => pickRef.current && pickRef.current.click()} className="btn-soft mb-4"><Upload size={17} />{up.files.length ? `Đã chọn ${up.files.length} file` : 'Chọn file'}</button>
         {up.files.length === 1 && <input value={up.name} onChange={(e) => setUp({ ...up, name: e.target.value })} placeholder={'Tên hiển thị (mặc định: ' + prettyName(up.files[0].name) + ')'} className="input mb-3" />}
@@ -1668,7 +1690,7 @@ function AdminPanel({ gh, who, onLogout, notify }) {
         ) : (
           <div className="flex flex-wrap items-center gap-4 mb-4">
             <input value={up.tags} onChange={(e) => setUp({ ...up, tags: e.target.value })} placeholder="Tag, cách nhau bằng dấu phẩy" className="input flex-1 min-w-[200px]" />
-            <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={up.green} onChange={(e) => setUp({ ...up, green: e.target.checked })} className="w-4 h-4 accent-brand" />Phông xanh</label>
+            {!isMeme && <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={up.green} onChange={(e) => setUp({ ...up, green: e.target.checked })} className="w-4 h-4 accent-brand" />Phông xanh</label>}
           </div>
         )}
         <button type="button" disabled={!up.files.length || !!busy || !rows} onClick={isSound ? addSounds : addGifs} className="btn-primary disabled:opacity-50">{busy || 'Thêm vào kho'}</button>
@@ -1676,7 +1698,7 @@ function AdminPanel({ gh, who, onLogout, notify }) {
       </section>
 
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-bold">{isSound ? 'Sound trong kho' : 'GIF trong kho'} {allRows && <span className="text-zinc-400 font-semibold">{allRows.length}</span>}</h2>
+        <h2 className="text-lg font-bold">{isSound ? 'Sound trong kho' : isMeme ? 'Ảnh meme trong kho' : 'GIF trong kho'} {allRows && <span className="text-zinc-400 font-semibold">{allRows.length}</span>}</h2>
         <IconBtn label="Tải lại danh sách" onClick={() => load()}><RefreshCw size={17} /></IconBtn>
       </div>
       <input value={f} onChange={(e) => { setF(e.target.value); setLim(100); }} placeholder="Lọc theo tên…" className="input mb-2 max-w-md" aria-label="Lọc danh sách" />
@@ -2220,7 +2242,7 @@ function InfoPage({ kind, onFeedback }) {
         <p>Tìm GIF qua <b>Powered by GIPHY</b> và <b>Powered by KLIPY</b>; file vẫn nằm trên máy chủ của họ. Kho GIF nhà làm là GIF của SGFinder.</p>
       </InfoSection>
       <InfoSection title="Ảnh meme">
-        <p>Ảnh meme thịnh hành tìm qua <b>Powered by KLIPY</b>; meme kinh điển lấy từ danh sách mẫu phổ biến của <a className="underline" href="https://imgflip.com" target="_blank" rel="noopener">Imgflip</a>. Ảnh vẫn nằm trên máy chủ của họ.</p>
+        <p>Ảnh meme thịnh hành tìm qua <b>Powered by KLIPY</b>; meme kinh điển lấy từ danh sách mẫu phổ biến của <a className="underline" href="https://imgflip.com" target="_blank" rel="noopener">Imgflip</a>. Ảnh vẫn nằm trên máy chủ của họ. Meme Việt là ảnh do SGFinder gom lại.</p>
       </InfoSection>
       <InfoSection title="Giao diện">
         <p>Font Be Vietnam Pro (Google Fonts), icon Lucide, giao diện viết bằng React và Tailwind CSS, chạy trên GitHub Pages và Supabase.</p>

@@ -7,7 +7,6 @@
  ", chọn": ", choose",
  ". Lượt đếm không gắn với bạn.": " chart. Counts aren't linked to you.",
  ". Toàn bộ dữ liệu trên máy chủ, kể cả mp3 tải lên, bị xoá ngay và không khôi phục được.": ". All server data, including uploaded mp3s, is deleted immediately and can't be recovered.",
- ". Ảnh vẫn nằm trên máy chủ của họ.": ". Images stay on their servers.",
  "100 mẫu meme được dùng nhiều nhất trên Imgflip. Tải về để chèn chữ hoặc đưa vào video.": "The 100 most-used meme templates on Imgflip. Download them to add text or drop into a video.",
  "2 – 10 phút": "2 – 10 minutes",
  "30 giây – 2 phút": "30 seconds – 2 minutes",
@@ -384,5 +383,16 @@
  "Ảnh meme thịnh hành": "Trending meme images",
  "Ảnh meme thịnh hành tìm qua": "Trending meme images are found via",
  "Ảnh meme đang được chia sẻ nhiều. Tìm bằng tiếng Anh sẽ ra nhiều hơn.": "Meme images people are sharing right now.",
- "ở dưới các nút Tải, Lưu, Chia sẻ.": "below the Download, Save and Share buttons."
+ "ở dưới các nút Tải, Lưu, Chia sẻ.": "below the Download, Save and Share buttons.",
+ ". Ảnh vẫn nằm trên máy chủ của họ. Meme Việt là ảnh do SGFinder gom lại.": ". Images stay on their servers. Vietnamese memes are images collected by SGFinder.",
+ "Meme Việt": "Vietnamese memes",
+ "Meme Việt cho “": "Vietnamese memes for “",
+ "Ảnh meme Việt do SGFinder gom lại. Tải về chèn chữ hoặc đưa thẳng vào video.": "Vietnamese meme images collected by SGFinder. Download them to add text or drop straight into a video.",
+ "Không có ảnh nào khớp": "No matching images",
+ "Thử từ khoá khác hoặc tìm ở mục Đang hot nhé.": "Try another keyword or look in Trending.",
+ "Kho ảnh meme": "Meme library",
+ "Thêm ảnh meme": "Add memes",
+ "Ảnh meme trong kho": "Memes in the library",
+ "Đang thêm ảnh…": "Adding images…",
+ "Tên mới cho ảnh meme:": "New name for this meme:"
 }

@@ -15,6 +15,7 @@ Web bảng nút sound meme, hiệu ứng, GIF và nhạc nền cho người làm
 - `config.js`: key công khai (KLIPY, GIPHY, Freesound, Supabase URL + publishable key). Chỉ để key miễn phí/công khai ở đây; không bao giờ đưa key `secret`/`service_role`.
 - `data/myinstants.json`: danh sách ~6.000 sound, tạo bằng `scripts/crawl_myinstants.py` (Action hằng tuần). `sounds/`: ~1.600 mp3 trong repo, `sounds/index.json` (có trường `mi` = tên file gốc MyInstants, `g` = hệ số cân âm lượng).
 - `gifs/`: Kho GIF nhà làm; `gifs/index.json` do `scripts/build_gif_index.py` tạo.
+- `memes/`: Kho ảnh meme Việt (hiện ở mục Ảnh Meme → Meme Việt khi có ít nhất 1 ảnh); `memes/index.json` do `python3 scripts/build_gif_index.py memes` tạo. Thêm ảnh qua Trang quản trị → Kho ảnh meme.
 - `s/<id>/`: trang chia sẻ từng sound, do `scripts/build_share_pages.py` tạo.
 - `supabase/functions/file/`: Edge Function tải hộ file (nút Tải). `worker/`: Cloudflare Worker thay thế (không bắt buộc).
 - `docs/huong-dan-supabase.md`: các bước dựng Supabase (SQL, Google login, admins, key, Edge Function).
