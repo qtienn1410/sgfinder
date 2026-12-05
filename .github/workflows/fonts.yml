@@ -1,0 +1,31 @@
+name: Cập nhật danh sách font
+
+on:
+  schedule:
+    - cron: "41 20 * * 2"   # 3h41 sáng thứ Tư giờ Việt Nam
+  push:
+    branches: [main]
+    paths:
+      - "scripts/build_fonts.py"
+      - ".github/workflows/fonts.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fonts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/build_fonts.py
+      - name: Commit nếu có thay đổi
+        run: |
+          git add data/fonts.json data/fonts-ttf.json
+          if git diff --cached --quiet; then echo "Không có gì mới"; exit 0; fi
+          git config user.name "sgfinder-bot"
+          git config user.email "sgfinder-bot@users.noreply.github.com"
+          git commit -m "Cập nhật danh sách font"
+          git pull --rebase origin main
+          git push
