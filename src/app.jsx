@@ -3044,6 +3044,7 @@ function App() {
             {q && <button type="button" aria-label="Xoá tìm kiếm" onClick={() => setQ('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full text-zinc-400 hover:text-zinc-700 inline-flex items-center justify-center"><X size={17} /></button>}
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
+            <OnlineBadge short n={owner ? online : 0} className="hidden sm:inline-flex mr-2 shrink-0" />
             <InstallButton notify={notify} />
             <button type="button" translate="no" onClick={() => I18N.set(LANG === 'en' ? 'vi' : 'en')} aria-label={LANG === 'en' ? 'Chuyển sang tiếng Việt' : 'Switch to English'} title={LANG === 'en' ? 'Tiếng Việt' : 'English'}
               className="h-9 min-w-[40px] px-2 rounded-full text-[12.5px] font-bold border border-zinc-200 dark:border-white/15 text-zinc-600 dark:text-zinc-300 hover:border-zinc-400 hover:text-zinc-900 dark:hover:text-white transition">{LANG === 'en' ? 'VI' : 'EN'}</button>
@@ -3064,7 +3065,6 @@ function App() {
               </a>
             );
           })}
-          <OnlineBadge short n={owner ? online : 0} className="hidden sm:inline-flex ml-auto pl-3 pr-1 shrink-0" />
         </nav>
       </header>
 
