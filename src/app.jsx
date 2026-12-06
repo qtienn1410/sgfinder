@@ -1498,7 +1498,7 @@ function TrackRow({ it, notify }) {
   );
 }
 
-const BGM_MOODS = [['Chill', 'chill'], ['Vui nhộn', 'happy upbeat'], ['Hùng tráng', 'epic cinematic'], ['Lo-fi', 'lofi'], ['Piano', 'piano'], ['Hip-hop', 'hip hop beat'], ['Acoustic', 'acoustic guitar'], ['Buồn', 'sad'], ['Hồi hộp', 'suspense tension'], ['Điện tử', 'electronic']];
+const BGM_MOODS = [['Chill', 'chill'], ['Tin tức', 'news'], ['Tin nóng', 'breaking news'], ['Drama', 'dramatic'], ['Kể chuyện', 'documentary'], ['Bí ẩn', 'mystery'], ['Vui nhộn', 'happy upbeat'], ['Hùng tráng', 'epic cinematic'], ['Lo-fi', 'lofi'], ['Piano', 'piano'], ['Hip-hop', 'hip hop beat'], ['Acoustic', 'acoustic guitar'], ['Buồn', 'sad'], ['Hồi hộp', 'suspense tension'], ['Điện tử', 'electronic']];
 
 function BgmView({ items, curId, playing, onPlay, onDownload, busyId, notify, q = '' }) {
   const [tab, setTab] = useState(() => { const v = store.get('sg-bgmtab', 'cc'); return v === 'synth' ? 'synth' : 'cc'; });
