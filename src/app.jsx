@@ -828,7 +828,7 @@ function MoreButton({ shown, total, onMore }) {
 
 function Chips({ items, value, onChange }) {
   return (
-    <div className="flex gap-2 scrollx -mx-4 px-4 sm:mx-0 sm:px-0 pb-1">
+    <div className="flex gap-2 scrollx -mx-4 px-4 pb-1 sm:flex-wrap sm:overflow-visible sm:mx-0 sm:px-0">
       {items.map(([v, label]) => (
         <button key={v} type="button" onClick={() => onChange(v)} aria-pressed={value === v}
           className={`chip ${value === v ? 'chip-on' : ''}`}>{label}</button>
