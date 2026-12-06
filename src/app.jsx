@@ -938,21 +938,38 @@ function reportUrl(it) {
 }
 
 const REASONS = ['Không phát được', 'Sai tên / khó tìm', 'Sai thể loại', 'Nội dung không phù hợp', 'Bị trùng sound khác', 'Khác'];
-function PublicToggle({ value, onChange }) {
-  return (
-    <label className="flex items-start gap-2.5 text-sm mb-5 cursor-pointer">
-      <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} className="w-4 h-4 mt-0.5 accent-brand shrink-0" />
-      <span><b>Hiện công khai</b> trên trang <a href="#/community" className="underline underline-offset-2">Cộng đồng</a> để mọi người cùng xem và ủng hộ. Đừng ghi email hay số điện thoại vào đây nhé.</span>
-    </label>
+/* Ô "Hiện công khai" + chọn hiện tên hay ẩn danh khi gửi góp ý. */
+function useAuthor() {
+  const g = Cloud.user && Cloud.user.user_metadata ? (Cloud.user.user_metadata.full_name || Cloud.user.user_metadata.name || '') : '';
+  const [pub, setPub] = useState(true);
+  const [anon, setAnon] = useState(() => store.get('sg-fb-anon', false));
+  const [name, setName] = useState(() => store.get('sg-nick', '') || g);
+  const author = !pub || anon ? null : (name.trim().replace(/\s+/g, ' ').slice(0, 40) || null);
+  const remember = () => { store.set('sg-fb-anon', anon); if (name.trim()) store.set('sg-nick', name.trim().slice(0, 40)); };
+  const el = (
+    <div className="mb-5 text-sm">
+      <label className="flex items-start gap-2.5 cursor-pointer">
+        <input type="checkbox" checked={pub} onChange={(e) => setPub(e.target.checked)} className="w-4 h-4 mt-0.5 accent-brand shrink-0" />
+        <span><b>Hiện công khai</b> trên trang <a href="#/community" className="underline underline-offset-2">Cộng đồng</a> để mọi người cùng xem và ủng hộ. Đừng ghi email hay số điện thoại vào đây nhé.</span>
+      </label>
+      {pub && (
+        <div className="mt-3 ml-[26px] flex flex-wrap items-center gap-2">
+          {[['name', 'Hiện tên'], ['anon', 'Ẩn danh']].map(([v, l]) => (
+            <button key={v} type="button" aria-pressed={(v === 'anon') === anon} onClick={() => setAnon(v === 'anon')} className={`chip !h-9 ${(v === 'anon') === anon ? 'chip-on' : ''}`}>{l}</button>))}
+          {!anon && <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Tên hiển thị" className="input !h-9 text-sm flex-1 min-w-[140px]" aria-label="Tên hiển thị" />}
+        </div>
+      )}
+    </div>
   );
+  return { pub, author, remember, el };
 }
 
 function ReportModal({ item, onClose, notify }) {
-  const [picked, setPicked] = useState([]), [note, setNote] = useState(''), [busy, setBusy] = useState(false), [pub, setPub] = useState(true);
+  const [picked, setPicked] = useState([]), [note, setNote] = useState(''), [busy, setBusy] = useState(false); const who = useAuthor();
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const send = async () => {
     setBusy(true);
-    try { await Cloud.report(item, picked, note.trim().slice(0, 500), pub); notify('Đã gửi! Phản hồi sẽ hiện ở trang Cộng đồng'); onClose(); }
+    try { await Cloud.report(item, picked, note.trim().slice(0, 500), who.pub, who.author); who.remember(); notify('Đã gửi! Phản hồi sẽ hiện ở trang Cộng đồng'); onClose(); }
     catch (e) { setBusy(false); notify('Gửi chưa được, thử lại sau nhé'); }
   };
   return createPortal(
@@ -966,7 +983,7 @@ function ReportModal({ item, onClose, notify }) {
               className={`text-left text-sm px-3 py-2.5 rounded-xl border transition ${on ? 'border-brand bg-red-50 dark:bg-red-500/10 font-semibold' : 'border-zinc-200 dark:border-white/10'}`}>{r}</button>); })}
         </div>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} placeholder="Ghi chú thêm (không bắt buộc)" className="input !h-auto py-3 mb-4 resize-none" />
-        <PublicToggle value={pub} onChange={setPub} />
+        {who.el}
         <button type="button" disabled={!picked.length || busy} onClick={send} className="btn-primary w-full justify-center disabled:opacity-50">{busy ? 'Đang gửi…' : 'Gửi báo lỗi'}</button>
       </div>
     </div>, document.body);
@@ -2055,10 +2072,10 @@ const Cloud = {
   async top(days = 7) { const sb = await this.init(); if (!sb) return []; const { data } = await sb.rpc('top_sounds', { days, lim: 96 }); return data || []; },
   async alsoLiked(ids) { const sb = await this.init(); if (!sb || !ids.length) return []; const { data } = await sb.rpc('also_liked', { ids: ids.slice(0, 30), lim: 40 }); return data || []; },
   // báo sound lỗi
-  async report(it, reasons, note, isPublic = false) {
+  async report(it, reasons, note, isPublic = false, author = null) {
     const sb = await this.init(); if (!sb) throw new Error('off');
     const token = newUuid();
-    const { error } = await sb.from('reports').insert({ sound_id: it.id, sound_name: it.name, reasons, note: note || null, token, is_public: !!isPublic }); if (error) throw error;
+    const { error } = await sb.from('reports').insert({ sound_id: it.id, sound_name: it.name, reasons, note: note || null, token, is_public: !!isPublic, author_name: isPublic && author ? author : null }); if (error) throw error;
     store.set('sg-fb-tokens', [token, ...store.get('sg-fb-tokens', [])].slice(0, 200));
   },
   async myReports() { const sb = await this.init(); if (!sb) return []; const t = store.get('sg-fb-tokens', []); if (!t.length && !this.user) return []; const { data, error } = await sb.rpc('my_reports', { tokens: t }); if (error) throw error; return data || []; },
@@ -2352,12 +2369,12 @@ function SeasonBand({ id, all, favs, onFav, notify, fxOn, setFxOn }) {
 const FEEDBACK_ID = 'gop-y';
 const FEEDBACK_REASONS = ['Web bị lỗi', 'Xin thêm sound', 'Gợi ý tính năng', 'Báo bản quyền / xin gỡ', 'Khác'];
 function FeedbackModal({ onClose, notify }) {
-  const [picked, setPicked] = useState([]), [note, setNote] = useState(''), [busy, setBusy] = useState(false), [pub, setPub] = useState(true);
+  const [picked, setPicked] = useState([]), [note, setNote] = useState(''), [busy, setBusy] = useState(false); const who = useAuthor();
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const ok = picked.length > 0 && note.trim().length >= 3;
   const send = async () => {
     setBusy(true);
-    try { await Cloud.report({ id: FEEDBACK_ID, name: 'Góp ý chung' }, picked, note.trim().slice(0, 500), pub); notify('Đã gửi! Phản hồi sẽ hiện ở trang Cộng đồng'); onClose(); if (location.hash === '#/community') window.dispatchEvent(new Event('sg-community')); }
+    try { await Cloud.report({ id: FEEDBACK_ID, name: 'Góp ý chung' }, picked, note.trim().slice(0, 500), who.pub, who.author); who.remember(); notify('Đã gửi! Phản hồi sẽ hiện ở trang Cộng đồng'); onClose(); if (location.hash === '#/community') window.dispatchEvent(new Event('sg-community')); }
     catch (e) { setBusy(false); notify('Gửi chưa được, thử lại sau nhé'); }
   };
   return createPortal(
@@ -2371,7 +2388,7 @@ function FeedbackModal({ onClose, notify }) {
               className={`text-left text-sm px-3 py-2.5 rounded-xl border transition ${on ? 'border-brand bg-red-50 dark:bg-red-500/10 font-semibold' : 'border-zinc-200 dark:border-white/10'}`}>{r}</button>); })}
         </div>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={4} placeholder="Bạn muốn nói gì với SGFinder?" className="input !h-auto py-3 mb-4 resize-none" aria-label="Nội dung góp ý" />
-        <PublicToggle value={pub} onChange={setPub} />
+        {who.el}
         <button type="button" disabled={!ok || busy} onClick={send} className="btn-primary w-full justify-center disabled:opacity-50">{busy ? 'Đang gửi…' : 'Gửi góp ý'}</button>
       </div>
     </div>, document.body);
@@ -2385,6 +2402,7 @@ function PostCard({ r, mine, voted, onVote }) {
     <article className="rounded-2xl border border-zinc-200 dark:border-white/10 p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-zinc-500 dark:text-zinc-400 mb-2">
         <span className={`px-2 py-0.5 rounded-full font-semibold ${r.done ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/15 text-amber-700 dark:text-amber-400'}`}>{r.done ? 'Đã xử lý' : 'Đang chờ'}</span>
+        <span className="font-semibold text-zinc-700 dark:text-zinc-200" translate={r.author_name ? 'no' : undefined}>{r.author_name || 'Ẩn danh'}</span>
         {mine && <span className="px-2 py-0.5 rounded-full font-semibold bg-brand/15 text-brand">Của bạn</span>}
         {mine && r.is_public === false && <span className="inline-flex items-center gap-1"><EyeOff size={13} />Chỉ mình bạn thấy</span>}
         <span translate="no">{fmtWhen(r.created_at)}</span>
