@@ -1615,6 +1615,10 @@ function BgmView({ notify, q = '' }) {
     return (
       <div>
         <PageTitle title={dq ? `Nhạc cho “${dq}”` : 'Nhạc nền'} sub="Những bài nhạc nền mà các YouTuber, TikToker và trang tin hay dùng, do SGFinder tìm và gom lại." />
+        <div className="-mt-2 mb-6 flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-[13.5px] leading-snug text-amber-800 dark:text-amber-300">
+          <Flag size={15} className="mt-0.5 shrink-0" />
+          <span><b>Lưu ý:</b> nhạc ở đây có thể bị dính bản quyền. Dùng trong video đăng YouTube, Facebook, TikTok có thể bị tắt tiếng, chặn kiếm tiền hoặc gỡ video. Cần nhạc an toàn thì chọn mục <b>Nhạc có giấy phép</b>.</span>
+        </div>
         {chips}
         {groups.length > 0 && !dq && <div className="-mt-4 mb-4"><Chips items={groups.map(g => [g, g])} value={curGroup} onChange={(v) => { setPgroup(v); setPtag(''); }} /></div>}
         {tags.length > 1 && !dq && <div className="mb-6"><Chips items={[['', 'Mọi tâm trạng'], ...tags.map(t => [t, t])]} value={ptag} onChange={setPtag} /></div>}
