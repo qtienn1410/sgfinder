@@ -1506,12 +1506,13 @@ function useHomeMusic() {
   useEffect(() => {
     getJSON('music/index.json').then(list => set({ ready: true, items: (list || []).filter(x => x && (x.file || x.yt)).map(x => ({
       id: 'mu-' + (x.file || x.yt), name: x.name || prettyName(x.file || ''), artist: x.artist || '', url: x.file ? 'music/' + encodeURIComponent(x.file) : '', yt: x.yt || '', src: 'home',
-      group: x.group || '', source: x.by ? 'Hay dùng bởi ' + x.by : '', tags: x.tags || [], lic: '', _h: norm([x.name, x.artist, x.by, x.group, ...(x.tags || [])].join(' ')) })) }))
+      group: x.group || '', views: +x.views || 0, source: x.by ? 'Hay dùng bởi ' + x.by : '', tags: x.tags || [], lic: '', _h: norm([x.name, x.artist, x.by, x.group, ...(x.tags || [])].join(' ')) })) }))
       .catch(() => set({ items: [], ready: true }));
   }, []);
   return st;
 }
 
+const fmtViews = (v) => { try { return new Intl.NumberFormat(LANG === 'en' ? 'en' : 'vi', { notation: 'compact', maximumFractionDigits: 1 }).format(v) + (LANG === 'en' ? ' views' : ' lượt xem'); } catch (e) { return v + ''; } };
 /* Bài chỉ có link YouTube (chưa có file): nghe bằng trình phát YouTube nhúng, copy tên để tìm trong CapCut. */
 function LinkTrackRow({ it, n, open, onToggle, notify }) {
   return (
@@ -1526,6 +1527,7 @@ function LinkTrackRow({ it, n, open, onToggle, notify }) {
           <div className="font-semibold truncate" translate="no">{it.name}</div>
           <div className="text-[12.5px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">{[it.artist, it.source].filter(Boolean).join(' · ')}</div>
         </div>
+        {it.views > 0 && <span className="hidden sm:inline shrink-0 text-[12px] tabular-nums text-zinc-400" title="Lượt xem trên YouTube">{fmtViews(it.views)}</span>}
         <div className="flex items-center shrink-0 -mr-2">
           <IconBtn label="Copy tên bài (dán vào ô tìm nhạc CapCut)" onClick={() => copyText(it.name, notify, 'Đã copy tên bài, dán vào ô tìm nhạc nhé')}><Copy size={17} /></IconBtn>
           <IconBtn label="Mở trên YouTube" onClick={() => window.open('https://www.youtube.com/watch?v=' + it.yt, '_blank', 'noopener')}><ExternalLink size={17} /></IconBtn>
@@ -1561,7 +1563,7 @@ function BgmView({ notify, q = '' }) {
   if (tab === 'pop') {
     const groups = [...new Set(pop.items.map(x => x.group || 'Khác'))];
     const curGroup = groups.includes(pgroup) ? pgroup : groups[0];
-    const inGroup = dq ? pop.items : pop.items.filter(x => (x.group || 'Khác') === curGroup);
+    const inGroup = (dq ? pop.items : pop.items.filter(x => (x.group || 'Khác') === curGroup)).slice().sort((a, b) => b.views - a.views);
     const tags = [...new Set(inGroup.flatMap(x => x.tags))].filter(t => !groups.some(g => norm(g) === norm(t))).slice(0, 20);
     const list = inGroup.filter(x => ws.every(w => x._h.includes(w)) && (!ptag || x.tags.includes(ptag)));
     return (
