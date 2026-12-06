@@ -295,3 +295,12 @@ insert into public.owners (email) values ('email-cua-tien@gmail.com') on conflic
 ```
 
 Thêm người: `insert into public.owners values ('email@gmail.com');` · Bỏ: `delete from public.owners where email = 'email@gmail.com';`
+
+## 11. Trang Cộng đồng (góp ý công khai và phản hồi của admin)
+
+Đã chạy ngày 6/12/2026. Ghi lại để biết bảng `reports` có thêm gì:
+
+- Cột mới: `user_id` (người gửi nếu đã đăng nhập), `token` (mã bí mật lưu trong trình duyệt người gửi, để họ xem lại góp ý của mình), `reply`, `replied_at` (câu trả lời của admin), `is_public` (người gửi chọn hiện công khai), `hidden` (admin ẩn khỏi trang Cộng đồng).
+- Bảng `report_votes`: lượt "Mình cũng muốn", mỗi trình duyệt một lượt cho mỗi góp ý.
+- Hàm: `community_reports()` (danh sách công khai), `my_reports(tokens)` (góp ý của chính người gửi), `vote_report(rid, voter, on_)`.
+- Góp ý gửi trước ngày này đều là riêng tư (không hiện công khai) và người gửi không xem lại được vì chưa có `token`.
