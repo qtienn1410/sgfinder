@@ -344,7 +344,8 @@ const fileProxy = (u) => {
 };
 
 async function getJSON(url) {
-  const r = await fetch(url);
+  // dữ liệu trong repo: luôn hỏi lại máy chủ (rẻ, dùng ETag) để danh sách mới hiện ngay, không chờ cache 10 phút
+  const r = await fetch(url, /^https?:/.test(url) ? undefined : { cache: 'no-cache' });
   if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
   return r.json();
 }
