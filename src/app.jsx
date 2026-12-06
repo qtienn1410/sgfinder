@@ -1548,6 +1548,8 @@ function BgmView({ notify, q = '' }) {
   const [ptag, setPtag] = useState('');
   const [pgroup, setPgroup] = useState('');
   const [openYt, setOpenYt] = useState('');
+  const [plim, setPlim] = useState(50);
+  useEffect(() => setPlim(50), [pgroup, ptag, dq]);
   const [mood, setMood] = useState(BGM_MOODS[0][1]);
   const [len, setLen] = useState('');
   const [dq, setDq] = useState(q.trim());
@@ -1573,8 +1575,9 @@ function BgmView({ notify, q = '' }) {
               action={!pop.items.length && <button type="button" onClick={() => setTab('cc')} className="btn-soft">Xem Nhạc có giấy phép</button>} />
           : (<>
             {list.some(x => !x.url) && <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mb-4">Bài có biểu tượng ▶ nghe ngay trên web qua YouTube. Bấm nút copy để lấy tên bài, dán vào ô tìm nhạc của CapCut hoặc TikTok là ra.</p>}
-            <div className="slist">{list.map((it, i) => it.url ? <TrackRow key={it.id} it={it} notify={notify} />
+            <div className="slist">{list.slice(0, plim).map((it, i) => it.url ? <TrackRow key={it.id} it={it} notify={notify} />
               : <LinkTrackRow key={it.id} it={it} n={i + 1} open={openYt === it.id} onToggle={() => setOpenYt(o => o === it.id ? '' : it.id)} notify={notify} />)}</div>
+            {list.length > plim && <div className="flex justify-center pt-8"><button type="button" onClick={() => setPlim(l => l + 50)} className="btn-soft">Xem thêm ({list.length - plim} bài)</button></div>}
           </>)}
       </div>
     );
