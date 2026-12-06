@@ -49,3 +49,7 @@ Web bảng nút sound meme, hiệu ứng, GIF và nhạc nền cho người làm
 ## Mục Font chữ
 - `data/fonts.json` (danh sách, xếp theo độ phổ biến) và `data/fonts-ttf.json` (link TTF đầy đủ trên fonts.gstatic.com) do `scripts/build_fonts.py` tạo; Action `fonts.yml` chạy hằng tuần. Không sửa tay hai file này.
 - Danh sách "Gợi ý cho video" là mảng `FONT_PICKS` trong `src/app.jsx` (id theo Fontsource).
+
+## Nhạc hay dùng (mục Nhạc nền)
+- `music/`: file nhạc + `music/index.json` (`file`, `name`, `artist`, `by` = creator hay dùng, `tags`) và `music/meta.json`. Thêm qua Trang quản trị → Nhạc hay dùng.
+- Nhạc tự soạn bằng code (mảng `BGM`) không còn hiện trên web từ 6/12/2026; code engine vẫn để lại.

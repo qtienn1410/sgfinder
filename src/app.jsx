@@ -1488,9 +1488,9 @@ function TrackRow({ it, notify }) {
         <div className="srow-name" translate="no">{it.name}</div>
         <div className="text-[12.5px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">{[it.artist, it.source, it.dur ? fmt(it.dur) : null].filter(Boolean).join(' · ')}</div>
       </div>
-      <span className="hidden sm:inline-flex shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/40 text-emerald-700 dark:text-emerald-300">{it.lic}</span>
+      {it.lic && <span className="hidden sm:inline-flex shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/40 text-emerald-700 dark:text-emerald-300">{it.lic}</span>}
       <div className="flex items-center shrink-0 -mr-2">
-        {it.lic !== 'CC 0' && <IconBtn label="Copy dòng ghi nguồn" onClick={() => copyText(credit, notify, 'Đã copy dòng ghi nguồn, dán vào mô tả video nhé')}><Copy size={17} /></IconBtn>}
+        {it.lic && it.lic !== 'CC 0' && <IconBtn label="Copy dòng ghi nguồn" onClick={() => copyText(credit, notify, 'Đã copy dòng ghi nguồn, dán vào mô tả video nhé')}><Copy size={17} /></IconBtn>}
         <IconBtn label="Tải về" onClick={dl}><Download size={17} /></IconBtn>
       </div>
       {on && <Progress id={it.id} />}
@@ -1500,9 +1500,23 @@ function TrackRow({ it, notify }) {
 
 const BGM_MOODS = [['Chill', 'chill'], ['Tin tức', 'news'], ['Tin nóng', 'breaking news'], ['Drama', 'dramatic'], ['Kể chuyện', 'documentary'], ['Bí ẩn', 'mystery'], ['Vui nhộn', 'happy upbeat'], ['Hùng tráng', 'epic cinematic'], ['Lo-fi', 'lofi'], ['Piano', 'piano'], ['Hip-hop', 'hip hop beat'], ['Acoustic', 'acoustic guitar'], ['Buồn', 'sad'], ['Hồi hộp', 'suspense tension'], ['Điện tử', 'electronic']];
 
-function BgmView({ items, curId, playing, onPlay, onDownload, busyId, notify, q = '' }) {
-  const [tab, setTab] = useState(() => { const v = store.get('sg-bgmtab', 'cc'); return v === 'synth' ? 'synth' : 'cc'; });
-  useEffect(() => { store.set('sg-bgmtab', tab); }, [tab]);
+function useHomeMusic() {
+  const [st, set] = useState({ items: [], ready: false });
+  useEffect(() => {
+    getJSON('music/index.json').then(list => set({ ready: true, items: (list || []).filter(x => x && x.file).map(x => ({
+      id: 'mu-' + x.file, name: x.name || prettyName(x.file), artist: x.artist || '', url: 'music/' + encodeURIComponent(x.file), src: 'home',
+      source: x.by ? 'Hay dùng bởi ' + x.by : '', tags: x.tags || [], lic: '', _h: norm([x.name, x.artist, x.by, ...(x.tags || [])].join(' ')) })) }))
+      .catch(() => set({ items: [], ready: true }));
+  }, []);
+  return st;
+}
+
+function BgmView({ notify, q = '' }) {
+  const pop = useHomeMusic();
+  const [pick, setPick] = useState(() => store.get('sg-bgmtab', null));
+  const tab = pick === 'pop' || pick === 'cc' ? pick : (pop.items.length ? 'pop' : 'cc');
+  const setTab = (v) => { setPick(v); store.set('sg-bgmtab', v); };
+  const [ptag, setPtag] = useState('');
   const [mood, setMood] = useState(BGM_MOODS[0][1]);
   const [len, setLen] = useState('');
   const [dq, setDq] = useState(q.trim());
@@ -1510,8 +1524,22 @@ function BgmView({ items, curId, playing, onPlay, onDownload, busyId, notify, q 
   const ov = useOpenverse('music', dq || mood, len, tab === 'cc');
   const ws = norm(q).split(/\s+/).filter(Boolean);
   const hitW = (txt) => { const h = norm(txt); return ws.every(w => h.includes(w)); };
-  const synth = items.filter(x => hitW(x.name + ' ' + x.artist + ' ' + x.cat));
-  const chips = <div className="mb-8"><Chips items={[['cc', 'Nhạc có giấy phép'], ['synth', 'Nhạc tự soạn']]} value={tab} onChange={setTab} /></div>;
+  const chips = <div className="mb-8"><Chips items={[['pop', 'Nhạc hay dùng'], ['cc', 'Nhạc có giấy phép']]} value={tab} onChange={setTab} /></div>;
+  if (tab === 'pop') {
+    const tags = [...new Set(pop.items.flatMap(x => x.tags))].slice(0, 20);
+    const list = pop.items.filter(x => ws.every(w => x._h.includes(w)) && (!ptag || x.tags.includes(ptag)));
+    return (
+      <div>
+        <PageTitle title={dq ? `Nhạc cho “${dq}”` : 'Nhạc nền'} sub="Những bài nhạc nền mà các YouTuber, TikToker và trang tin hay dùng, do SGFinder tìm và gom lại." />
+        {chips}
+        {tags.length > 1 && !dq && <div className="-mt-4 mb-6"><Chips items={[['', 'Tất cả'], ...tags.map(t => [t, t])]} value={ptag} onChange={setPtag} /></div>}
+        {!pop.ready ? <Loading /> : !list.length
+          ? <Empty title={pop.items.length ? 'Không có bài nào khớp' : 'Sắp có nhạc ở đây'} sub={pop.items.length ? 'Thử từ khoá khác nhé.' : 'Tụi mình đang gom những bài nhạc nền các creator hay dùng. Trong lúc chờ, xem mục Nhạc có giấy phép nhé.'}
+              action={!pop.items.length && <button type="button" onClick={() => setTab('cc')} className="btn-soft">Xem Nhạc có giấy phép</button>} />
+          : <div className="slist">{list.map(it => <TrackRow key={it.id} it={it} notify={notify} />)}</div>}
+      </div>
+    );
+  }
   if (tab === 'cc') return (
     <div>
       <PageTitle title={dq ? `Nhạc cho “${dq}”` : 'Nhạc nền'} sub="Nhạc người thật sáng tác (Jamendo, Wikimedia, Freesound…) qua Openverse, chỉ lấy loại dùng được cho video kiếm tiền. Bài cần ghi nguồn có nút copy dòng ghi nguồn." />
@@ -1527,32 +1555,7 @@ function BgmView({ items, curId, playing, onPlay, onDownload, busyId, notify, q 
         </>)}
     </div>
   );
-  return (
-    <div>
-      <PageTitle title="Nhạc nền" sub="Nhạc tự soạn bằng máy, dùng thoải mái không lo bản quyền. Nhạc vẫn chạy khi chuyển trang." />
-      {chips}
-      <div className="divide-y divide-zinc-200/70 dark:divide-white/10">
-        {!synth.length && <p className="py-6 text-sm text-zinc-500">Không có bài nào khớp.</p>}
-        {synth.map(it => {
-          const active = it.id === curId, on = active && playing;
-          return (
-            <div key={it.id} className="flex items-center gap-4 py-3">
-              <button type="button" onClick={() => onPlay(it)} aria-label={(on ? 'Tạm dừng ' : 'Phát ') + it.name}
-                className={`shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition ${on ? 'bg-brand text-white' : 'bg-zinc-100 dark:bg-white/10'}`}>
-                {on ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
-              </button>
-              <div className="min-w-0 flex-1">
-                <div translate="no" className={`font-semibold truncate ${active ? 'text-brand' : ''}`}>{it.name}</div>
-                <div className="text-[13px] text-zinc-500 dark:text-zinc-400 truncate">{it.artist} · {it.cat}</div>
-              </div>
-              <span className="text-sm tabular-nums text-zinc-400">{fmt(trackDur(it))}</span>
-              <IconBtn label={busyId === it.id ? 'Đang xuất…' : 'Tải WAV'} onClick={() => onDownload(it)}><Download size={17} className={busyId === it.id ? 'animate-pulse text-brand' : ''} /></IconBtn>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
+  return null;
 }
 
 function PlayerBar({ eng, track, playing, onToggle, onNext, onPrev, onClose }) {
@@ -1757,9 +1760,10 @@ function AdminPanel({ gh, who, onLogout, notify }) {
   const [sounds, setSounds] = useState(null);
   const [gifLib, setGifs] = useState(null);
   const [memeLib, setMemes] = useState(null);
+  const [musicLib, setMusic] = useState(null);
   const load = useCallback(async () => {
-    const [a, b, c, d, e] = await Promise.all([gh.getJSON('sounds/index.json', []), gh.getJSON('gifs/index.json', []), gh.getJSON('gifs/meta.json', {}), gh.getJSON('memes/index.json', []), gh.getJSON('memes/meta.json', {})]);
-    setSounds(a); setGifs({ index: b, meta: c }); setMemes({ index: d, meta: e });
+    const [a, b, c, d, e, m1, m2] = await Promise.all([gh.getJSON('sounds/index.json', []), gh.getJSON('gifs/index.json', []), gh.getJSON('gifs/meta.json', {}), gh.getJSON('memes/index.json', []), gh.getJSON('memes/meta.json', {}), gh.getJSON('music/index.json', []), gh.getJSON('music/meta.json', {})]);
+    setSounds(a); setGifs({ index: b, meta: c }); setMemes({ index: d, meta: e }); setMusic({ index: m1, meta: m2 });
   }, [gh]);
   useEffect(() => { load().catch(() => notify('Không tải được danh sách từ GitHub')); }, [load]);
   const run = async (label, fn) => {
@@ -1768,13 +1772,14 @@ function AdminPanel({ gh, who, onLogout, notify }) {
     catch (e) { notify(e.status === 409 ? 'Có người vừa sửa cùng lúc, thử lại nhé' : 'Lỗi: ' + (e.detail || e.message)); }
     finally { setBusy(''); }
   };
-  const [up, setUp] = useState({ files: [], name: '', cat: 'Hài hước', vn: true, green: false, tags: '' });
+  const [up, setUp] = useState({ files: [], name: '', cat: 'Hài hước', vn: true, green: false, tags: '', artist: '', by: '' });
   const pickRef = useRef(null);
   const isSound = tab === 'sound';
   const isMeme = tab === 'meme';
-  const dir = isMeme ? 'memes' : 'gifs';
-  const gifs = isMeme ? memeLib : gifLib;
-  const what = isMeme ? 'ảnh meme' : 'GIF';
+  const isMusic = tab === 'music';
+  const dir = isMusic ? 'music' : isMeme ? 'memes' : 'gifs';
+  const gifs = isMusic ? musicLib : isMeme ? memeLib : gifLib;
+  const what = isMusic ? 'nhạc' : isMeme ? 'ảnh meme' : 'GIF';
 
   const addSounds = () => run('Đang thêm sound…', async () => {
     const list = sounds.data.slice(); const used = new Set(list.map(x => x.file));
@@ -1789,22 +1794,24 @@ function AdminPanel({ gh, who, onLogout, notify }) {
     await gh.put('sounds/index.json', b64utf8(JSON.stringify(list, null, 1)), 'Cập nhật danh sách sound', sounds.sha);
     setUp(u => ({ ...u, files: [], name: '' }));
   });
-  const addGifs = () => run(isMeme ? 'Đang thêm ảnh…' : 'Đang thêm GIF…', async () => {
+  const addGifs = () => run(isMusic ? 'Đang thêm nhạc…' : isMeme ? 'Đang thêm ảnh…' : 'Đang thêm GIF…', async () => {
     const meta = { ...gifs.meta.data }; const index = gifs.index.data.slice(); const used = new Set(index.map(x => x.file));
     for (const f of up.files) {
       const ext = (f.name.split('.').pop() || 'gif').toLowerCase();
       const name = up.files.length === 1 && up.name.trim() ? up.name.trim() : prettyName(f.name);
       let fn = safeName(name, ext), i = 2; while (used.has(fn)) fn = safeName(name + '-' + i++, ext);
       used.add(fn);
-      const dim = await new Promise(res => { if (/^video\//.test(f.type)) { const v = document.createElement('video'); v.onloadedmetadata = () => res([v.videoWidth, v.videoHeight]); v.onerror = () => res(null); v.src = URL.createObjectURL(f); } else { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = () => res(null); im.src = URL.createObjectURL(f); } });
+      const dim = isMusic ? null : await new Promise(res => { if (/^video\//.test(f.type)) { const v = document.createElement('video'); v.onloadedmetadata = () => res([v.videoWidth, v.videoHeight]); v.onerror = () => res(null); v.src = URL.createObjectURL(f); } else { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = () => res(null); im.src = URL.createObjectURL(f); } });
       await gh.put(dir + '/' + fn, await fileB64(f), 'Thêm ' + what + ': ' + name);
       const tags = up.tags.split(',').map(x => x.trim()).filter(Boolean);
-      meta[fn] = { name, tags, ...(up.green && !isMeme ? { greenscreen: true } : {}), ...(dim ? { w: dim[0], h: dim[1] } : {}) };
-      index.unshift({ file: fn, name, tags, ...(dim ? { w: dim[0], h: dim[1] } : {}), ...(up.green && !isMeme ? { green: true } : {}) });
+      const extra = isMusic ? { ...(up.artist.trim() ? { artist: up.artist.trim() } : {}), ...(up.by.trim() ? { by: up.by.trim() } : {}) } : {};
+      const green = up.green && !isMeme && !isMusic;
+      meta[fn] = { name, tags, ...extra, ...(green ? { greenscreen: true } : {}), ...(dim ? { w: dim[0], h: dim[1] } : {}) };
+      index.unshift({ file: fn, name, tags, ...extra, ...(dim ? { w: dim[0], h: dim[1] } : {}), ...(green ? { green: true } : {}) });
     }
     await gh.put(dir + '/meta.json', b64utf8(JSON.stringify(meta, null, 1)), 'Cập nhật thông tin ' + what, gifs.meta.sha);
     await gh.put(dir + '/index.json', b64utf8(JSON.stringify(index, null, 1)), 'Cập nhật danh sách ' + what, gifs.index.sha);
-    setUp(u => ({ ...u, files: [], name: '', tags: '' }));
+    setUp(u => ({ ...u, files: [], name: '', tags: '', artist: '', by: '' }));
   });
   const removeSound = (x) => { if (!confirm(`Xoá hẳn "${x.name}" khỏi kho? Không hoàn tác được.`)) return; run('Đang xoá…', async () => {
     const sha = await gh.sha('sounds/' + x.file); if (sha) await gh.del('sounds/' + x.file, sha, 'Xoá sound: ' + x.name);
@@ -1819,7 +1826,7 @@ function AdminPanel({ gh, who, onLogout, notify }) {
     await gh.put(dir + '/meta.json', b64utf8(JSON.stringify(meta, null, 1)), 'Cập nhật thông tin ' + what, gifs.meta.sha);
     await gh.put(dir + '/index.json', b64utf8(JSON.stringify(gifs.index.data.filter(y => y.file !== x.file), null, 1)), 'Cập nhật danh sách ' + what, gifs.index.sha);
   }); };
-  const renameGif = (x) => { const n = prompt(isMeme ? 'Tên mới cho ảnh meme:' : 'Tên mới cho GIF:', x.name); if (!n || n.trim() === x.name) return; run('Đang đổi tên…', async () => {
+  const renameGif = (x) => { const n = prompt(isMusic ? 'Tên mới cho bài nhạc:' : isMeme ? 'Tên mới cho ảnh meme:' : 'Tên mới cho GIF:', x.name); if (!n || n.trim() === x.name) return; run('Đang đổi tên…', async () => {
     const meta = { ...gifs.meta.data, [x.file]: { ...(gifs.meta.data[x.file] || {}), name: n.trim() } };
     await gh.put(dir + '/meta.json', b64utf8(JSON.stringify(meta, null, 1)), 'Đổi tên ' + what + ': ' + n.trim(), gifs.meta.sha);
     await gh.put(dir + '/index.json', b64utf8(JSON.stringify(gifs.index.data.map(y => y.file === x.file ? { ...y, name: n.trim() } : y), null, 1)), 'Cập nhật danh sách ' + what, gifs.index.sha);
@@ -1833,12 +1840,12 @@ function AdminPanel({ gh, who, onLogout, notify }) {
     <div>
       <PageTitle title="Trang quản trị" sub={`Đăng nhập: @${who.login} · repo ${gh.repo}`}
         right={<button type="button" onClick={onLogout} className="btn-soft"><LogOut size={17} />Đăng xuất</button>} />
-      <div className="mb-8"><Chips items={[['sound', 'Sound trong kho'], ['gif', 'Kho GIF'], ['meme', 'Kho ảnh meme'], ['report', 'Báo lỗi']]} value={tab} onChange={(v) => { setTab(v); setUp(u => ({ ...u, files: [] })); }} /></div>
+      <div className="mb-8"><Chips items={[['sound', 'Sound trong kho'], ['gif', 'Kho GIF'], ['meme', 'Kho ảnh meme'], ['music', 'Nhạc hay dùng'], ['report', 'Báo lỗi']]} value={tab} onChange={(v) => { setTab(v); setUp(u => ({ ...u, files: [] })); }} /></div>
       {tab === 'report' ? (Cloud.enabled ? <CloudReports notify={notify} /> : <ReportsPanel gh={gh} notify={notify} />) : (<>
 
       <section className="rounded-2xl border border-zinc-200 dark:border-white/10 p-5 mb-10 max-w-2xl">
-        <h2 className="font-bold mb-4">{isSound ? 'Thêm sound' : isMeme ? 'Thêm ảnh meme' : 'Thêm GIF'}</h2>
-        <input ref={pickRef} type="file" multiple className="hidden" accept={isSound ? 'audio/*,.mp3,.wav,.ogg,.m4a' : isMeme ? 'image/jpeg,image/png,image/webp,image/gif' : 'image/gif,image/webp,image/png,video/mp4,video/webm'}
+        <h2 className="font-bold mb-4">{isSound ? 'Thêm sound' : isMusic ? 'Thêm nhạc hay dùng' : isMeme ? 'Thêm ảnh meme' : 'Thêm GIF'}</h2>
+        <input ref={pickRef} type="file" multiple className="hidden" accept={isSound || isMusic ? 'audio/*,.mp3,.wav,.ogg,.m4a' : isMeme ? 'image/jpeg,image/png,image/webp,image/gif' : 'image/gif,image/webp,image/png,video/mp4,video/webm'}
           onChange={(e) => { setUp(u => ({ ...u, files: [...e.target.files] })); e.target.value = ''; }} />
         <button type="button" onClick={() => pickRef.current && pickRef.current.click()} className="btn-soft mb-4"><Upload size={17} />{up.files.length ? `Đã chọn ${up.files.length} file` : 'Chọn file'}</button>
         {up.files.length === 1 && <input value={up.name} onChange={(e) => setUp({ ...up, name: e.target.value })} placeholder={'Tên hiển thị (mặc định: ' + prettyName(up.files[0].name) + ')'} className="input mb-3" />}
@@ -1849,8 +1856,10 @@ function AdminPanel({ gh, who, onLogout, notify }) {
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-4 mb-4">
-            <input value={up.tags} onChange={(e) => setUp({ ...up, tags: e.target.value })} placeholder="Tag, cách nhau bằng dấu phẩy" className="input flex-1 min-w-[200px]" />
-            {!isMeme && <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={up.green} onChange={(e) => setUp({ ...up, green: e.target.checked })} className="w-4 h-4 accent-brand" />Phông xanh</label>}
+            {isMusic && <input value={up.artist} onChange={(e) => setUp({ ...up, artist: e.target.value })} placeholder="Tác giả / ca sĩ" className="input flex-1 min-w-[180px]" />}
+            {isMusic && <input value={up.by} onChange={(e) => setUp({ ...up, by: e.target.value })} placeholder="Hay dùng bởi (vd: Theanh28, Schannel)" className="input flex-1 min-w-[200px]" />}
+            <input value={up.tags} onChange={(e) => setUp({ ...up, tags: e.target.value })} placeholder={isMusic ? 'Tâm trạng, cách nhau bằng dấu phẩy (vd: tin tức, drama, hài)' : 'Tag, cách nhau bằng dấu phẩy'} className="input flex-1 min-w-[200px]" />
+            {!isMeme && !isMusic && <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={up.green} onChange={(e) => setUp({ ...up, green: e.target.checked })} className="w-4 h-4 accent-brand" />Phông xanh</label>}
           </div>
         )}
         <button type="button" disabled={!up.files.length || !!busy || !rows} onClick={isSound ? addSounds : addGifs} className="btn-primary disabled:opacity-50">{busy || 'Thêm vào kho'}</button>
@@ -1858,7 +1867,7 @@ function AdminPanel({ gh, who, onLogout, notify }) {
       </section>
 
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-bold">{isSound ? 'Sound trong kho' : isMeme ? 'Ảnh meme trong kho' : 'GIF trong kho'} {allRows && <span className="text-zinc-400 font-semibold">{allRows.length}</span>}</h2>
+        <h2 className="text-lg font-bold">{isSound ? 'Sound trong kho' : isMusic ? 'Nhạc trong kho' : isMeme ? 'Ảnh meme trong kho' : 'GIF trong kho'} {allRows && <span className="text-zinc-400 font-semibold">{allRows.length}</span>}</h2>
         <IconBtn label="Tải lại danh sách" onClick={() => load()}><RefreshCw size={17} /></IconBtn>
       </div>
       <input value={f} onChange={(e) => { setF(e.target.value); setLim(100); }} placeholder="Lọc theo tên…" className="input mb-2 max-w-md" aria-label="Lọc danh sách" />
@@ -1868,7 +1877,7 @@ function AdminPanel({ gh, who, onLogout, notify }) {
             <div key={x.file} className="flex items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
                 <div className="font-semibold truncate">{x.name}</div>
-                <div className="text-[12.5px] text-zinc-400 truncate">{x.file}{x.cat ? ' · ' + x.cat : ''}</div>
+                <div className="text-[12.5px] text-zinc-400 truncate">{x.file}{x.cat ? ' · ' + x.cat : ''}{x.artist ? ' · ' + x.artist : ''}{x.by ? ' · hay dùng bởi ' + x.by : ''}</div>
               </div>
               <IconBtn label="Đổi tên" onClick={() => isSound ? renameSound(x) : renameGif(x)}><Pencil size={16} /></IconBtn>
               <IconBtn label="Xoá" onClick={() => isSound ? removeSound(x) : removeGif(x)}><Trash2 size={16} /></IconBtn>
@@ -2902,7 +2911,7 @@ function App() {
   else if (view === 'admin') content = <AdminView notify={notify} />;
   else if (view === 'community') content = <CommunityPage onFeedback={() => setFeedback(true)} notify={notify} />;
   else if (INFO_VIEWS.includes(view)) content = <InfoPage kind={view} onFeedback={() => setFeedback(true)} />;
-  else if (view === 'bgm') content = <BgmView q={q} notify={notify} items={BGM} curId={curId} playing={playing} onPlay={toggleTrack} onDownload={downloadBgm} busyId={busyId} />;
+  else if (view === 'bgm') content = <BgmView q={q} notify={notify} />;
   else {
     const savedSounds = savedAll.filter(i => !words.length || hit(i));
     const savedGifs = [...favs].filter(k => k.startsWith('g:')).map(k => favData[k]).filter(Boolean);
