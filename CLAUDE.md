@@ -53,3 +53,6 @@ Web bảng nút sound meme, hiệu ứng, GIF và nhạc nền cho người làm
 ## Nhạc hay dùng (mục Nhạc nền)
 - `music/`: file nhạc + `music/index.json` (`file`, `name`, `artist`, `by` = creator hay dùng, `tags`) và `music/meta.json`. Thêm qua Trang quản trị → Nhạc hay dùng.
 - Nhạc tự soạn bằng code (mảng `BGM`) không còn hiện trên web từ 6/12/2026; code engine vẫn để lại.
+
+## Mục Tham khảo
+- `data/ref.json`: mỗi kênh `{id, name, channel, desc, music:[{yt, name, artist?, views, note?}], sfx:[{name, title, artist, url, page}]}`. Nhạc chỉ là link YouTube (nghe nhúng + copy tên); hiệu ứng là bản CC0 tương tự (Freesound/Wikimedia qua Openverse), tải được.

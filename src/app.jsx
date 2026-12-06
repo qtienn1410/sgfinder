@@ -2,7 +2,7 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom/client';
 import { createPortal } from 'react-dom';
-import { Laugh, Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy, Lightbulb, Quote as QuoteIcon, Monitor, Sparkles, Type, ThumbsUp, MessageCircle, Users, Eye, EyeOff } from 'lucide-react';
+import { Laugh, Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy, Lightbulb, Quote as QuoteIcon, Monitor, Sparkles, Type, ThumbsUp, MessageCircle, Users, Eye, EyeOff, Compass } from 'lucide-react';
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
 /* ============ IndexedDB: lưu sound nhập từ máy ============ */
@@ -419,6 +419,7 @@ const NAV = [
   { id: 'meme', label: 'Ảnh Meme', Icon: Laugh },
   { id: 'font', label: 'Font chữ', Icon: Type },
   { id: 'bgm', label: 'Nhạc nền', Icon: Music },
+  { id: 'ref', label: 'Tham khảo', Icon: Compass },
   { id: 'saved', label: 'Đã lưu', Icon: Heart },
   { id: 'community', label: 'Cộng đồng', Icon: Users },
 ];
@@ -1538,6 +1539,51 @@ function LinkTrackRow({ it, n, open, onToggle, notify }) {
           <iframe src={`https://www.youtube-nocookie.com/embed/${it.yt}?autoplay=1&rel=0`} title={it.name} className="w-full h-full" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
         </div>
       )}
+    </div>
+  );
+}
+
+/* ---------- Tham khảo: nhạc nền và hiệu ứng mà từng kênh hay dùng (data/ref.json) ---------- */
+function RefView({ q, notify }) {
+  const [data, setData] = useState(null);
+  useEffect(() => { getJSON('data/ref.json').then(d => setData(Array.isArray(d) ? d : []), () => setData([])); }, []);
+  const [pick, setPick] = useState(() => store.get('sg-ref', ''));
+  const [openYt, setOpenYt] = useState('');
+  const [lim, setLim] = useState(50);
+  useEffect(() => setLim(50), [pick, q]);
+  if (!data) return <Loading />;
+  if (!data.length) return <Empty title="Chưa có kênh nào" />;
+  const ch = data.find(c => c.id === pick) || data[0];
+  const ws = norm(q.trim()).split(/\s+/).filter(Boolean);
+  const hit = (...xs) => { const h = norm(xs.filter(Boolean).join(' ')); return ws.every(w => h.includes(w)); };
+  const music = (ch.music || []).map(m => ({ id: 'ref-' + ch.id + '-' + m.yt, yt: m.yt, name: m.name, artist: m.artist || '', views: +m.views || 0, source: m.note || '' }))
+    .filter(m => hit(m.name, m.artist, m.source)).sort((a, b) => b.views - a.views);
+  const sfx = (ch.sfx || []).map((x, i) => ({ id: 'ref-sfx-' + ch.id + '-' + i, name: x.name, artist: x.artist, url: x.url, dlUrl: x.url, page: x.page, lic: 'CC 0', source: x.title, src: 'ov' }))
+    .filter(x => hit(x.name, x.source, x.artist));
+  const sec = (title, n) => <h2 className="text-lg font-bold mt-10 mb-4">{title} <span className="text-zinc-400 font-semibold">{n}</span></h2>;
+  return (
+    <div>
+      <PageTitle title="Tham khảo" sub="Nhạc nền và hiệu ứng mà các kênh nổi tiếng hay dùng. Chọn kênh để xem." />
+      {data.length > 1 && <div className="mb-6"><Chips items={data.map(c => [c.id, c.name])} value={ch.id} onChange={(v) => { setPick(v); store.set('sg-ref', v); }} /></div>}
+      <div className="rounded-2xl border border-zinc-200 dark:border-white/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-xl font-bold" translate="no">{ch.name}</div>
+          {ch.desc && <p className="text-[14px] text-zinc-600 dark:text-zinc-400 mt-1 leading-relaxed">{ch.desc}</p>}
+        </div>
+        {ch.channel && <a href={ch.channel} target="_blank" rel="noopener" className="btn-soft shrink-0"><ExternalLink size={16} />Xem kênh</a>}
+      </div>
+      {music.length > 0 && (<>
+        {sec('Nhạc nền hay dùng', music.length)}
+        <div className="slist">{music.slice(0, lim).map((it, i) => <LinkTrackRow key={it.id} it={it} n={i + 1} open={openYt === it.id} onToggle={() => setOpenYt(o => o === it.id ? '' : it.id)} notify={notify} />)}</div>
+        {music.length > lim && <div className="flex justify-center pt-6"><button type="button" onClick={() => setLim(l => l + 50)} className="btn-soft">Xem thêm ({music.length - lim} bài)</button></div>}
+      </>)}
+      {sfx.length > 0 && (<>
+        {sec('Hiệu ứng hay dùng', sfx.length)}
+        <p className="text-[13px] text-zinc-500 dark:text-zinc-400 -mt-2 mb-4">Bản miễn phí bản quyền (CC0) có âm thanh tương tự, tải về dùng thoải mái, kể cả video kiếm tiền.</p>
+        <div className="slist">{sfx.map(it => <TrackRow key={it.id} it={it} notify={notify} />)}</div>
+      </>)}
+      {!music.length && !sfx.length && <Empty title="Không có gì khớp" sub="Thử từ khoá khác nhé." />}
+      <p className="text-xs text-zinc-400 mt-10 leading-relaxed">Danh sách do SGFinder tổng hợp từ người hâm mộ và nguồn công khai, có thể chưa đầy đủ hoặc chưa chính xác 100%. Nhạc có bản quyền chỉ để nghe thử và tìm tên bài.</p>
     </div>
   );
 }
@@ -2924,7 +2970,7 @@ function App() {
   }, [notify]);
   const view = route.view;
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
-  const searchPh = view === 'font' ? (narrow ? 'Tìm font…' : 'Tìm font theo tên: montserrat, be vietnam…') : view === 'meme' ? (narrow ? 'Tìm ảnh meme…' : 'Tìm ảnh meme: mèo, drake, shocked…') : narrow ? (view === 'gif' ? 'Tìm GIF…' : view === 'sfx' ? 'Tìm hiệu ứng…' : view === 'bgm' ? 'Tìm nhạc…' : 'Tìm sound…') : view === 'gif' ? 'Tìm GIF: cười, wow, mèo…' : view === 'sfx' ? 'Tìm hiệu ứng: whoosh, pop, laugh…' : view === 'bgm' ? 'Tìm nhạc: chill, piano, happy, tên tác giả…' : 'Tìm sound: trời ơi, bruh, vine boom…';
+  const searchPh = view === 'ref' ? (narrow ? 'Tìm bài, hiệu ứng…' : 'Tìm trong Tham khảo: tên bài, hiệu ứng…') : view === 'font' ? (narrow ? 'Tìm font…' : 'Tìm font theo tên: montserrat, be vietnam…') : view === 'meme' ? (narrow ? 'Tìm ảnh meme…' : 'Tìm ảnh meme: mèo, drake, shocked…') : narrow ? (view === 'gif' ? 'Tìm GIF…' : view === 'sfx' ? 'Tìm hiệu ứng…' : view === 'bgm' ? 'Tìm nhạc…' : 'Tìm sound…') : view === 'gif' ? 'Tìm GIF: cười, wow, mèo…' : view === 'sfx' ? 'Tìm hiệu ứng: whoosh, pop, laugh…' : view === 'bgm' ? 'Tìm nhạc: chill, piano, happy, tên tác giả…' : 'Tìm sound: trời ơi, bruh, vine boom…';
 
   let content;
   if (view === 'sound') {
@@ -2949,6 +2995,7 @@ function App() {
       </>)}
     </>);
   } else if (view === 'sfx') content = <SfxView layout={layout} setLayout={setLayout} q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'s' + keysVer} />;
+  else if (view === 'ref') content = <RefView q={q} notify={notify} />;
   else if (view === 'font') content = <FontView q={q} notify={notify} />;
   else if (view === 'meme') content = <MemeView q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} />;
   else if (view === 'gif') content = <GifView q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'g' + keysVer} />;

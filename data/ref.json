@@ -1,0 +1,221 @@
+[
+ {
+  "id": "mrbeast",
+  "name": "MrBeast",
+  "channel": "https://www.youtube.com/@MrBeast",
+  "desc": "Kênh YouTube nhiều người đăng ký nhất thế giới, chuyên video thử thách quy mô lớn. Nhạc nền chủ yếu là hip-hop, trap, điện tử không bản quyền; hiệu ứng dồn dập: whoosh, cha-ching, đếm ngược, hò reo.",
+  "music": [
+   {
+    "yt": "7uI0ZbzSy48",
+    "name": "Fluorescent",
+    "views": 41000,
+    "artist": "Cushy",
+    "note": "Dùng trong video \"Chocolate Factory\""
+   },
+   {
+    "yt": "SC_ziGsNM_Q",
+    "name": "Be Right There",
+    "views": 21000,
+    "artist": "Oomiee",
+    "note": "Dùng trong video \"100 Boys vs 100 Girls\""
+   },
+   {
+    "yt": "E0HSMUNP_FE",
+    "name": "Got Real",
+    "views": 16000,
+    "artist": "Splasher",
+    "note": "Dùng trong video \"100 Boys vs 100 Girls\""
+   },
+   {
+    "yt": "ffQjjKZo1A4",
+    "name": "Nhạc trong video \"Survive 100 Days in Circle\"",
+    "views": 16000
+   },
+   {
+    "yt": "mLvuMtrSapg",
+    "name": "Nhạc trong video \"100 Boys vs 100 Girls\"",
+    "views": 16000
+   },
+   {
+    "yt": "02_U64mXI_I",
+    "name": "Nhạc trong video \"$10,000 Prison\" (bài 1)",
+    "views": 14000
+   },
+   {
+    "yt": "F0aZVm-BJsI",
+    "name": "Nhạc trong video \"$10,000 Prison\" (bài 2)",
+    "views": 12000
+   },
+   {
+    "yt": "m0sRP1WE_mE",
+    "name": "Nhạc trong video \"100 Days in Circle\"",
+    "views": 54000
+   },
+   {
+    "yt": "lq3EiS_z5xI",
+    "name": "Nhạc trong video \"50 Hours in Coffin\"",
+    "views": 14000
+   },
+   {
+    "yt": "e_Qd5FSnw3g",
+    "name": "Nhạc cổ điển trong video \"$1 Million Hotel\"",
+    "views": 8700
+   },
+   {
+    "yt": "MxEXSX7eNu4",
+    "name": "Nhạc trong video \"Last to Take Hand Off Jet\"",
+    "views": 9800
+   },
+   {
+    "yt": "1u2uWuhX8QM",
+    "name": "Nhạc trong video \"Last to Leave Circle\"",
+    "views": 12000
+   },
+   {
+    "yt": "QS9-yXoT5HA",
+    "name": "Nhạc trong video \"24 Hours in Bermuda Triangle\"",
+    "views": 18000
+   },
+   {
+    "yt": "kpNPTQ8QcOE",
+    "name": "Nhạc trong video \"Marathon in Largest Shoes\"",
+    "views": 8800
+   }
+  ],
+  "sfx": [
+   {
+    "name": "Whoosh chuyển cảnh",
+    "title": "Deep Whoosh #1",
+    "artist": "Kinoton",
+    "url": "https://cdn.freesound.org/previews/351/351256_2247456-hq.mp3",
+    "page": "https://freesound.org/people/Kinoton/sounds/351256"
+   },
+   {
+    "name": "Tiếng tiền cha-ching",
+    "title": "Cash register",
+    "artist": "MaoDin204",
+    "url": "https://cdn.freesound.org/previews/721/721774_15555277-hq.mp3",
+    "page": "https://freesound.org/people/MaoDin204/sounds/721774"
+   },
+   {
+    "name": "Ding thông báo",
+    "title": "Ding 1",
+    "artist": "greenvwbeetle",
+    "url": "https://cdn.freesound.org/previews/241/241288_3624044-hq.mp3",
+    "page": "https://freesound.org/people/greenvwbeetle/sounds/241288"
+   },
+   {
+    "name": "Pop",
+    "title": "Pop or bloop",
+    "artist": "ScratchnSniff",
+    "url": "https://cdn.freesound.org/previews/242/242113_3207172-hq.mp3",
+    "page": "https://freesound.org/people/ScratchnSniff/sounds/242113"
+   },
+   {
+    "name": "Đám đông hò reo",
+    "title": "Crowd Cheer 3",
+    "artist": "BerlinGameScene",
+    "url": "https://cdn.freesound.org/previews/267/267247_5052946-hq.mp3",
+    "page": "https://freesound.org/people/BerlinGameScene/sounds/267247"
+   },
+   {
+    "name": "Vỗ tay",
+    "title": "Applause",
+    "artist": "Sandermotions",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/6d/277021_sandermotions_applause-2.wav",
+    "page": "https://commons.wikimedia.org/w/index.php?curid=117971683"
+   },
+   {
+    "name": "Đồng hồ tích tắc",
+    "title": "Clock Ticking",
+    "artist": "unfa",
+    "url": "https://cdn.freesound.org/previews/154/154906_1038806-hq.mp3",
+    "page": "https://freesound.org/people/unfa/sounds/154906"
+   },
+   {
+    "name": "Đếm ngược beep",
+    "title": "Countdown Beeper",
+    "artist": "makkuzu",
+    "url": "https://cdn.freesound.org/previews/653/653956_3431081-hq.mp3",
+    "page": "https://freesound.org/people/makkuzu/sounds/653956"
+   },
+   {
+    "name": "Còi hơi (airhorn)",
+    "title": "Airhorn",
+    "artist": "jacksonacademyashmore",
+    "url": "https://cdn.freesound.org/previews/414/414208_6938106-hq.mp3",
+    "page": "https://freesound.org/people/jacksonacademyashmore/sounds/414208"
+   },
+   {
+    "name": "Trống dồn",
+    "title": "Roll",
+    "artist": "temawas",
+    "url": "https://cdn.freesound.org/previews/243/243688_920451-hq.mp3",
+    "page": "https://freesound.org/people/temawas/sounds/243688"
+   },
+   {
+    "name": "Chiến thắng (ta-da)",
+    "title": "TaDa!",
+    "artist": "jimhancock",
+    "url": "https://cdn.freesound.org/previews/256/256128_375016-hq.mp3",
+    "page": "https://freesound.org/people/jimhancock/sounds/256128"
+   },
+   {
+    "name": "Sai rồi (buzzer)",
+    "title": "Buzzer",
+    "artist": "deleted_user_7146007",
+    "url": "https://cdn.freesound.org/previews/383/383352_7146007-hq.mp3",
+    "page": "https://freesound.org/people/deleted_user_7146007/sounds/383352"
+   },
+   {
+    "name": "Nổ lớn",
+    "title": "Explosion 1",
+    "artist": "Deganoth",
+    "url": "https://cdn.freesound.org/previews/165/165911_1445941-hq.mp3",
+    "page": "https://freesound.org/people/Deganoth/sounds/165911"
+   },
+   {
+    "name": "Va chạm mạnh (impact)",
+    "title": "Impact",
+    "artist": "chriskalos",
+    "url": "https://cdn.freesound.org/previews/172/172779_2430808-hq.mp3",
+    "page": "https://freesound.org/people/chriskalos/sounds/172779"
+   },
+   {
+    "name": "Chụp ảnh",
+    "title": "Camera Shutter",
+    "artist": "roachpowder",
+    "url": "https://cdn.freesound.org/previews/170/170229_3133582-hq.mp3",
+    "page": "https://freesound.org/people/roachpowder/sounds/170229"
+   },
+   {
+    "name": "Nhặt xu kiểu game",
+    "title": "Coin GET!",
+    "artist": "plasterbrain",
+    "url": "https://cdn.freesound.org/previews/242/242857_4284968-hq.mp3",
+    "page": "https://freesound.org/people/plasterbrain/sounds/242857"
+   }
+  ]
+ },
+ {
+  "id": "ro-toi-choi",
+  "name": "Rô Tới Chơi",
+  "channel": "https://www.youtube.com/@rotoichoi",
+  "desc": "Kênh animation kể chuyện ngắn của Việt Nam, giọng kể nhẹ nhàng, nhạc nền buồn và sâu lắng.",
+  "music": [
+   {
+    "yt": "3XqqkrJENB4",
+    "name": "Cry",
+    "artist": "Cigarettes After Sex",
+    "views": 291464254
+   },
+   {
+    "yt": "Nh-z44MusKs",
+    "name": "Numbers",
+    "artist": "TEMPOREX",
+    "views": 18083623
+   }
+  ],
+  "sfx": []
+ }
+]

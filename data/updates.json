@@ -1,5 +1,23 @@
 [
  {
+  "id": "2026-12-06-2",
+  "date": "2026-12-06",
+  "title": "Nhạc hay dùng và mục Tham khảo",
+  "title_en": "Creator favorites & Creators",
+  "items": [
+   {
+    "text": "Mục Nhạc nền có thêm Nhạc hay dùng: nhạc review phim, nhạc kịch tính, Undertale, Conan, Naruto, Wii… xếp theo lượt xem, nghe ngay trên web và copy tên bài để tìm trong CapCut.",
+    "text_en": "Background music now has Creator favorites: movie recap, drama, Undertale, Conan, Naruto, Wii… sorted by views, playable right here.",
+    "go": "#/bgm"
+   },
+   {
+    "text": "Mục mới Tham khảo: xem nhạc nền và hiệu ứng mà từng kênh hay dùng, mở đầu với MrBeast.",
+    "text_en": "New Creators section: the music and sound effects popular channels use, starting with MrBeast.",
+    "go": "#/ref"
+   }
+  ]
+ },
+ {
   "id": "2026-12-06",
   "date": "2026-12-06",
   "title": "Trang Cộng đồng",
