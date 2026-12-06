@@ -1557,15 +1557,16 @@ function BgmView({ notify, q = '' }) {
   const hitW = (txt) => { const h = norm(txt); return ws.every(w => h.includes(w)); };
   const chips = <div className="mb-8"><Chips items={[['pop', 'Nhạc hay dùng'], ['cc', 'Nhạc có giấy phép']]} value={tab} onChange={setTab} /></div>;
   if (tab === 'pop') {
-    const groups = [...new Set(pop.items.map(x => x.group).filter(Boolean))];
-    const inGroup = pop.items.filter(x => !pgroup || x.group === pgroup);
+    const groups = [...new Set(pop.items.map(x => x.group || 'Khác'))];
+    const curGroup = groups.includes(pgroup) ? pgroup : groups[0];
+    const inGroup = dq ? pop.items : pop.items.filter(x => (x.group || 'Khác') === curGroup);
     const tags = [...new Set(inGroup.flatMap(x => x.tags))].filter(t => !groups.some(g => norm(g) === norm(t))).slice(0, 20);
     const list = inGroup.filter(x => ws.every(w => x._h.includes(w)) && (!ptag || x.tags.includes(ptag)));
     return (
       <div>
         <PageTitle title={dq ? `Nhạc cho “${dq}”` : 'Nhạc nền'} sub="Những bài nhạc nền mà các YouTuber, TikToker và trang tin hay dùng, do SGFinder tìm và gom lại." />
         {chips}
-        {groups.length > 0 && !dq && <div className="-mt-4 mb-4"><Chips items={[['', 'Tất cả'], ...groups.map(g => [g, g])]} value={pgroup} onChange={(v) => { setPgroup(v); setPtag(''); }} /></div>}
+        {groups.length > 0 && !dq && <div className="-mt-4 mb-4"><Chips items={groups.map(g => [g, g])} value={curGroup} onChange={(v) => { setPgroup(v); setPtag(''); }} /></div>}
         {tags.length > 1 && !dq && <div className="mb-6"><Chips items={[['', 'Mọi tâm trạng'], ...tags.map(t => [t, t])]} value={ptag} onChange={setPtag} /></div>}
         {!pop.ready ? <Loading /> : !list.length
           ? <Empty title={pop.items.length ? 'Không có bài nào khớp' : 'Sắp có nhạc ở đây'} sub={pop.items.length ? 'Thử từ khoá khác nhé.' : 'Tụi mình đang gom những bài nhạc nền các creator hay dùng. Trong lúc chờ, xem mục Nhạc có giấy phép nhé.'}
