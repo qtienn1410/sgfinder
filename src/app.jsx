@@ -2264,12 +2264,12 @@ function useOnline() {
   return n;
 }
 
-function OnlineBadge({ n, className = '' }) {
+function OnlineBadge({ n, className = '', short = false }) {
   if (!n) return null;
   return (
     <span className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap ${className}`} title="Số người đang mở SGFinder">
       <span className="relative flex w-2 h-2"><span className="absolute inset-0 rounded-full bg-emerald-500 opacity-60 animate-ping" /><span className="relative w-2 h-2 rounded-full bg-emerald-500" /></span>
-      {n.toLocaleString('vi-VN')} người đang online
+      {n.toLocaleString('vi-VN')} {short ? 'online' : 'người đang online'}
     </span>
   );
 }
@@ -3058,13 +3058,13 @@ function App() {
             const on = view === id;
             return (
               <a key={id} href={'#/' + id} aria-current={on ? 'page' : undefined}
-                className={`shrink-0 relative h-11 px-3 inline-flex items-center gap-1.5 text-[14px] font-semibold transition-colors ${on ? 'text-zinc-900 dark:text-white' : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white'}`}>
+                className={`shrink-0 relative h-11 px-3 sm:px-2.5 lg:px-3 inline-flex items-center gap-1.5 text-[14px] font-semibold transition-colors ${on ? 'text-zinc-900 dark:text-white' : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white'}`}>
                 <Icon size={16} className={`hidden sm:block ${on ? "text-brand" : ""}`} />{label}
                 {on && <span className="absolute left-3 right-3 bottom-0 h-0.5 rounded-full bg-brand" />}
               </a>
             );
           })}
-          <OnlineBadge n={owner ? online : 0} className="hidden sm:inline-flex ml-auto pl-4 pr-1 shrink-0" />
+          <OnlineBadge short n={owner ? online : 0} className="hidden sm:inline-flex ml-auto pl-3 pr-1 shrink-0" />
         </nav>
       </header>
 
