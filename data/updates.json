@@ -1,5 +1,18 @@
 [
  {
+  "id": "2026-12-07",
+  "date": "2026-12-07",
+  "title": "Dùng SGFinder ngay trong Claude, Cursor",
+  "title_en": "Use SGFinder inside Claude and Cursor",
+  "items": [
+   {
+    "text": "SGFinder đã có MCP: kết nối vào Claude, Cursor… rồi nhắn “tìm vài sound bất ngờ” là AI tự tìm trong kho và đưa link tải.",
+    "text_en": "SGFinder now has an MCP server: connect it to Claude, Cursor… and ask for sounds, music or memes right in chat.",
+    "go": "#/mcp"
+   }
+  ]
+ },
+ {
   "id": "2026-12-06-2",
   "date": "2026-12-06",
   "title": "Nhạc hay dùng và mục Tham khảo",

@@ -631,7 +631,7 @@ function parseRoute() {
   const [a, ...rest] = h.split('/');
   if (a === 's' && rest.length) return { view: 'sound', id: rest.join('/') };
   if (a === 'admin') return { view: 'admin' };
-  if (['about', 'credits', 'privacy', 'community'].includes(a)) return { view: a };
+  if (['about', 'credits', 'privacy', 'community', 'mcp'].includes(a)) return { view: a };
   if (NAV.some(n => n.id === a)) return { view: a };
   return { view: LANG === 'en' ? 'world' : 'vn' };
 }
@@ -2607,6 +2607,56 @@ const INFO_VIEWS = ['about', 'credits', 'privacy'];
 function InfoSection({ title, children }) {
   return <section className="mb-9"><h2 className="text-[17px] font-bold mb-3">{title}</h2><div className="text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 space-y-3">{children}</div></section>;
 }
+/* ============ Trang hướng dẫn dùng SGFinder qua MCP (Claude, Cursor…) ============ */
+const MCP_URL = 'https://skhbzjjozeqthaxnvbxq.supabase.co/functions/v1/mcp';
+function CodeBox({ text, notify }) {
+  return (
+    <div className="flex items-start gap-2 rounded-xl bg-zinc-100 dark:bg-white/5 border border-zinc-200 dark:border-white/10 p-3">
+      <pre className="flex-1 min-w-0 overflow-x-auto text-[13px] leading-relaxed m-0 whitespace-pre" translate="no">{text}</pre>
+      <IconBtn label="Copy" onClick={() => copyText(text, notify, 'Đã copy')}><Copy size={16} /></IconBtn>
+    </div>
+  );
+}
+function McpPage({ notify }) {
+  const cursor = JSON.stringify({ mcpServers: { sgfinder: { url: MCP_URL } } }, null, 2);
+  return (
+    <article className="max-w-3xl">
+      <PageTitle title="Dùng SGFinder với AI (MCP)" sub="Kết nối SGFinder vào Claude, Cursor hay các app AI hỗ trợ MCP, rồi chỉ cần nhắn: “tìm cho mình vài sound bất ngờ”, AI sẽ tự tìm trong kho và đưa link tải." />
+      <InfoSection title="Link máy chủ MCP">
+        <CodeBox text={MCP_URL} notify={notify} />
+        <p>Miễn phí, không cần tài khoản hay key. Kiểu kết nối: Streamable HTTP.</p>
+      </InfoSection>
+      <InfoSection title="Claude (web, desktop, điện thoại)">
+        <p>Vào <b>Cài đặt → Connectors</b>, chọn thêm connector tuỳ chỉnh (custom connector), đặt tên <b>SGFinder</b> và dán link ở trên. Một số gói có thể cần quản trị viên bật tính năng này.</p>
+      </InfoSection>
+      <InfoSection title="Claude Code">
+        <CodeBox text={'claude mcp add --transport http sgfinder ' + MCP_URL} notify={notify} />
+      </InfoSection>
+      <InfoSection title="Cursor">
+        <p>Thêm vào file <code>~/.cursor/mcp.json</code> (hoặc Cài đặt → MCP → Add new MCP server):</p>
+        <CodeBox text={cursor} notify={notify} />
+      </InfoSection>
+      <InfoSection title="AI làm được gì">
+        <ul className="list-disc pl-5 space-y-1.5">
+          <li><b>Tìm sound meme, hiệu ứng</b>: gần 6.000 sound, lọc riêng sound Việt hoặc hiệu ứng CC0 dùng được cho video kiếm tiền.</li>
+          <li><b>Sound đang hot</b> ở Việt Nam và thế giới.</li>
+          <li><b>Tìm nhạc nền</b>: nhạc các kênh hay dùng (có thể dính bản quyền) và nhạc có giấy phép.</li>
+          <li><b>Tìm ảnh meme, GIF</b>: 100 mẫu meme kinh điển, Meme Việt, GIF phông xanh.</li>
+          <li><b>Tham khảo theo kênh</b>: nhạc và hiệu ứng kiểu MrBeast…</li>
+        </ul>
+      </InfoSection>
+      <InfoSection title="Thử nhắn AI">
+        <ul className="list-disc pl-5 space-y-1.5">
+          <li>“Tìm 5 sound kiểu bất ngờ, hài cho video TikTok”</li>
+          <li>“Sound nào đang hot ở Việt Nam tuần này?”</li>
+          <li>“Gợi ý nhạc nền chill dùng được cho video kiếm tiền”</li>
+          <li>“Kênh MrBeast hay dùng hiệu ứng gì?”</li>
+        </ul>
+      </InfoSection>
+    </article>
+  );
+}
+
 function InfoPage({ kind, onFeedback }) {
   const fb = <button type="button" onClick={onFeedback} className="text-brand font-semibold underline underline-offset-2">Góp ý / báo lỗi</button>;
   if (kind === 'credits') return (
@@ -2708,7 +2758,7 @@ function SiteFooter({ onFeedback }) {
         </div>
         {col('KHÁM PHÁ', NAV.filter(n => n.id !== 'community').map(n => [n.label, '#/' + n.id]))}
         {col('CỘNG ĐỒNG', [['Trang cộng đồng', '#/community'], ['Góp ý / báo lỗi', null, onFeedback], ['Cách báo sound lỗi', '#/about']])}
-        {col('THÔNG TIN', [['Giới thiệu', '#/about'], ['Nguồn & ghi công', '#/credits'], ['Quyền riêng tư', '#/privacy']])}
+        {col('THÔNG TIN', [['Giới thiệu', '#/about'], ['Dùng với AI (MCP)', '#/mcp'], ['Nguồn & ghi công', '#/credits'], ['Quyền riêng tư', '#/privacy']])}
       </div>
       <div className="max-w-[1080px] mx-auto px-4 pb-10 text-xs text-zinc-400">© {new Date().getFullYear()} SGFinder · Sound, GIF và nhạc thuộc bản quyền của người tạo, xem <a href="#/credits" className="underline">Nguồn & ghi công</a>.</div>
     </footer>
@@ -3004,6 +3054,7 @@ function App() {
   else if (view === 'meme') content = <MemeView q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} />;
   else if (view === 'gif') content = <GifView q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'g' + keysVer} />;
   else if (view === 'admin') content = <AdminView notify={notify} />;
+  else if (view === 'mcp') content = <McpPage notify={notify} />;
   else if (view === 'community') content = <CommunityPage onFeedback={() => setFeedback(true)} notify={notify} />;
   else if (INFO_VIEWS.includes(view)) content = <InfoPage kind={view} onFeedback={() => setFeedback(true)} />;
   else if (view === 'bgm') content = <BgmView q={q} notify={notify} />;

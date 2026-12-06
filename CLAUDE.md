@@ -56,3 +56,8 @@ Web bảng nút sound meme, hiệu ứng, GIF và nhạc nền cho người làm
 
 ## Mục Tham khảo
 - `data/ref.json`: mỗi kênh `{id, name, channel, desc, music:[{yt, name, artist?, views, note?}], sfx:[{name, title, artist, url, page}]}`. Nhạc chỉ là link YouTube (nghe nhúng + copy tên); hiệu ứng là bản CC0 tương tự (Freesound/Wikimedia qua Openverse), tải được.
+
+## MCP (dùng SGFinder từ Claude, Cursor…)
+- `supabase/functions/mcp/index.ts`: Edge Function `mcp`, Streamable HTTP (chỉ POST JSON-RPC, trả JSON), **Verify JWT tắt**. Link: `https://skhbzjjozeqthaxnvbxq.supabase.co/functions/v1/mcp`. Đọc dữ liệu từ các JSON công khai trên sgfinder.net (cache 10 phút).
+- Công cụ: search_sounds, trending_sounds, search_music, search_memes, creator_references. Sửa code xong phải deploy lại trên Supabase (Edge Functions → mcp → Code).
+- Trang hướng dẫn: `#/mcp` (`McpPage` trong `src/app.jsx`).
