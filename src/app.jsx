@@ -2,7 +2,7 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom/client';
 import { createPortal } from 'react-dom';
-import { Laugh, Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy, Lightbulb, Quote as QuoteIcon, Monitor, Sparkles, Type } from 'lucide-react';
+import { Laugh, Volume2, Image as ImageIcon, Music, Heart, Search, Moon, Sun, Download, Link as LinkIcon, Play, Pause, SkipForward, SkipBack, Square, Upload, X, Check, Trash2, Settings, Share2, ArrowLeft, ExternalLink, Flame, Globe, Wand2, Copy, Film, LayoutGrid, List, VolumeX, Keyboard, Shield, LogOut, Pencil, RefreshCw, Shuffle, Scissors, Flag, User, Trophy, Lightbulb, Quote as QuoteIcon, Monitor, Sparkles, Type, ThumbsUp, MessageCircle, Users, Eye, EyeOff } from 'lucide-react';
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
 /* ============ IndexedDB: lưu sound nhập từ máy ============ */
@@ -419,6 +419,7 @@ const NAV = [
   { id: 'font', label: 'Font chữ', Icon: Type },
   { id: 'bgm', label: 'Nhạc nền', Icon: Music },
   { id: 'saved', label: 'Đã lưu', Icon: Heart },
+  { id: 'community', label: 'Cộng đồng', Icon: Users },
 ];
 const PAGE = 48;
 
@@ -628,7 +629,7 @@ function parseRoute() {
   const [a, ...rest] = h.split('/');
   if (a === 's' && rest.length) return { view: 'sound', id: rest.join('/') };
   if (a === 'admin') return { view: 'admin' };
-  if (['about', 'credits', 'privacy'].includes(a)) return { view: a };
+  if (['about', 'credits', 'privacy', 'community'].includes(a)) return { view: a };
   if (NAV.some(n => n.id === a)) return { view: a };
   return { view: LANG === 'en' ? 'world' : 'vn' };
 }
@@ -937,12 +938,21 @@ function reportUrl(it) {
 }
 
 const REASONS = ['Không phát được', 'Sai tên / khó tìm', 'Sai thể loại', 'Nội dung không phù hợp', 'Bị trùng sound khác', 'Khác'];
+function PublicToggle({ value, onChange }) {
+  return (
+    <label className="flex items-start gap-2.5 text-sm mb-5 cursor-pointer">
+      <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} className="w-4 h-4 mt-0.5 accent-brand shrink-0" />
+      <span><b>Hiện công khai</b> trên trang <a href="#/community" className="underline underline-offset-2">Cộng đồng</a> để mọi người cùng xem và ủng hộ. Đừng ghi email hay số điện thoại vào đây nhé.</span>
+    </label>
+  );
+}
+
 function ReportModal({ item, onClose, notify }) {
-  const [picked, setPicked] = useState([]), [note, setNote] = useState(''), [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState([]), [note, setNote] = useState(''), [busy, setBusy] = useState(false), [pub, setPub] = useState(true);
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const send = async () => {
     setBusy(true);
-    try { await Cloud.report(item, picked, note.trim().slice(0, 500)); notify('Đã gửi, cảm ơn bạn nha!'); onClose(); }
+    try { await Cloud.report(item, picked, note.trim().slice(0, 500), pub); notify('Đã gửi! Phản hồi sẽ hiện ở trang Cộng đồng'); onClose(); }
     catch (e) { setBusy(false); notify('Gửi chưa được, thử lại sau nhé'); }
   };
   return createPortal(
@@ -955,7 +965,8 @@ function ReportModal({ item, onClose, notify }) {
             <button key={r} type="button" aria-pressed={on} onClick={() => setPicked(p => on ? p.filter(x => x !== r) : [...p, r])}
               className={`text-left text-sm px-3 py-2.5 rounded-xl border transition ${on ? 'border-brand bg-red-50 dark:bg-red-500/10 font-semibold' : 'border-zinc-200 dark:border-white/10'}`}>{r}</button>); })}
         </div>
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} placeholder="Ghi chú thêm (không bắt buộc)" className="input !h-auto py-3 mb-5 resize-none" />
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} placeholder="Ghi chú thêm (không bắt buộc)" className="input !h-auto py-3 mb-4 resize-none" />
+        <PublicToggle value={pub} onChange={setPub} />
         <button type="button" disabled={!picked.length || busy} onClick={send} className="btn-primary w-full justify-center disabled:opacity-50">{busy ? 'Đang gửi…' : 'Gửi báo lỗi'}</button>
       </div>
     </div>, document.body);
@@ -1645,31 +1656,49 @@ function AdminView({ notify }) {
 
 function CloudReports({ notify }) {
   const cloud = useCloud(); const [st, setSt] = useState({ admin: null, list: null });
+  const [which, setWhich] = useState('open');
+  const [draft, setDraft] = useState({});
   const load = useCallback(async () => {
     const admin = await Cloud.isAdmin(); if (!admin) { setSt({ admin: false, list: null }); return; }
-    try { setSt({ admin: true, list: await Cloud.listReports() }); } catch (e) { setSt({ admin: true, list: [] }); notify('Không tải được báo lỗi'); }
-  }, []);
-  useEffect(() => { if (cloud.user) load(); }, [cloud.user && cloud.user.id]);
+    try { setSt({ admin: true, list: await Cloud.listReports(which === 'done') }); } catch (e) { setSt({ admin: true, list: [] }); notify('Không tải được báo lỗi'); }
+  }, [which]);
+  useEffect(() => { if (cloud.user) load(); }, [cloud.user && cloud.user.id, which]);
   if (!cloud.ready) return <Loading />;
   if (!cloud.user) return <Empty title="Đăng nhập Google để xem báo lỗi" sub="Báo lỗi lưu trên Supabase; chỉ email có trong danh sách admin mới xem được. Bấm Đăng nhập ở góc trên." />;
   if (st.admin === false) return <Empty title="Tài khoản này chưa là admin" sub={`Nhờ Tiến thêm ${cloud.user.email} vào bảng admins trên Supabase (xem hướng dẫn, mục 7).`} />;
-  if (!st.list) return <Loading />;
-  if (!st.list.length) return <Empty title="Không có báo lỗi nào" sub="Khách bấm “Báo sound lỗi” trên trang sound thì sẽ hiện ở đây." />;
-  const done = (r) => Cloud.doneReport(r.id).then(() => { notify('Đã đánh dấu xử lý xong'); load(); }, () => notify('Chưa đánh dấu được'));
+  const chips = <div className="mb-6"><Chips items={[['open', 'Chưa xử lý'], ['done', 'Đã xử lý']]} value={which} onChange={(v) => { setWhich(v); setSt(s => ({ ...s, list: null })); }} /></div>;
+  if (!st.list) return <>{chips}<Loading /></>;
+  if (!st.list.length) return <>{chips}<Empty title={which === 'done' ? 'Chưa có mục nào đã xử lý' : 'Không có báo lỗi nào'} sub="Khách gửi góp ý hoặc bấm “Báo sound lỗi” thì sẽ hiện ở đây." /></>;
+  const act = (p, ok) => p.then(() => { notify(ok); load(); }, () => notify('Chưa lưu được, thử lại nhé'));
+  const done = (r) => act(Cloud.doneReport(r.id), 'Đã đánh dấu xử lý xong');
+  const reply = (r) => { const t = (draft[r.id] || '').trim(); if (!t) return; act(Cloud.replyReport(r.id, t.slice(0, 1000)), 'Đã gửi trả lời'); setDraft(d => ({ ...d, [r.id]: undefined })); };
+  const hide = (r) => act(Cloud.hideReport(r.id, !r.hidden), r.hidden ? 'Đã hiện lại trên trang Cộng đồng' : 'Đã ẩn khỏi trang Cộng đồng');
   return (
-    <div className="divide-y divide-zinc-200/70 dark:divide-white/10 max-w-3xl">
+    <div className="max-w-3xl">
+      {chips}
+      <div className="divide-y divide-zinc-200/70 dark:divide-white/10">
       {st.list.map(r => (
-        <div key={r.id} className="py-4 flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="font-semibold truncate">{r.sound_name || r.sound_id}</div>
-            <div className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-1">{(r.reasons || []).join(' · ')}</div>
-            {r.note && <div className="text-[13px] mt-1 break-words">{r.note}</div>}
-            <div className="text-xs text-zinc-400 mt-1">{new Date(r.created_at).toLocaleString('vi-VN')}</div>
+        <div key={r.id} className="py-4">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold truncate">{r.sound_name || r.sound_id}</div>
+              <div className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-1">{(r.reasons || []).join(' · ')}</div>
+              {r.note && <div className="text-[13px] mt-1 break-words whitespace-pre-line">{r.note}</div>}
+              <div className="text-xs text-zinc-400 mt-1">{new Date(r.created_at).toLocaleString('vi-VN')} · {r.is_public ? (r.hidden ? 'Công khai (đang ẩn)' : 'Công khai') : 'Riêng tư'}</div>
+            </div>
+            {r.sound_id !== FEEDBACK_ID && <a href={'#/s/' + encodeURIComponent(r.sound_id)} className="btn-soft !h-9 !px-3 text-sm shrink-0">Mở sound</a>}
+            {r.is_public && <IconBtn label={r.hidden ? 'Hiện lại trên trang Cộng đồng' : 'Ẩn khỏi trang Cộng đồng'} onClick={() => hide(r)}>{r.hidden ? <Eye size={16} /> : <EyeOff size={16} />}</IconBtn>}
+            {!r.done && <button type="button" onClick={() => done(r)} className="btn-soft !h-9 !px-3 text-sm shrink-0"><Check size={16} />Xong</button>}
           </div>
-          {r.sound_id !== FEEDBACK_ID && <a href={'#/s/' + encodeURIComponent(r.sound_id)} className="btn-soft !h-9 !px-3 text-sm shrink-0">Mở sound</a>}
-          <button type="button" onClick={() => done(r)} className="btn-primary !h-9 !px-3 text-sm shrink-0"><Check size={16} />Xong</button>
+          {r.reply && <div className="mt-3 rounded-xl bg-zinc-100 dark:bg-white/5 p-3 text-[13px]"><b>Đã trả lời:</b> <span className="whitespace-pre-line">{r.reply}</span></div>}
+          <div className="mt-3 flex gap-2">
+            <textarea value={draft[r.id] || ''} onChange={(e) => setDraft(d => ({ ...d, [r.id]: e.target.value }))} rows={1} maxLength={1000}
+              placeholder={r.reply ? 'Sửa câu trả lời…' : 'Trả lời người gửi (hiện ở trang Cộng đồng)…'} className="input !h-auto py-2 text-sm resize-y flex-1" />
+            <button type="button" disabled={!(draft[r.id] || '').trim()} onClick={() => reply(r)} className="btn-primary !h-9 !px-3 text-sm shrink-0 self-start disabled:opacity-50"><MessageCircle size={16} />Trả lời</button>
+          </div>
         </div>
       ))}
+      </div>
     </div>
   );
 }
@@ -1978,6 +2007,7 @@ function SettingsModal({ onClose, onSave }) {
 /* ============ Tài khoản (Supabase) ============
    Chỉ bật khi config.js có supabaseUrl + supabaseKey. Thư viện Supabase chỉ tải khi bật. */
 const SUPA_SRC = 'https://esm.sh/@supabase/supabase-js@2.120.0';
+const newUuid = () => { try { return crypto.randomUUID(); } catch (e) { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }); } };
 const Cloud = {
   sb: null, user: null, ready: false, subs: new Set(), _init: null, _played: new Map(),
   get enabled() { const c = cfg(); return !!(c.supabaseUrl && c.supabaseKey); },
@@ -2025,10 +2055,20 @@ const Cloud = {
   async top(days = 7) { const sb = await this.init(); if (!sb) return []; const { data } = await sb.rpc('top_sounds', { days, lim: 96 }); return data || []; },
   async alsoLiked(ids) { const sb = await this.init(); if (!sb || !ids.length) return []; const { data } = await sb.rpc('also_liked', { ids: ids.slice(0, 30), lim: 40 }); return data || []; },
   // báo sound lỗi
-  async report(it, reasons, note) { const sb = await this.init(); if (!sb) throw new Error('off'); const { error } = await sb.from('reports').insert({ sound_id: it.id, sound_name: it.name, reasons, note: note || null }); if (error) throw error; },
+  async report(it, reasons, note, isPublic = false) {
+    const sb = await this.init(); if (!sb) throw new Error('off');
+    const token = newUuid();
+    const { error } = await sb.from('reports').insert({ sound_id: it.id, sound_name: it.name, reasons, note: note || null, token, is_public: !!isPublic }); if (error) throw error;
+    store.set('sg-fb-tokens', [token, ...store.get('sg-fb-tokens', [])].slice(0, 200));
+  },
+  async myReports() { const sb = await this.init(); if (!sb) return []; const t = store.get('sg-fb-tokens', []); if (!t.length && !this.user) return []; const { data, error } = await sb.rpc('my_reports', { tokens: t }); if (error) throw error; return data || []; },
+  async community() { const sb = await this.init(); if (!sb) throw new Error('off'); const { data, error } = await sb.rpc('community_reports', { lim: 200 }); if (error) throw error; return data || []; },
+  async vote(rid, on) { const sb = await this.init(); if (!sb) throw new Error('off'); let v = store.get('sg-voter', null); if (!v) { v = newUuid(); store.set('sg-voter', v); } const { data, error } = await sb.rpc('vote_report', { rid, voter: v, on_: on }); if (error) throw error; return data; },
+  async replyReport(id, reply) { const { error } = await this.sb.from('reports').update({ reply: reply || null, replied_at: reply ? new Date().toISOString() : null, done: true }).eq('id', id); if (error) throw error; },
+  async hideReport(id, hidden) { const { error } = await this.sb.from('reports').update({ hidden }).eq('id', id); if (error) throw error; },
   async isOwner() { if (!this.sb || !this.user) return false; const { data } = await this.sb.rpc('is_owner'); return !!data; },
   async isAdmin() { if (!this.sb || !this.user) return false; const { data } = await this.sb.rpc('is_admin'); return !!data; },
-  async listReports() { const { data, error } = await this.sb.from('reports').select('*').eq('done', false).order('created_at', { ascending: false }).limit(200); if (error) throw error; return data || []; },
+  async listReports(done = false) { const { data, error } = await this.sb.from('reports').select('*').eq('done', done).order('created_at', { ascending: false }).limit(200); if (error) throw error; return data || []; },
   async doneReport(id) { const { error } = await this.sb.from('reports').update({ done: true }).eq('id', id); if (error) throw error; },
   // mp3 của tôi
   async listMine() {
@@ -2312,28 +2352,100 @@ function SeasonBand({ id, all, favs, onFav, notify, fxOn, setFxOn }) {
 const FEEDBACK_ID = 'gop-y';
 const FEEDBACK_REASONS = ['Web bị lỗi', 'Xin thêm sound', 'Gợi ý tính năng', 'Báo bản quyền / xin gỡ', 'Khác'];
 function FeedbackModal({ onClose, notify }) {
-  const [picked, setPicked] = useState([]), [note, setNote] = useState(''), [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState([]), [note, setNote] = useState(''), [busy, setBusy] = useState(false), [pub, setPub] = useState(true);
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const ok = picked.length > 0 && note.trim().length >= 3;
   const send = async () => {
     setBusy(true);
-    try { await Cloud.report({ id: FEEDBACK_ID, name: 'Góp ý chung' }, picked, note.trim().slice(0, 500)); notify('Đã gửi, cảm ơn bạn nha!'); onClose(); }
+    try { await Cloud.report({ id: FEEDBACK_ID, name: 'Góp ý chung' }, picked, note.trim().slice(0, 500), pub); notify('Đã gửi! Phản hồi sẽ hiện ở trang Cộng đồng'); onClose(); if (location.hash === '#/community') window.dispatchEvent(new Event('sg-community')); }
     catch (e) { setBusy(false); notify('Gửi chưa được, thử lại sau nhé'); }
   };
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label="Góp ý / báo lỗi" className="w-full sm:max-w-md bg-white dark:bg-[#1a1c22] rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}>
         <div className="flex items-center justify-between mb-1"><h2 className="text-xl font-bold">Góp ý / báo lỗi</h2><IconBtn label="Đóng" onClick={onClose}><X size={20} /></IconBtn></div>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-5 leading-relaxed">Lỗi ở một sound cụ thể thì mở trang sound đó và bấm <b>Báo sound lỗi</b> sẽ nhanh hơn.</p>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-5 leading-relaxed">Lỗi ở một sound cụ thể thì mở trang sound đó và bấm <b>Báo sound lỗi</b> sẽ nhanh hơn. Góp ý của bạn và phản hồi của admin xem ở trang <a href="#/community" onClick={onClose} className="underline underline-offset-2">Cộng đồng</a>.</p>
         <div className="grid grid-cols-2 gap-2 mb-4">
           {FEEDBACK_REASONS.map(r => { const on = picked.includes(r); return (
             <button key={r} type="button" aria-pressed={on} onClick={() => setPicked(p => on ? p.filter(x => x !== r) : [...p, r])}
               className={`text-left text-sm px-3 py-2.5 rounded-xl border transition ${on ? 'border-brand bg-red-50 dark:bg-red-500/10 font-semibold' : 'border-zinc-200 dark:border-white/10'}`}>{r}</button>); })}
         </div>
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={4} placeholder="Bạn muốn nói gì với SGFinder? Muốn được trả lời thì để lại email hoặc Facebook." className="input !h-auto py-3 mb-5 resize-none" aria-label="Nội dung góp ý" />
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={4} placeholder="Bạn muốn nói gì với SGFinder?" className="input !h-auto py-3 mb-4 resize-none" aria-label="Nội dung góp ý" />
+        <PublicToggle value={pub} onChange={setPub} />
         <button type="button" disabled={!ok || busy} onClick={send} className="btn-primary w-full justify-center disabled:opacity-50">{busy ? 'Đang gửi…' : 'Gửi góp ý'}</button>
       </div>
     </div>, document.body);
+}
+
+/* ============ Trang Cộng đồng: góp ý công khai + phản hồi của admin ============ */
+const fmtWhen = (t) => { try { return new Date(t).toLocaleString(LANG === 'en' ? 'en-US' : 'vi-VN', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric', year: 'numeric' }); } catch (e) { return ''; } };
+function PostCard({ r, mine, voted, onVote }) {
+  const general = r.sound_id === FEEDBACK_ID;
+  return (
+    <article className="rounded-2xl border border-zinc-200 dark:border-white/10 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-zinc-500 dark:text-zinc-400 mb-2">
+        <span className={`px-2 py-0.5 rounded-full font-semibold ${r.done ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/15 text-amber-700 dark:text-amber-400'}`}>{r.done ? 'Đã xử lý' : 'Đang chờ'}</span>
+        {mine && <span className="px-2 py-0.5 rounded-full font-semibold bg-brand/15 text-brand">Của bạn</span>}
+        {mine && r.is_public === false && <span className="inline-flex items-center gap-1"><EyeOff size={13} />Chỉ mình bạn thấy</span>}
+        <span translate="no">{fmtWhen(r.created_at)}</span>
+      </div>
+      <h3 className="font-bold leading-snug">
+        {general ? (r.reasons || []).join(' · ') || 'Góp ý'
+          : <>Báo lỗi sound: <a href={'#/s/' + encodeURIComponent(r.sound_id)} className="underline underline-offset-2" translate="no">{r.sound_name || r.sound_id}</a></>}
+      </h3>
+      {!general && (r.reasons || []).length > 0 && <div className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-1">{r.reasons.join(' · ')}</div>}
+      {r.note && <p className="text-[15px] leading-relaxed mt-2 whitespace-pre-line break-words" translate="no">{r.note}</p>}
+      {r.reply && (
+        <div className="mt-4 rounded-xl bg-zinc-100 dark:bg-white/5 p-3.5">
+          <div className="flex items-center gap-2 text-[13px] font-bold mb-1"><img src="favicon.svg" alt="" width="18" height="18" className="w-[18px] h-[18px]" />SGFinder trả lời<span className="font-normal text-zinc-500 dark:text-zinc-400" translate="no">{r.replied_at ? '· ' + fmtWhen(r.replied_at) : ''}</span></div>
+          <p className="text-[15px] leading-relaxed whitespace-pre-line break-words" translate="no">{r.reply}</p>
+        </div>
+      )}
+      {onVote && (
+        <div className="mt-3">
+          <button type="button" onClick={onVote} aria-pressed={voted} className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] font-semibold border transition ${voted ? 'border-brand text-brand bg-brand/10' : 'border-zinc-200 dark:border-white/10 hover:border-zinc-400'}`}>
+            <ThumbsUp size={14} />Mình cũng muốn{r.votes > 0 ? ' · ' + r.votes : ''}
+          </button>
+        </div>
+      )}
+    </article>
+  );
+}
+function CommunityPage({ onFeedback, notify }) {
+  const [tab, setTab] = useState('new');
+  const [pub, setPub] = useState(null), [mine, setMine] = useState([]), [err, setErr] = useState('');
+  const [voted, setVoted] = useState(() => new Set(store.get('sg-voted', [])));
+  const load = useCallback(() => {
+    Cloud.community().then(setPub, () => { setPub([]); setErr('Chưa tải được trang Cộng đồng, thử lại sau nhé'); });
+    Cloud.myReports().then(setMine, () => {});
+  }, []);
+  useEffect(() => { load(); const f = () => load(); window.addEventListener('sg-community', f); return () => window.removeEventListener('sg-community', f); }, [load]);
+  const mineIds = useMemo(() => new Set(mine.map(r => r.id)), [mine]);
+  const unseen = mine.some(r => r.replied_at && r.replied_at > store.get('sg-fb-seen', ''));
+  useEffect(() => { if (tab === 'mine' && mine.length) store.set('sg-fb-seen', new Date().toISOString()); }, [tab, mine]);
+  const vote = async (r) => {
+    const on = !voted.has(r.id);
+    const nv = new Set(voted); on ? nv.add(r.id) : nv.delete(r.id); setVoted(nv); store.set('sg-voted', [...nv].slice(-500));
+    setPub(l => l.map(x => x.id === r.id ? { ...x, votes: Math.max(0, (+x.votes || 0) + (on ? 1 : -1)) } : x));
+    try { const n = await Cloud.vote(r.id, on); if (n != null) setPub(l => l.map(x => x.id === r.id ? { ...x, votes: n } : x)); } catch (e) { notify('Chưa ghi nhận được, thử lại sau nhé'); }
+  };
+  if (!Cloud.enabled) return <Empty title="Trang Cộng đồng chưa bật" />;
+  const list = tab === 'mine' ? mine
+    : tab === 'top' ? (pub || []).slice().sort((a, b) => (+b.votes || 0) - (+a.votes || 0) || (a.created_at < b.created_at ? 1 : -1))
+    : tab === 'replied' ? (pub || []).filter(r => r.reply) : (pub || []);
+  const tabs = [['new', 'Mới nhất'], ['top', 'Nhiều người muốn'], ['replied', 'Đã phản hồi'], ['mine', unseen ? 'Của bạn •' : 'Của bạn']];
+  return (
+    <div className="max-w-3xl">
+      <PageTitle title="Cộng đồng" sub="Góp ý, xin thêm sound, báo lỗi và phản hồi từ đội SGFinder. Thấy góp ý hay thì bấm “Mình cũng muốn” để admin ưu tiên làm."
+        right={<button type="button" onClick={onFeedback} className="btn-primary shrink-0"><MessageCircle size={17} />Gửi góp ý</button>} />
+      <div className="mb-6"><Chips items={tabs} value={tab} onChange={setTab} /></div>
+      {err && tab !== 'mine' ? <Empty title={err} />
+        : !pub ? <Loading />
+        : !list.length ? <Empty title={tab === 'mine' ? 'Bạn chưa gửi góp ý nào' : 'Chưa có góp ý nào'} sub={tab === 'mine' ? 'Góp ý bạn gửi từ trình duyệt này (hoặc khi đã đăng nhập) sẽ hiện ở đây.' : 'Hãy là người đầu tiên góp ý nhé.'}
+            action={<button type="button" onClick={onFeedback} className="btn-soft">Gửi góp ý</button>} />
+        : <div className="space-y-3">{list.map(r => <PostCard key={r.id} r={r} mine={mineIds.has(r.id)} voted={voted.has(r.id)} onVote={tab === 'mine' ? null : () => vote(r)} />)}</div>}
+    </div>
+  );
 }
 
 const INFO_VIEWS = ['about', 'credits', 'privacy'];
@@ -2439,8 +2551,8 @@ function SiteFooter({ onFeedback }) {
           <p className="text-[14px] text-zinc-600 dark:text-zinc-400 leading-relaxed">Nơi tìm Sound Meme, GIF và nhạc nền cho những ai đam mê làm Video. Bấm là nghe, tải về dùng ngay.</p>
           <p className="text-[13px] text-zinc-500 mt-3">Tiến và Minto làm và vận hành. <a href="#/about" className="underline underline-offset-2">Xem thêm</a></p>
         </div>
-        {col('KHÁM PHÁ', NAV.map(n => [n.label, '#/' + n.id]))}
-        {col('CỘNG ĐỒNG', [['Góp ý / báo lỗi', null, onFeedback], ['Cách báo sound lỗi', '#/about']])}
+        {col('KHÁM PHÁ', NAV.filter(n => n.id !== 'community').map(n => [n.label, '#/' + n.id]))}
+        {col('CỘNG ĐỒNG', [['Trang cộng đồng', '#/community'], ['Góp ý / báo lỗi', null, onFeedback], ['Cách báo sound lỗi', '#/about']])}
         {col('THÔNG TIN', [['Giới thiệu', '#/about'], ['Nguồn & ghi công', '#/credits'], ['Quyền riêng tư', '#/privacy']])}
       </div>
       <div className="max-w-[1080px] mx-auto px-4 pb-10 text-xs text-zinc-400">© {new Date().getFullYear()} SGFinder · Sound, GIF và nhạc thuộc bản quyền của người tạo, xem <a href="#/credits" className="underline">Nguồn & ghi công</a>.</div>
@@ -2464,6 +2576,24 @@ function pickDaily(list, season, d = new Date()) {
 /* ============ Bảng "Có gì mới" ============
    Đọc data/updates.json (mới nhất ở đầu). Hiện một lần cho người quay lại web khi có bản cập nhật họ chưa xem;
    xem xong lưu id vào sg-seen-update. Khách mới thì đánh dấu đã xem luôn, không hiện. */
+/* Có admin trả lời góp ý mà người này chưa xem: báo một lần khi mở web. */
+function ReplyWatcher({ notify }) {
+  useEffect(() => {
+    if (!Cloud.enabled || !store.get('sg-fb-tokens', []).length) return;
+    const t = setTimeout(() => {
+      Cloud.myReports().then(l => {
+        const seen = store.get('sg-fb-seen', '');
+        const fresh = l.filter(r => r.replied_at && r.replied_at > seen && r.replied_at > store.get('sg-fb-told', ''));
+        if (!fresh.length) return;
+        store.set('sg-fb-told', fresh.map(r => r.replied_at).sort().pop());
+        notify('SGFinder đã trả lời góp ý của bạn, xem ở trang Cộng đồng → Của bạn');
+      }, () => {});
+    }, 4000);
+    return () => clearTimeout(t);
+  }, []);
+  return null;
+}
+
 function WhatsNew({ onGo }) {
   const [list, setList] = useState(null);
   useEffect(() => {
@@ -2718,6 +2848,7 @@ function App() {
   else if (view === 'meme') content = <MemeView q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} />;
   else if (view === 'gif') content = <GifView q={q} favs={favs} onFav={toggleFav} notify={notify} openSettings={() => setShowSettings(true)} keysVer={keysVer} key={'g' + keysVer} />;
   else if (view === 'admin') content = <AdminView notify={notify} />;
+  else if (view === 'community') content = <CommunityPage onFeedback={() => setFeedback(true)} notify={notify} />;
   else if (INFO_VIEWS.includes(view)) content = <InfoPage kind={view} onFeedback={() => setFeedback(true)} />;
   else if (view === 'bgm') content = <BgmView q={q} notify={notify} items={BGM} curId={curId} playing={playing} onPlay={toggleTrack} onDownload={downloadBgm} busyId={busyId} />;
   else {
@@ -2794,6 +2925,7 @@ function App() {
       <SiteFooter onFeedback={() => setFeedback(true)} />
       {feedback && <FeedbackModal onClose={() => setFeedback(false)} notify={notify} />}
       <WhatsNew onGo={(h) => { location.hash = h; window.scrollTo(0, 0); }} />
+      <ReplyWatcher notify={notify} />
       </LayoutCtx.Provider>
 
 

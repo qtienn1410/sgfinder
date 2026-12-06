@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-06",
+  "date": "2026-12-06",
+  "title": "Trang Cộng đồng",
+  "title_en": "Community page",
+  "items": [
+   {
+    "text": "Góp ý, xin sound, báo lỗi giờ hiện công khai ở trang Cộng đồng, kèm câu trả lời của đội SGFinder. Thấy góp ý hay thì bấm “Mình cũng muốn” để tụi mình ưu tiên làm.",
+    "text_en": "Feedback, sound requests and bug reports now appear on the Community page with replies from the SGFinder team. Like an idea? Hit “Me too”.",
+    "go": "#/community"
+   },
+   {
+    "text": "Góp ý bạn gửi và câu trả lời của admin xem lại được ở mục Của bạn.",
+    "text_en": "See your own feedback and our replies under Yours."
+   }
+  ]
+ },
+ {
   "id": "2026-12-05-2",
   "date": "2026-12-05",
   "title": "Mục mới: Font chữ",
