@@ -1503,12 +1503,40 @@ const BGM_MOODS = [['Chill', 'chill'], ['Tin tức', 'news'], ['Tin nóng', 'bre
 function useHomeMusic() {
   const [st, set] = useState({ items: [], ready: false });
   useEffect(() => {
-    getJSON('music/index.json').then(list => set({ ready: true, items: (list || []).filter(x => x && x.file).map(x => ({
-      id: 'mu-' + x.file, name: x.name || prettyName(x.file), artist: x.artist || '', url: 'music/' + encodeURIComponent(x.file), src: 'home',
-      source: x.by ? 'Hay dùng bởi ' + x.by : '', tags: x.tags || [], lic: '', _h: norm([x.name, x.artist, x.by, ...(x.tags || [])].join(' ')) })) }))
+    getJSON('music/index.json').then(list => set({ ready: true, items: (list || []).filter(x => x && (x.file || x.yt)).map(x => ({
+      id: 'mu-' + (x.file || x.yt), name: x.name || prettyName(x.file || ''), artist: x.artist || '', url: x.file ? 'music/' + encodeURIComponent(x.file) : '', yt: x.yt || '', src: 'home',
+      group: x.group || '', source: x.by ? 'Hay dùng bởi ' + x.by : '', tags: x.tags || [], lic: '', _h: norm([x.name, x.artist, x.by, x.group, ...(x.tags || [])].join(' ')) })) }))
       .catch(() => set({ items: [], ready: true }));
   }, []);
   return st;
+}
+
+/* Bài chỉ có link YouTube (chưa có file): nghe bằng trình phát YouTube nhúng, copy tên để tìm trong CapCut. */
+function LinkTrackRow({ it, n, open, onToggle, notify }) {
+  return (
+    <div className={`border-b border-zinc-200/70 dark:border-white/10 ${open ? 'pb-3' : ''}`}>
+      <div className="flex items-center gap-3 py-3">
+        <button type="button" onClick={onToggle} aria-label={(open ? 'Đóng ' : 'Nghe ') + it.name}
+          className={`shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition ${open ? 'bg-brand text-white' : 'bg-zinc-100 dark:bg-white/10'}`}>
+          {open ? <X size={18} /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
+        </button>
+        <span className="w-6 shrink-0 text-right text-sm tabular-nums text-zinc-400">{n}</span>
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold truncate" translate="no">{it.name}</div>
+          <div className="text-[12.5px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">{[it.artist, it.source].filter(Boolean).join(' · ')}</div>
+        </div>
+        <div className="flex items-center shrink-0 -mr-2">
+          <IconBtn label="Copy tên bài (dán vào ô tìm nhạc CapCut)" onClick={() => copyText(it.name, notify, 'Đã copy tên bài, dán vào ô tìm nhạc nhé')}><Copy size={17} /></IconBtn>
+          <IconBtn label="Mở trên YouTube" onClick={() => window.open('https://www.youtube.com/watch?v=' + it.yt, '_blank', 'noopener')}><ExternalLink size={17} /></IconBtn>
+        </div>
+      </div>
+      {open && (
+        <div className="rounded-xl overflow-hidden bg-black aspect-video max-w-xl">
+          <iframe src={`https://www.youtube-nocookie.com/embed/${it.yt}?autoplay=1&rel=0`} title={it.name} className="w-full h-full" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+        </div>
+      )}
+    </div>
+  );
 }
 
 function BgmView({ notify, q = '' }) {
@@ -1517,6 +1545,8 @@ function BgmView({ notify, q = '' }) {
   const tab = pick === 'pop' || pick === 'cc' ? pick : (pop.items.length ? 'pop' : 'cc');
   const setTab = (v) => { setPick(v); store.set('sg-bgmtab', v); };
   const [ptag, setPtag] = useState('');
+  const [pgroup, setPgroup] = useState('');
+  const [openYt, setOpenYt] = useState('');
   const [mood, setMood] = useState(BGM_MOODS[0][1]);
   const [len, setLen] = useState('');
   const [dq, setDq] = useState(q.trim());
@@ -1526,17 +1556,24 @@ function BgmView({ notify, q = '' }) {
   const hitW = (txt) => { const h = norm(txt); return ws.every(w => h.includes(w)); };
   const chips = <div className="mb-8"><Chips items={[['pop', 'Nhạc hay dùng'], ['cc', 'Nhạc có giấy phép']]} value={tab} onChange={setTab} /></div>;
   if (tab === 'pop') {
-    const tags = [...new Set(pop.items.flatMap(x => x.tags))].slice(0, 20);
-    const list = pop.items.filter(x => ws.every(w => x._h.includes(w)) && (!ptag || x.tags.includes(ptag)));
+    const groups = [...new Set(pop.items.map(x => x.group).filter(Boolean))];
+    const inGroup = pop.items.filter(x => !pgroup || x.group === pgroup);
+    const tags = [...new Set(inGroup.flatMap(x => x.tags))].filter(t => !groups.some(g => norm(g) === norm(t))).slice(0, 20);
+    const list = inGroup.filter(x => ws.every(w => x._h.includes(w)) && (!ptag || x.tags.includes(ptag)));
     return (
       <div>
         <PageTitle title={dq ? `Nhạc cho “${dq}”` : 'Nhạc nền'} sub="Những bài nhạc nền mà các YouTuber, TikToker và trang tin hay dùng, do SGFinder tìm và gom lại." />
         {chips}
-        {tags.length > 1 && !dq && <div className="-mt-4 mb-6"><Chips items={[['', 'Tất cả'], ...tags.map(t => [t, t])]} value={ptag} onChange={setPtag} /></div>}
+        {groups.length > 0 && !dq && <div className="-mt-4 mb-4"><Chips items={[['', 'Tất cả'], ...groups.map(g => [g, g])]} value={pgroup} onChange={(v) => { setPgroup(v); setPtag(''); }} /></div>}
+        {tags.length > 1 && !dq && <div className="mb-6"><Chips items={[['', 'Mọi tâm trạng'], ...tags.map(t => [t, t])]} value={ptag} onChange={setPtag} /></div>}
         {!pop.ready ? <Loading /> : !list.length
           ? <Empty title={pop.items.length ? 'Không có bài nào khớp' : 'Sắp có nhạc ở đây'} sub={pop.items.length ? 'Thử từ khoá khác nhé.' : 'Tụi mình đang gom những bài nhạc nền các creator hay dùng. Trong lúc chờ, xem mục Nhạc có giấy phép nhé.'}
               action={!pop.items.length && <button type="button" onClick={() => setTab('cc')} className="btn-soft">Xem Nhạc có giấy phép</button>} />
-          : <div className="slist">{list.map(it => <TrackRow key={it.id} it={it} notify={notify} />)}</div>}
+          : (<>
+            {list.some(x => !x.url) && <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mb-4">Bài có biểu tượng ▶ nghe ngay trên web qua YouTube. Bấm nút copy để lấy tên bài, dán vào ô tìm nhạc của CapCut hoặc TikTok là ra.</p>}
+            <div className="slist">{list.map((it, i) => it.url ? <TrackRow key={it.id} it={it} notify={notify} />
+              : <LinkTrackRow key={it.id} it={it} n={i + 1} open={openYt === it.id} onToggle={() => setOpenYt(o => o === it.id ? '' : it.id)} notify={notify} />)}</div>
+          </>)}
       </div>
     );
   }
@@ -1821,15 +1858,15 @@ function AdminPanel({ gh, who, onLogout, notify }) {
     await gh.put('sounds/index.json', b64utf8(JSON.stringify(sounds.data.map(y => y.file === x.file ? { ...y, name: n.trim() } : y), null, 1)), 'Đổi tên sound: ' + n.trim(), sounds.sha);
   }); };
   const removeGif = (x) => { if (!confirm(`Xoá hẳn "${x.name}" khỏi kho? Không hoàn tác được.`)) return; run('Đang xoá…', async () => {
-    const sha = await gh.sha(dir + '/' + x.file); if (sha) await gh.del(dir + '/' + x.file, sha, 'Xoá ' + what + ': ' + x.name);
+    const sha = x.file ? await gh.sha(dir + '/' + x.file) : null; if (sha) await gh.del(dir + '/' + x.file, sha, 'Xoá ' + what + ': ' + x.name);
     const meta = { ...gifs.meta.data }; delete meta[x.file];
     await gh.put(dir + '/meta.json', b64utf8(JSON.stringify(meta, null, 1)), 'Cập nhật thông tin ' + what, gifs.meta.sha);
-    await gh.put(dir + '/index.json', b64utf8(JSON.stringify(gifs.index.data.filter(y => y.file !== x.file), null, 1)), 'Cập nhật danh sách ' + what, gifs.index.sha);
+    await gh.put(dir + '/index.json', b64utf8(JSON.stringify(gifs.index.data.filter(y => (y.file || y.yt) !== (x.file || x.yt)), null, 1)), 'Cập nhật danh sách ' + what, gifs.index.sha);
   }); };
   const renameGif = (x) => { const n = prompt(isMusic ? 'Tên mới cho bài nhạc:' : isMeme ? 'Tên mới cho ảnh meme:' : 'Tên mới cho GIF:', x.name); if (!n || n.trim() === x.name) return; run('Đang đổi tên…', async () => {
     const meta = { ...gifs.meta.data, [x.file]: { ...(gifs.meta.data[x.file] || {}), name: n.trim() } };
     await gh.put(dir + '/meta.json', b64utf8(JSON.stringify(meta, null, 1)), 'Đổi tên ' + what + ': ' + n.trim(), gifs.meta.sha);
-    await gh.put(dir + '/index.json', b64utf8(JSON.stringify(gifs.index.data.map(y => y.file === x.file ? { ...y, name: n.trim() } : y), null, 1)), 'Cập nhật danh sách ' + what, gifs.index.sha);
+    await gh.put(dir + '/index.json', b64utf8(JSON.stringify(gifs.index.data.map(y => (y.file || y.yt) === (x.file || x.yt) ? { ...y, name: n.trim() } : y), null, 1)), 'Cập nhật danh sách ' + what, gifs.index.sha);
   }); };
 
   const [f, setF] = useState(''); const [lim, setLim] = useState(100);
@@ -1874,10 +1911,10 @@ function AdminPanel({ gh, who, onLogout, notify }) {
       {!rows ? <Loading /> : !rows.length ? <p className="text-sm text-zinc-500">Chưa có gì.</p> : (
         <div className="divide-y divide-zinc-200/70 dark:divide-white/10">
           {rows.slice(0, lim).map(x => (
-            <div key={x.file} className="flex items-center gap-3 py-3">
+            <div key={x.file || x.yt} className="flex items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
                 <div className="font-semibold truncate">{x.name}</div>
-                <div className="text-[12.5px] text-zinc-400 truncate">{x.file}{x.cat ? ' · ' + x.cat : ''}{x.artist ? ' · ' + x.artist : ''}{x.by ? ' · hay dùng bởi ' + x.by : ''}</div>
+                <div className="text-[12.5px] text-zinc-400 truncate">{x.file || (x.yt ? 'YouTube: ' + x.yt : '')}{x.group ? ' · ' + x.group : ''}{x.cat ? ' · ' + x.cat : ''}{x.artist ? ' · ' + x.artist : ''}{x.by ? ' · hay dùng bởi ' + x.by : ''}</div>
               </div>
               <IconBtn label="Đổi tên" onClick={() => isSound ? renameSound(x) : renameGif(x)}><Pencil size={16} /></IconBtn>
               <IconBtn label="Xoá" onClick={() => isSound ? removeSound(x) : removeGif(x)}><Trash2 size={16} /></IconBtn>
