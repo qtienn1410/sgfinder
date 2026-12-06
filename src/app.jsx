@@ -2396,7 +2396,37 @@ function FeedbackModal({ onClose, notify }) {
 
 /* ============ Trang Cộng đồng: góp ý công khai + phản hồi của admin ============ */
 const fmtWhen = (t) => { try { return new Date(t).toLocaleString(LANG === 'en' ? 'en-US' : 'vi-VN', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric', year: 'numeric' }); } catch (e) { return ''; } };
-function PostCard({ r, mine, voted, onVote }) {
+function AdminReplyBox({ r, onSaved, notify }) {
+  const [t, setT] = useState(r.reply || ''), [busy, setBusy] = useState(false), [open, setOpen] = useState(!r.reply);
+  const save = async (done) => {
+    setBusy(true);
+    try {
+      if (t.trim()) await Cloud.replyReport(r.id, t.trim().slice(0, 1000)); else if (done) await Cloud.doneReport(r.id);
+      notify(t.trim() ? 'Đã gửi trả lời' : 'Đã đánh dấu xử lý xong'); setOpen(false); onSaved();
+    } catch (e) { notify('Chưa lưu được, thử lại nhé'); }
+    setBusy(false);
+  };
+  const hide = () => Cloud.hideReport(r.id, true).then(() => { notify('Đã ẩn khỏi trang Cộng đồng'); onSaved(); }, () => notify('Chưa ẩn được'));
+  if (!open) return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      <button type="button" onClick={() => setOpen(true)} className="btn-soft !h-8 !px-3 text-[13px]"><Pencil size={14} />Sửa trả lời</button>
+      <button type="button" onClick={hide} className="btn-soft !h-8 !px-3 text-[13px]"><EyeOff size={14} />Ẩn bài</button>
+    </div>
+  );
+  return (
+    <div className="mt-4 rounded-xl border border-dashed border-brand/50 p-3">
+      <div className="text-[12.5px] font-bold text-brand mb-2">Admin trả lời</div>
+      <textarea value={t} onChange={(e) => setT(e.target.value)} rows={3} maxLength={1000} placeholder="Viết câu trả lời, mọi người sẽ thấy ngay dưới góp ý này…" className="input !h-auto py-2.5 text-sm resize-y mb-2" />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy || !t.trim()} onClick={() => save(true)} className="btn-primary !h-9 !px-3 text-sm disabled:opacity-50"><MessageCircle size={16} />{busy ? 'Đang gửi…' : 'Gửi trả lời'}</button>
+        {!r.done && <button type="button" disabled={busy} onClick={() => { setT(''); Cloud.doneReport(r.id).then(() => { notify('Đã đánh dấu xử lý xong'); onSaved(); }, () => notify('Chưa lưu được')); }} className="btn-soft !h-9 !px-3 text-sm"><Check size={16} />Xong, không trả lời</button>}
+        {r.reply && <button type="button" onClick={() => { setT(r.reply); setOpen(false); }} className="btn-soft !h-9 !px-3 text-sm">Huỷ</button>}
+        <button type="button" onClick={hide} className="btn-soft !h-9 !px-3 text-sm"><EyeOff size={16} />Ẩn bài</button>
+      </div>
+    </div>
+  );
+}
+function PostCard({ r, mine, voted, onVote, admin }) {
   const general = r.sound_id === FEEDBACK_ID;
   return (
     <article className="rounded-2xl border border-zinc-200 dark:border-white/10 p-4 sm:p-5">
@@ -2419,6 +2449,7 @@ function PostCard({ r, mine, voted, onVote }) {
           <p className="text-[15px] leading-relaxed whitespace-pre-line break-words" translate="no">{r.reply}</p>
         </div>
       )}
+      {admin}
       {onVote && (
         <div className="mt-3">
           <button type="button" onClick={onVote} aria-pressed={voted} className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] font-semibold border transition ${voted ? 'border-brand text-brand bg-brand/10' : 'border-zinc-200 dark:border-white/10 hover:border-zinc-400'}`}>
@@ -2433,6 +2464,8 @@ function CommunityPage({ onFeedback, notify }) {
   const [tab, setTab] = useState('new');
   const [pub, setPub] = useState(null), [mine, setMine] = useState([]), [err, setErr] = useState('');
   const [voted, setVoted] = useState(() => new Set(store.get('sg-voted', [])));
+  const cloud = useCloud(); const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => { if (cloud.user) Cloud.isAdmin().then(setIsAdmin, () => setIsAdmin(false)); else setIsAdmin(false); }, [cloud.user && cloud.user.id]);
   const load = useCallback(() => {
     Cloud.community().then(setPub, () => { setPub([]); setErr('Chưa tải được trang Cộng đồng, thử lại sau nhé'); });
     Cloud.myReports().then(setMine, () => {});
@@ -2461,7 +2494,8 @@ function CommunityPage({ onFeedback, notify }) {
         : !pub ? <Loading />
         : !list.length ? <Empty title={tab === 'mine' ? 'Bạn chưa gửi góp ý nào' : 'Chưa có góp ý nào'} sub={tab === 'mine' ? 'Góp ý bạn gửi từ trình duyệt này (hoặc khi đã đăng nhập) sẽ hiện ở đây.' : 'Hãy là người đầu tiên góp ý nhé.'}
             action={<button type="button" onClick={onFeedback} className="btn-soft">Gửi góp ý</button>} />
-        : <div className="space-y-3">{list.map(r => <PostCard key={r.id} r={r} mine={mineIds.has(r.id)} voted={voted.has(r.id)} onVote={tab === 'mine' ? null : () => vote(r)} />)}</div>}
+        : <div className="space-y-3">{list.map(r => <PostCard key={r.id} r={r} mine={mineIds.has(r.id)} voted={voted.has(r.id)} onVote={tab === 'mine' ? null : () => vote(r)}
+          admin={isAdmin && tab !== 'mine' ? <AdminReplyBox key={r.id + ':' + (r.replied_at || '')} r={r} onSaved={load} notify={notify} /> : null} />)}</div>}
     </div>
   );
 }
