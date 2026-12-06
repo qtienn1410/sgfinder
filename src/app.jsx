@@ -1549,11 +1549,11 @@ function BgmView({ notify, q = '' }) {
   const [pgroup, setPgroup] = useState('');
   const [openYt, setOpenYt] = useState('');
   const [plim, setPlim] = useState(50);
-  useEffect(() => setPlim(50), [pgroup, ptag, dq]);
   const [mood, setMood] = useState(BGM_MOODS[0][1]);
   const [len, setLen] = useState('');
   const [dq, setDq] = useState(q.trim());
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 450); return () => clearTimeout(t); }, [q]);
+  useEffect(() => setPlim(50), [pgroup, ptag, dq]);
   const ov = useOpenverse('music', dq || mood, len, tab === 'cc');
   const ws = norm(q).split(/\s+/).filter(Boolean);
   const hitW = (txt) => { const h = norm(txt); return ws.every(w => h.includes(w)); };
