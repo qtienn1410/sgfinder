@@ -827,12 +827,13 @@ function MoreButton({ shown, total, onMore }) {
   );
 }
 
-function Chips({ items, value, onChange }) {
+function Chips({ items, value, onChange, small = false, label = '' }) {
   return (
-    <div className="flex gap-2 scrollx -mx-4 px-4 pb-1 sm:flex-wrap sm:!overflow-visible sm:mx-0 sm:px-0">
-      {items.map(([v, label]) => (
+    <div className={`flex ${small ? 'gap-1.5 items-center' : 'gap-2'} scrollx -mx-4 px-4 pb-1 sm:flex-wrap sm:!overflow-visible sm:mx-0 sm:px-0`}>
+      {label && <span className="shrink-0 mr-1 text-[13px] font-medium text-zinc-400 dark:text-zinc-500">{label}</span>}
+      {items.map(([v, text]) => (
         <button key={v} type="button" onClick={() => onChange(v)} aria-pressed={value === v}
-          className={`chip ${value === v ? 'chip-on' : ''}`}>{label}</button>
+          className={`chip ${small ? 'chip-sm' : ''} ${value === v ? 'chip-on' : ''}`}>{text}</button>
       ))}
     </div>
   );
@@ -1621,7 +1622,7 @@ function BgmView({ notify, q = '' }) {
         </div>
         {chips}
         {groups.length > 0 && !dq && <div className="-mt-4 mb-4"><Chips items={groups.map(g => [g, g])} value={curGroup} onChange={(v) => { setPgroup(v); setPtag(''); }} /></div>}
-        {tags.length > 1 && !dq && <div className="mb-6"><Chips items={[['', 'Mọi tâm trạng'], ...tags.map(t => [t, t])]} value={ptag} onChange={setPtag} /></div>}
+        {tags.length > 1 && !dq && <div className="mb-6 pt-3 border-t border-zinc-200/70 dark:border-white/10"><Chips small label="Tâm trạng:" items={[['', 'Tất cả'], ...tags.map(t => [t, t])]} value={ptag} onChange={setPtag} /></div>}
         {!pop.ready ? <Loading /> : !list.length
           ? <Empty title={pop.items.length ? 'Không có bài nào khớp' : 'Sắp có nhạc ở đây'} sub={pop.items.length ? 'Thử từ khoá khác nhé.' : 'Tụi mình đang gom những bài nhạc nền các creator hay dùng. Trong lúc chờ, xem mục Nhạc có giấy phép nhé.'}
               action={!pop.items.length && <button type="button" onClick={() => setTab('cc')} className="btn-soft">Xem Nhạc có giấy phép</button>} />
