@@ -1622,7 +1622,12 @@ function BgmView({ notify, q = '' }) {
         </div>
         {chips}
         {groups.length > 0 && !dq && <div className="-mt-4 mb-4"><Chips items={groups.map(g => [g, g])} value={curGroup} onChange={(v) => { setPgroup(v); setPtag(''); }} /></div>}
-        {tags.length > 1 && !dq && <div className="mb-6 pt-3 border-t border-zinc-200/70 dark:border-white/10"><Chips small label="Tâm trạng:" items={[['', 'Tất cả'], ...tags.map(t => [t, t])]} value={ptag} onChange={setPtag} /></div>}
+        {tags.length > 1 && !dq && (
+          <div className="mb-6 overflow-hidden rounded-2xl bg-zinc-100/80 dark:bg-white/[.04] border border-zinc-200/70 dark:border-white/10 px-3 sm:px-4 py-3">
+            <div className="mb-2 text-[12.5px] font-medium text-zinc-500 dark:text-zinc-400">↳ {'Tâm trạng trong '}<b className="text-zinc-700 dark:text-zinc-200" translate="no">{curGroup}</b></div>
+            <Chips small items={[['', 'Tất cả'], ...tags.map(t => [t, t])]} value={ptag} onChange={setPtag} />
+          </div>
+        )}
         {!pop.ready ? <Loading /> : !list.length
           ? <Empty title={pop.items.length ? 'Không có bài nào khớp' : 'Sắp có nhạc ở đây'} sub={pop.items.length ? 'Thử từ khoá khác nhé.' : 'Tụi mình đang gom những bài nhạc nền các creator hay dùng. Trong lúc chờ, xem mục Nhạc có giấy phép nhé.'}
               action={!pop.items.length && <button type="button" onClick={() => setTab('cc')} className="btn-soft">Xem Nhạc có giấy phép</button>} />
