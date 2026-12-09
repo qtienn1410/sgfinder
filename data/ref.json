@@ -217,5 +217,67 @@
    }
   ],
   "sfx": []
+ },
+ {
+  "id": "do-mixi",
+  "name": "Độ Mixi",
+  "channel": "https://www.youtube.com/@MixiGaming3con",
+  "desc": "Streamer, YouTuber game nổi tiếng nhất Việt Nam (MixiGaming). Nhạc nền chủ yếu là lofi nhẹ nhàng lúc stream, nhạc vui nhộn cho video; hiệu ứng quen thuộc: âm báo donate, tiếng súng.",
+  "music": [
+   {
+    "yt": "b2IEBrb3xs4",
+    "name": "Nhạc nền livestream Độ Mixi (1 tiếng)",
+    "views": 144214,
+    "note": "Nhạc nền lúc livestream"
+   },
+   {
+    "yt": "cm7zhrZWqYk",
+    "name": "Nhạc stream lofi Độ Mixi (1 tiếng)",
+    "views": 57775,
+    "note": "Nhạc lofi lúc stream"
+   },
+   {
+    "yt": "66-4zezdU7E",
+    "name": "Nhạc đọc tâm thư #2",
+    "views": 12803,
+    "note": "Nhạc nền khi Độ Mixi đọc tâm thư"
+   },
+   {
+    "yt": "A170S9UE5cU",
+    "name": "Panic Attack",
+    "artist": "Tigerblood Jewel",
+    "views": 11574,
+    "note": "Nhạc ao làng hít đất"
+   },
+   {
+    "yt": "da19dos3kwc",
+    "name": "Nhạc donate Độ Mixi",
+    "views": 9301,
+    "note": "Âm báo khi có người donate trên stream (bản gốc, 19 giây)"
+   },
+   {
+    "yt": "7ajlzhWcNfI",
+    "name": "Nhạc nền hài hước, vui vẻ kênh Độ Mixi",
+    "artist": "Nhọ Nhặm Music",
+    "views": 1538,
+    "note": "Nhạc nền video vui nhộn"
+   }
+  ],
+  "sfx": [
+   {
+    "name": "Tiếng súng Desert Eagle",
+    "title": "Desert Eagle .50AE shot",
+    "artist": "vabadus",
+    "url": "https://cdn.freesound.org/previews/151/151071_2732486-hq.mp3",
+    "page": "https://freesound.org/people/vabadus/sounds/151071"
+   },
+   {
+    "name": "Âm báo donate",
+    "title": "Check the donation",
+    "artist": "megaflager",
+    "url": "https://cdn.freesound.org/previews/566/566464_12736289-hq.mp3",
+    "page": "https://freesound.org/people/megaflager/sounds/566464"
+   }
+  ]
  }
 ]
