@@ -2094,6 +2094,24 @@ function InstallButton({ notify }) {
   );
 }
 
+/* Bảng mời góp ý: thiếu nhạc, sound, GIF… thì gửi ở tab Cộng đồng. Ẩn được, nhớ trong trình duyệt. */
+const REQ_VIEWS = ['vn', 'world', 'gif', 'meme', 'font', 'bgm', 'ref', 'saved'];
+function RequestBanner({ view }) {
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem('sg-req-hide') === '1'; } catch (e) { return false; } });
+  if (hidden || !REQ_VIEWS.includes(view)) return null;
+  const hide = () => { setHidden(true); try { localStorage.setItem('sg-req-hide', '1'); } catch (e) {} };
+  return (
+    <div className="mb-7 flex items-start sm:items-center gap-3 rounded-2xl border border-brand/25 bg-brand/[.06] dark:bg-brand/10 px-4 py-3">
+      <span className="shrink-0 mt-0.5 sm:mt-0 w-9 h-9 rounded-full bg-brand/15 text-brand inline-flex items-center justify-center"><Users size={18} /></span>
+      <div className="flex-1 min-w-0 sm:flex sm:items-center sm:gap-3">
+        <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-200 flex-1">Cần thêm nhạc, sound, GIF hay gì khác? Góp ý ở tab <b>Cộng đồng</b> để admin thêm vào nhé!</p>
+        <a href="#/community" onClick={() => window.scrollTo(0, 0)} className="inline-flex mt-2 sm:mt-0 shrink-0 items-center h-8 px-3.5 rounded-full bg-brand text-white text-[13px] font-semibold hover:opacity-90">Góp ý ngay</a>
+      </div>
+      <button type="button" onClick={hide} aria-label="Ẩn" title="Ẩn" className="shrink-0 -mr-1 w-8 h-8 inline-flex items-center justify-center rounded-full text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:bg-black/5 dark:hover:bg-white/10"><X size={16} /></button>
+    </div>
+  );
+}
+
 function SettingsModal({ onClose, onSave }) {
   const cur = store.get('sg-keys', {}), site = window.SG_CONFIG || {};
   const [v, setV] = useState({ giphyKey: cur.giphyKey || '', klipyKey: cur.klipyKey || '', freesoundKey: cur.freesoundKey || '', proxy: cur.proxy || '' });
@@ -3132,6 +3150,7 @@ function App() {
       <main className="max-w-[1080px] mx-auto px-4 pt-8 sm:pt-10">
         <OnlineBadge n={owner ? online : 0} className="sm:hidden -mt-3 mb-5" />
         {cat_.error && (view === 'vn' || view === 'world') && <p className="text-sm text-zinc-500 mb-6">Chưa tải được danh sách MyInstants, đang hiện sound có sẵn trong kho.</p>}
+        <RequestBanner view={view} />
         {content}
       </main>
       <SiteFooter onFeedback={() => setFeedback(true)} />
