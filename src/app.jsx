@@ -1559,8 +1559,11 @@ function RefView({ q, notify }) {
   const hit = (...xs) => { const h = norm(xs.filter(Boolean).join(' ')); return ws.every(w => h.includes(w)); };
   const music = (ch.music || []).map(m => ({ id: 'ref-' + ch.id + '-' + m.yt, yt: m.yt, name: m.name, artist: m.artist || '', views: +m.views || 0, source: m.note || '' }))
     .filter(m => hit(m.name, m.artist, m.source)).sort((a, b) => b.views - a.views);
-  const sfx = (ch.sfx || []).map((x, i) => ({ id: 'ref-sfx-' + ch.id + '-' + i, name: x.name, artist: x.artist, url: x.url, dlUrl: x.url, page: x.page, lic: 'CC 0', source: x.title, src: 'ov' }))
+  const sfx = (ch.sfx || []).map((x, i) => x.yt
+    ? ({ id: 'ref-sfx-' + ch.id + '-' + i, yt: x.yt, name: x.name, artist: x.artist || '', views: +x.views || 0, source: x.note || '' })
+    : ({ id: 'ref-sfx-' + ch.id + '-' + i, name: x.name, artist: x.artist, url: x.url, dlUrl: x.url, page: x.page, lic: 'CC 0', source: x.title, src: 'ov' }))
     .filter(x => hit(x.name, x.source, x.artist));
+  const sfxYt = sfx.filter(x => x.yt), sfxCc = sfx.filter(x => !x.yt);
   const sec = (title, n) => <h2 className="text-lg font-bold mt-10 mb-4">{title} <span className="text-zinc-400 font-semibold">{n}</span></h2>;
   return (
     <div>
@@ -1580,8 +1583,11 @@ function RefView({ q, notify }) {
       </>)}
       {sfx.length > 0 && (<>
         {sec('Hiệu ứng hay dùng', sfx.length)}
-        <p className="text-[13px] text-zinc-500 dark:text-zinc-400 -mt-2 mb-4">Bản miễn phí bản quyền (CC0) có âm thanh tương tự, tải về dùng thoải mái, kể cả video kiếm tiền.</p>
-        <div className="slist">{sfx.map(it => <TrackRow key={it.id} it={it} notify={notify} />)}</div>
+        {sfxYt.length > 0 && <div className="slist mb-6">{sfxYt.map((it, i) => <LinkTrackRow key={it.id} it={it} n={i + 1} open={openYt === it.id} onToggle={() => setOpenYt(o => o === it.id ? '' : it.id)} notify={notify} />)}</div>}
+        {sfxCc.length > 0 && (<>
+          <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mb-4">Bản miễn phí bản quyền (CC0) có âm thanh tương tự, tải về dùng thoải mái, kể cả video kiếm tiền.</p>
+          <div className="slist">{sfxCc.map(it => <TrackRow key={it.id} it={it} notify={notify} />)}</div>
+        </>)}
       </>)}
       {!music.length && !sfx.length && <Empty title="Không có gì khớp" sub="Thử từ khoá khác nhé." />}
       <p className="text-xs text-zinc-400 mt-10 leading-relaxed">Danh sách do SGFinder tổng hợp từ người hâm mộ và nguồn công khai, có thể chưa đầy đủ hoặc chưa chính xác 100%. Nhạc có bản quyền chỉ để nghe thử và tìm tên bài.</p>

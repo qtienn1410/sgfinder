@@ -250,12 +250,6 @@
     "note": "Nhạc ao làng hít đất"
    },
    {
-    "yt": "da19dos3kwc",
-    "name": "Nhạc donate Độ Mixi",
-    "views": 9301,
-    "note": "Âm báo khi có người donate trên stream (bản gốc, 19 giây)"
-   },
-   {
     "yt": "7ajlzhWcNfI",
     "name": "Nhạc nền hài hước, vui vẻ kênh Độ Mixi",
     "artist": "Nhọ Nhặm Music",
@@ -265,18 +259,16 @@
   ],
   "sfx": [
    {
+    "yt": "bdjxBg55mRk",
     "name": "Tiếng súng Desert Eagle",
-    "title": "Desert Eagle .50AE shot",
-    "artist": "vabadus",
-    "url": "https://cdn.freesound.org/previews/151/151071_2732486-hq.mp3",
-    "page": "https://freesound.org/people/vabadus/sounds/151071"
+    "views": 4162462,
+    "note": "Desert Eagle Single Shot Gunshot"
    },
    {
-    "name": "Âm báo donate",
-    "title": "Check the donation",
-    "artist": "megaflager",
-    "url": "https://cdn.freesound.org/previews/566/566464_12736289-hq.mp3",
-    "page": "https://freesound.org/people/megaflager/sounds/566464"
+    "yt": "da19dos3kwc",
+    "name": "Nhạc donate Độ Mixi",
+    "views": 9301,
+    "note": "Âm báo khi có người donate trên stream"
    }
   ]
  }
