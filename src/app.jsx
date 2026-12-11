@@ -1532,12 +1532,13 @@ function LinkTrackRow({ it, n, open, onToggle, notify }) {
         {it.views > 0 && <span className="hidden sm:inline shrink-0 text-[12px] tabular-nums text-zinc-400" title="Lượt xem trên YouTube">{fmtViews(it.views)}</span>}
         <div className="flex items-center shrink-0 -mr-2">
           <IconBtn label="Copy tên bài (dán vào ô tìm nhạc CapCut)" onClick={() => copyText(it.name, notify, 'Đã copy tên bài, dán vào ô tìm nhạc nhé')}><Copy size={17} /></IconBtn>
+          <IconBtn label="Copy link YouTube" onClick={() => copyText('https://www.youtube.com/watch?v=' + it.yt, notify, 'Đã copy link YouTube')}><LinkIcon size={17} /></IconBtn>
           <IconBtn label="Mở trên YouTube" onClick={() => window.open('https://www.youtube.com/watch?v=' + it.yt, '_blank', 'noopener')}><ExternalLink size={17} /></IconBtn>
         </div>
       </div>
       {open && (
         <div className="rounded-xl overflow-hidden bg-black aspect-video max-w-xl">
-          <iframe src={`https://www.youtube-nocookie.com/embed/${it.yt}?autoplay=1&rel=0`} title={it.name} className="w-full h-full" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+          <iframe src={`https://www.youtube-nocookie.com/embed/${it.yt}?autoplay=1&rel=0`} title={it.name} className="w-full h-full" allow="autoplay; encrypted-media; picture-in-picture; clipboard-write; web-share" allowFullScreen />
         </div>
       )}
     </div>
