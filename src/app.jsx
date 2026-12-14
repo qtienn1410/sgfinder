@@ -2797,16 +2797,15 @@ function SiteFooter({ onFeedback }) {
 
 /* ============ Câu hôm nay ============
    data/quotes.json: { t: 'tip' | 'quote', text, season? }. Mỗi ngày một câu, ai vào cũng thấy giống nhau.
-   Ngày chẵn là mẹo edit, ngày lẻ là câu động lực; trong dịp lễ, cứ 3 ngày có 1 ngày dùng câu của mùa đó. */
+   Chỉ còn mẹo edit trên các app (CapCut, Premiere Pro…); trong dịp lễ, cứ 3 ngày có 1 ngày dùng mẹo của mùa đó. */
 function pickDaily(list, season, d = new Date()) {
   const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5);
   const ok = (list || []).filter(x => x && typeof x.text === 'string' && x.text.trim());
   const seas = season ? ok.filter(x => x.season === season) : [];
   const n = Math.abs(day);
   if (seas.length && n % 3 === 0) return seas[Math.floor(n / 3) % seas.length];
-  const pool = ok.filter(x => !x.season && (n % 2 === 0 ? x.t === 'tip' : x.t !== 'tip'));
-  const any = pool.length ? pool : ok.filter(x => !x.season);
-  return any.length ? any[Math.floor(n / 2) % any.length] : null;
+  const any = ok.filter(x => !x.season && x.t === 'tip');
+  return any.length ? any[n % any.length] : null;
 }
 /* ============ Bảng "Có gì mới" ============
    Đọc data/updates.json (mới nhất ở đầu). Hiện một lần cho người quay lại web khi có bản cập nhật họ chưa xem;
